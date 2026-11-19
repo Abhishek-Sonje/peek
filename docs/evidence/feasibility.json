@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-20",
+  "block": "A",
+  "execution": "Native",
+  "gateC": {
+    "status": "not-tested",
+    "reason": "No valid controlled external capture matrix completed.",
+    "caseCount": 27,
+    "passed": 0,
+    "failed": 0,
+    "notTested": 27,
+    "evidence": "capture.json",
+    "blockers": [
+      "Mac hardware/builds for arm64 and x64 unavailable",
+      "OBS Windows Firewall prompt requires human dismissal; agent must not operate security prompts",
+      "DXGI baseline black capture unresolved; use valid WGC baseline in a controlled retest",
+      "Meet/Chrome and Zoom user-controlled receiving endpoint/test setup unavailable",
+      "OpenScreen controlled recording setup not exercised"
+    ]
+  },
+  "gateS": {
+    "status": "not-tested",
+    "reason": "Real local models and lifecycle tested; annotated microphone tracking targets and call/OBS live-reading concurrency unmeasured.",
+    "evidence": "speech.json",
+    "blockers": [
+      "Consented microphone readings at 110, 150 and 190 WPM with verified word-end annotations",
+      "OBS 1080p and call microphone concurrency readings",
+      "Accepted tracker and visual settling measurements require Block B, which is out of this request",
+      "GPU comparison unavailable with installed CPU runtime"
+    ]
+  },
+  "decisions": {
+    "blockB": "not-started per user instruction",
+    "blockC": "blocked until both gates pass or user makes an explicit scope decision",
+    "modelsRecommended": [],
+    "platformsDropped": []
+  },
+  "testedVersions": {
+    "os": "Windows 11 Home Single Language 10.0.26300 x64",
+    "node": "24.20.0",
+    "electron": "45.4.1",
+    "python": "3.12.16",
+    "sherpaOnnx": "2.0.2",
+    "onnxRuntime": "1.28.2",
+    "obs": "32.0.4"
+  },
+  "nextStep": "Dismiss the OBS Firewall prompt manually without granting unneeded network access, restore a controlled full-screen slide, establish a valid recorder baseline, then record all probe transitions. Obtain consented readings/annotations and Mac access for the remaining gates."
+}

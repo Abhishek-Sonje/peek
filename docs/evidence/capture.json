@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "required": [
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "32.0.4",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "32.0.4",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen"
+    }
+  ],
+  "cases": [
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No specified Chrome test call and user-controlled receiving endpoint available; no invitations sent.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No specified Chrome test call and user-controlled receiving endpoint available; no invitations sent.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No specified Chrome test call and user-controlled receiving endpoint available; no invitations sent.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "32.0.4",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "Controlled qualification incomplete: initial invalid display selection; corrected DXGI recording black, WGC saw uncontrolled desktop plus Windows Firewall prompt. No valid full scenario recording. Computer-use security rules prohibit handling that prompt.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "32.0.4",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "Controlled qualification incomplete: initial invalid display selection; corrected DXGI recording black, WGC saw uncontrolled desktop plus Windows Firewall prompt. No valid full scenario recording. Computer-use security rules prohibit handling that prompt.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
+      "evidencePath": null
+    },
+    {
+      "os": "Windows",
+      "osVersion": "11 10.0.26300",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "arm64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "tab",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Meet/Chrome",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "Zoom",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OBS",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "window",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    },
+    {
+      "os": "macOS",
+      "osVersion": "not-tested",
+      "arch": "x64",
+      "app": "OpenScreen",
+      "appVersion": "not-tested",
+      "mode": "display",
+      "scenario": "show-hide-switch-controls-fullscreen",
+      "status": "not-tested",
+      "observation": "No Mac hardware available for this run. Both architectures remain product targets.",
+      "evidencePath": null
+    }
+  ],
+  "attempts": [
+    {
+      "app": "OBS",
+      "version": "32.0.4",
+      "mode": "display/DXGI",
+      "outcome": "invalid-test",
+      "observation": "First source configured at 0x0; corrected display source still produced black frames across entire desktop. Does not isolate Peek and cannot qualify exclusion.",
+      "rawPath": "D:/PeekCache/capture/2026-11-20 02-01-58.mkv"
+    },
+    {
+      "app": "OBS",
+      "version": "32.0.4",
+      "mode": "display/WGC",
+      "outcome": "invalid-test",
+      "observation": "Source did capture desktop after method change, but a Windows Firewall security prompt and uncontrolled desktop replaced the test slide. Recording stopped; uncontrolled artifacts removed. No pass/fail exclusion conclusion.",
+      "rawPath": null
+    }
+  ],
+  "installedVersions": {
+    "Chrome": "122.0.6261.129 (not launched)",
+    "Zoom": "7.1.9.48550 (not launched)",
+    "OpenScreen": "1.5.0.0 (not launched)",
+    "OBS": "32.0.4 (isolated portable test)"
+  }
+}

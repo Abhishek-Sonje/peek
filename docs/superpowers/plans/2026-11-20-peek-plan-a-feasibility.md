@@ -101,7 +101,7 @@ Use official licensed sample audio for decoder plumbing. Gate S also requires a 
 
 **Interfaces:** `CaptureCase={os,osVersion,arch,app,appVersion,mode,scenario,status:'passed'|'failed'|'not-tested',observation,evidencePath}`. `verifyCapture(cases:CaptureCase[],required:CaptureKey[]):{status:'passed'|'failed'|'not-tested',missing:CaptureKey[]}` is importable from the validator. Exit codes: 0 passed, 1 failed, 2 not-tested. `feasibility.json` records independent Gate C/Gate S results, reasons, tested versions, and blockers.
 
-- [ ] **1. Add failing tests:**
+- [x] **1. Add failing tests:**
 
 ```ts
 expect(verifyCapture([], required).status).toBe('not-tested');
@@ -112,7 +112,7 @@ expect(verifyCapture([backgroundVisibleCase], [exposedKey]).status).toBe('passed
 
 Define these fixtures in the same test; a passed case requires an existing evidence file and all scenario observations, not a boolean entered without proof.
 
-- [ ] **2. Run** `npm test -- tests/probes/capture-evidence.test.ts`; expect FAIL before the validator is implemented.
+- [x] **2. Run** `npm test -- tests/probes/capture-evidence.test.ts`; expect FAIL before the validator is implemented.
 - [ ] **3. Implement** the validator and conduct controlled capture tests: Meet in Chrome (tab/window/display), Zoom desktop (window/display), OBS (window/display), and OpenScreen (window/display). For every qualified OS/architecture, show/hide the island, switch scripts, reveal controls, and enter full-screen slides. Use only a test desktop/slide and test script; no third-party invitations or private meeting recordings. Inspect the saved video or a user-controlled receiving device. Pass only when underlying content is visible with no nonce, controls, black rectangle, or flash. Fail fast on a reproduced macOS full-display limitation; mark remaining unrun cases not-tested and investigate public supported alternatives before further broad build work. A filter inside Peek's own ScreenCaptureKit stream does not prove exclusion from someone else's recorder.
-- [ ] **4. Run** focused tests and `npm run verify:capture`. Expect unit tests PASS; the evidence command may legitimately return 1 or 2. Write the actual decision to `feasibility.json`. Do not convert unresolved Mac cases to green. Gate C failure/unavailability blocks stage C and triggers a concrete product decision; no scope change is assumed here.
-- [ ] **5. Commit** the validator and evidence with `test: record capture and speech feasibility`.
+- [x] **4. Run** focused tests and `npm run verify:capture`. Expect unit tests PASS; the evidence command may legitimately return 1 or 2. Write the actual decision to `feasibility.json`. Do not convert unresolved Mac cases to green. Gate C failure/unavailability blocks stage C and triggers a concrete product decision; no scope change is assumed here.
+- [x] **5. Commit** the validator and evidence with `test: record capture and speech feasibility`.
