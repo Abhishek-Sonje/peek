@@ -73,3 +73,8 @@ Preceding checkpoint: 9b5f588e86fe85e133aaad55b91e60ebe5ed572a.
 ## Review fix: annotated segment measurement
 Preceding checkpoint: 5e0571e5915fc452bce33dea911cd2e58aed13d2.
 - Final: fixed word-delay accumulation across finalized/revised segments - two-segment revised-partial regression RED to GREEN; full Python suite 24/24. Unannotated live/accepted tracking delay stays null.
+
+## Review fix: capture proof
+Preceding checkpoint: 108627c997c604f807d97707b0a76b885b0abdae.
+- Final: fixed insufficient capture proof - fake media, unknown versions and fabricated frame-count assertions RED to GREEN; TypeScript suite 12/12, typecheck/build PASS. Direct capture validator remains exit 2, not-tested.
+- Ruling: For machine-verifiable evidence, require video-recording with concrete versions and ffprobe-decoded frames; a recorded receiving view is allowed, a still alone cannot establish first-frame safety. Cost: ffprobe and saved video are required for qualification; no app/mode/OS target is dropped.
