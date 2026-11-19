@@ -69,3 +69,7 @@ Preceding checkpoint: 8128dc1c5aee501318a4ea3bdd7d8ec0eb42c796.
 ## Review fix: fault recovery
 Preceding checkpoint: 9b5f588e86fe85e133aaad55b91e60ebe5ed572a.
 - Final: fixed asynchronous capture recovery and hardware double-close - reload/restart/concurrent-stop regressions RED to GREEN (3/3). Full Python suite 24/24 and TypeScript suite 12/12 passed on this source; rebuilt worker smoke passed.
+
+## Review fix: annotated segment measurement
+Preceding checkpoint: 5e0571e5915fc452bce33dea911cd2e58aed13d2.
+- Final: fixed word-delay accumulation across finalized/revised segments - two-segment revised-partial regression RED to GREEN; full Python suite 24/24. Unannotated live/accepted tracking delay stays null.

@@ -9,11 +9,17 @@ from .models import model_ref,StreamingRecognizer
 def words(text):return re.findall(r"[a-z']+",text.lower())
 def word_delays(updates,annotations):
     if not annotations:return None
-    delays=[]
-    prefix=[]
+    segments={};snapshots=[]
+    for index,update in enumerate(updates):
+        segment=update.get("segmentId","0");revision=update.get("revision",index+1)
+        previous=segments.get(segment)
+        if previous and (revision<=previous[0] or previous[2]):continue
+        segments[segment]=(revision,words(update["text"]),update.get("isFinal",False))
+        snapshots.append({"words":[word for _,text,_ in segments.values() for word in text],"receivedAtMs":update["receivedAtMs"]})
+    delays=[];prefix=[]
     for annotation in annotations:
         prefix.append(annotation["word"].lower())
-        match=next((u for u in updates if words(u["text"])[:len(prefix)]==prefix),None)
+        match=next((snapshot for snapshot in snapshots if snapshot["words"][:len(prefix)]==prefix),None)
         if match is None:return None
         delays.append(match["receivedAtMs"]-annotation["endMs"])
     return delays
