@@ -1,10 +1,6 @@
 # Peek Block A execution status
 
-
-
 Native execution. Scope stops before Block B. Preceding checkpoint: none (new isolated repository).
-
-
 
 ## Pre-flight
 
@@ -20,8 +16,6 @@ Native execution. Scope stops before Block B. Preceding checkpoint: none (new is
 
 - Ruling: Use a committed execution ledger here, with task briefs in the approved plan, instead of Bash-only bookkeeping helpers — Windows native shell and unborn repository — completion remains based on observed commands.
 
-
-
 ## Progress
 
 - A1 implemented and committed; protection request exercised, external capture unqualified.
@@ -30,17 +24,11 @@ Native execution. Scope stops before Block B. Preceding checkpoint: none (new is
 
 - A3 validator/report implemented; external matrix remains not-tested with explicit blockers.
 
-
-
 ## Gates
 
 Gate C: not-tested. Gate S: not-tested. No product compatibility claims.
 
-
-
 A1 checks: boundary RED 3/3 failed on missing implementation; GREEN 3/3 passed. npm run typecheck initially failed on electron-vite's missing @swc/core declarations; installed the declared optional compiler dependency and reran: PASS. npm run build PASS (expected main-only preload/renderer warning). npm run probe:capture launched native Electron; CUA accessibility observed nonce and picker. Window screenshot excludes protected pixels; this is not external recording evidence. A1 request exercised only.
-
-
 
 ## A2 checkpoint
 
