@@ -54,7 +54,7 @@ Requests are `{v:1,id:string,method:'devices'|'load'|'start'|'stop'|'shutdown',p
 
 **Interfaces:** produce `createProtectedWindow(factory:WindowFactory, htmlPath:string):Promise<ProtectedWindow>`. `WindowFactory` accepts Electron-compatible constructor options and returns an injectable window with `setContentProtection`, `loadFile`, `show`, `hide`, and `destroy`. `ProtectedWindow` exposes `window` and `requestState:'requested'`; it does not claim verification.
 
-- [ ] **1. Add the minimal scaffold and failing boundary tests.** Configure `npm test` as `vitest run`, `typecheck` as `tsc --noEmit`, and `build` as `electron-vite build`. Initially configure only the `src/probes/capture-main.ts` main-process entry, emitted as `out/main/capture.js`; `probe:capture` runs the build and then `electron out/main/capture.js`. The probe loads `src/probes/capture.html` from the app repository; it is a development probe, not a distributable. C5 adds the product entries. Initialize Git only inside the new app root and include the spec/plan copies described by the master plan. Tests assert:
+- [x] **1. Add the minimal scaffold and failing boundary tests.** Configure `npm test` as `vitest run`, `typecheck` as `tsc --noEmit`, and `build` as `electron-vite build`. Initially configure only the `src/probes/capture-main.ts` main-process entry, emitted as `out/main/capture.js`; `probe:capture` runs the build and then `electron out/main/capture.js`. The probe loads `src/probes/capture.html` from the app repository; it is a development probe, not a distributable. C5 adds the product entries. Initialize Git only inside the new app root and include the spec/plan copies described by the master plan. Tests assert:
 
 ```ts
 expect(events).toEqual(['construct-hidden', 'protect', 'load', 'show']);
@@ -62,10 +62,10 @@ expect(result.requestState).toBe('requested');
 expect(eventsAfterProtectionError).not.toContain('show');
 ```
 
-- [ ] **2. Run** `npm test -- tests/probes/window-order.test.ts`. Expect FAIL until the factory exists; scaffolding errors are not the intended red result.
-- [ ] **3. Implement** the factory with `show:false`, `contextIsolation:true`, `sandbox:true`, and `nodeIntegration:false`. Apply `setContentProtection(true)` before loading/showing. On an exception, destroy and report the error. Deny child-window creation. The probe renders a unique test nonce, switches between picker/reading/controls, and sits above a moving test slide. These are probe states, not the product UI. Use the same factory for every later script-bearing window.
-- [ ] **4. Run** the focused test, `npm run typecheck`, and `npm run probe:capture`. Expect passing tests and a locally visible test island. Record this as **request exercised**, not **invisible**. Inspect the window through CUA.
-- [ ] **5. Commit** the config, factory, tests, and probe with `feat: add protected desktop capture probe`.
+- [x] **2. Run** `npm test -- tests/probes/window-order.test.ts`. Expect FAIL until the factory exists; scaffolding errors are not the intended red result.
+- [x] **3. Implement** the factory with `show:false`, `contextIsolation:true`, `sandbox:true`, and `nodeIntegration:false`. Apply `setContentProtection(true)` before loading/showing. On an exception, destroy and report the error. Deny child-window creation. The probe renders a unique test nonce, switches between picker/reading/controls, and sits above a moving test slide. These are probe states, not the product UI. Use the same factory for every later script-bearing window.
+- [x] **4. Run** the focused test, `npm run typecheck`, and `npm run probe:capture`. Expect passing tests and a locally visible test island. Record this as **request exercised**, not **invisible**. Inspect the window through CUA.
+- [x] **5. Commit** the config, factory, tests, and probe with `feat: add protected desktop capture probe`.
 
 ### A2: Local streaming worker and benchmark
 
@@ -73,7 +73,7 @@ expect(eventsAfterProtectionError).not.toContain('show');
 
 **Interfaces:** produce createSpeechPort/SpeechPort above; Python `run_worker(stdin,stdout,audio_factory,recognizer_factory)->int`, `main()->int` in `worker.py`, and `benchmark(model_id:str,wav_path:str,annotation_path:str)->dict` in `benchmark.py`. Inject audio/recognizer factories for deterministic lifecycle tests. Production factories use sounddevice and sherpa-onnx. The worker main accepts `--assets-dir` for its verified common VAD asset; development uses `tools/speech-assets`, and packaged builds use the bundled `speech-assets` resource directory.
 
-- [ ] **1. Write tests** for split/coalesced NDJSON lines, revised partials, unknown versions, microphone errors, and stopping during capture. Tests include:
+- [x] **1. Write tests** for split/coalesced NDJSON lines, revised partials, unknown versions, microphone errors, and stopping during capture. Tests include:
 
 ```python
 assert stop_reply["ok"] is True and fake_audio.closed
@@ -85,15 +85,15 @@ assert captured_audio_files == []
 
 The TypeScript process test starts a fake worker, checks a request's matching response ID, kills it, and asserts all pending requests reject with `worker-exited`.
 
-- [ ] **2. Run** `uv run --project speech pytest speech/tests -q` and `npm test -- src/main/speech/SpeechPort.test.ts`. Expect failures at the missing implementations.
-- [ ] **3. Implement** the contract and a bounded capture queue. Capture mono audio at the device's supported rate; stream-resample to 16 kHz with soxr when necessary. Use local Silero VAD through sherpa-onnx with 200 ms pre-roll and 300 ms trailing audio so silence does not generate recognition progress and leading consonants are retained. Keep callback work minimal; decode off the callback thread. A queue exceeding one second emits overload and closes capture. Loading/warming a model must not open the microphone. Flush a final segment on a normal stop, but do not emit it after the stop acknowledgment.
+- [x] **2. Run** `uv run --project speech pytest speech/tests -q` and `npm test -- src/main/speech/SpeechPort.test.ts`. Expect failures at the missing implementations.
+- [x] **3. Implement** the contract and a bounded capture queue. Capture mono audio at the device's supported rate; stream-resample to 16 kHz with soxr when necessary. Use local Silero VAD through sherpa-onnx with 200 ms pre-roll and 300 ms trailing audio so silence does not generate recognition progress and leading consonants are retained. Keep callback work minimal; decode off the callback thread. A queue exceeding one second emits overload and closes capture. Loading/warming a model must not open the microphone. Flush a final segment on a normal stop, but do not emit it after the stop acknowledgment.
 
 Start with two actual candidates: Nemotron English 0.6B **160 ms INT8** and the English streaming Zipformer **20M 2023-02-17** INT8 model. Use official Sherpa release assets/documentation linked in the master plan. Lock archive URLs, byte counts, SHA-256, runtime file names, origin/license, and VAD assets after downloading and inspecting them. Do not invent hashes or model sizes. Test CPU with two and four inference threads. Compare GPU only if a compatible runtime is already available; record unavailable providers without changing drivers or installing a CUDA stack implicitly.
 
 Use official licensed sample audio for decoder plumbing. Gate S also requires a real microphone reading of the test script on the reference laptop, including the user's voice when available. Keep consented test audio/annotations under the test fixture directory; normal sessions never save audio.
 
 - [ ] **4. Run** both focused test commands, then `uv run --project speech python -m peek_speech.benchmark --model nemotron-en-160-int8 --wav tests/fixtures/speech/reading.wav --annotations tests/fixtures/speech/reading.json --output docs/evidence/speech.json`, and repeat with `zipformer-en-20m-int8`. Expect real partials and measured timing/memory, not canned text. Exercise live capture alongside OBS and a call. At least one model must pass the master-plan targets to pass Gate S. If not, report the measurements and revise the candidate/runtime choice before app integration.
-- [ ] **5. Commit** the worker, port, fixture provenance, and sanitized benchmark evidence with `feat: add local streaming speech worker`.
+- [x] **5. Commit** the worker, port, fixture provenance, and sanitized benchmark evidence with `feat: add local streaming speech worker`.
 
 ### A3: Capture evidence and go/no-go report
 

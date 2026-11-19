@@ -1,0 +1,161 @@
+{
+  "modelId": "zipformer-en-20m-int8",
+  "threads": 2,
+  "provider": "cpu",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "sample": "reading.wav",
+  "sampleDurationSeconds": 6.625,
+  "loadAndWarmMs": 1532.4607000002288,
+  "decodeSeconds": 0.4047117000191065,
+  "decodeRtf": 0.06108855849345004,
+  "peakObservedWorkerRssBytes": 130523136,
+  "normalizedCpuPercent": 3.330457172460562,
+  "firstPartialMs": 1613.508800001,
+  "updates": [
+    {
+      "segmentId": "0",
+      "revision": 1,
+      "text": "LY",
+      "isFinal": false,
+      "audioEndMs": 1600.0,
+      "receivedAtMs": 1613.508800001
+    },
+    {
+      "segmentId": "0",
+      "revision": 2,
+      "text": "LY NIGHTFA",
+      "isFinal": false,
+      "audioEndMs": 1920.0,
+      "receivedAtMs": 1932.1976000028371
+    },
+    {
+      "segmentId": "0",
+      "revision": 3,
+      "text": "LY NIGHTFALL THE",
+      "isFinal": false,
+      "audioEndMs": 2240.0,
+      "receivedAtMs": 2250.939000001381
+    },
+    {
+      "segmentId": "0",
+      "revision": 4,
+      "text": "LY NIGHTFALL THE YELLOW",
+      "isFinal": false,
+      "audioEndMs": 2560.0,
+      "receivedAtMs": 2573.557300001994
+    },
+    {
+      "segmentId": "0",
+      "revision": 5,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS",
+      "isFinal": false,
+      "audioEndMs": 2880.0,
+      "receivedAtMs": 2892.759800000931
+    },
+    {
+      "segmentId": "0",
+      "revision": 6,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD",
+      "isFinal": false,
+      "audioEndMs": 3200.0,
+      "receivedAtMs": 3213.1493000015325
+    },
+    {
+      "segmentId": "0",
+      "revision": 7,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP",
+      "isFinal": false,
+      "audioEndMs": 3520.0,
+      "receivedAtMs": 3532.8640000007
+    },
+    {
+      "segmentId": "0",
+      "revision": 8,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HE",
+      "isFinal": false,
+      "audioEndMs": 3840.0,
+      "receivedAtMs": 3850.5304000027536
+    },
+    {
+      "segmentId": "0",
+      "revision": 9,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND",
+      "isFinal": false,
+      "audioEndMs": 4160.0,
+      "receivedAtMs": 4171.207800001866
+    },
+    {
+      "segmentId": "0",
+      "revision": 10,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE",
+      "isFinal": false,
+      "audioEndMs": 4480.0,
+      "receivedAtMs": 4490.852400002041
+    },
+    {
+      "segmentId": "0",
+      "revision": 11,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE",
+      "isFinal": false,
+      "audioEndMs": 4800.0,
+      "receivedAtMs": 4811.034100002871
+    },
+    {
+      "segmentId": "0",
+      "revision": 12,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID",
+      "isFinal": false,
+      "audioEndMs": 5120.0,
+      "receivedAtMs": 5130.325100002665
+    },
+    {
+      "segmentId": "0",
+      "revision": 13,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUAR",
+      "isFinal": false,
+      "audioEndMs": 5440.0,
+      "receivedAtMs": 5450.48769999994
+    },
+    {
+      "segmentId": "0",
+      "revision": 14,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF",
+      "isFinal": false,
+      "audioEndMs": 5760.0,
+      "receivedAtMs": 5771.578700001555
+    },
+    {
+      "segmentId": "0",
+      "revision": 15,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE",
+      "isFinal": false,
+      "audioEndMs": 6080.0,
+      "receivedAtMs": 6090.734000001248
+    },
+    {
+      "segmentId": "0",
+      "revision": 16,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROFFAL",
+      "isFinal": false,
+      "audioEndMs": 6400.0,
+      "receivedAtMs": 6412.558800002444
+    },
+    {
+      "segmentId": "0",
+      "revision": 17,
+      "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROFFALS",
+      "isFinal": true,
+      "audioEndMs": 6625.0,
+      "receivedAtMs": 6646.353100000852
+    }
+  ],
+  "recognizerWordDelayMs": null,
+  "acceptedTrackingDelayMs": null,
+  "gateS": "not-tested",
+  "limitations": [
+    "Short official sample, not a 60-second microphone reading",
+    "No OBS/call concurrency in this measurement",
+    "No word-end annotations supplied",
+    "RSS is worker only; Electron combined RSS not measured"
+  ]
+}

@@ -1,0 +1,116 @@
+"""One capture at a time; acknowledgments form the stop barrier."""
+import argparse
+import json
+from pathlib import Path
+import sys
+import threading
+import time
+from .protocol import read_requests,failure,MAX_LINE
+from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,classify_audio_error,list_devices
+
+def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
+    born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
+    def send(row):
+        encoded=json.dumps(row,ensure_ascii=True,separators=(",",":"))
+        if len(encoded.encode())>MAX_LINE:raise AudioFailure("overloaded","Output exceeds 1 MiB")
+        with write_lock:stdout.write(encoded+"\n");stdout.flush()
+
+    class Capture:
+        def __init__(self,run_id,device_id):
+            self.run_id=run_id;self.end_ms=0;self.rate=None;self.queue=None;self.resampler=None
+            self.done=threading.Event();self.fault=None;self.audio=None;self.thread=None;self.total=0
+            self.last_input=time.monotonic()
+            recognizer.reset()
+            try:
+                self.audio=audio_factory(device_id,self.callback)
+                self.thread=threading.Thread(target=self.decode,name="peek-decode",daemon=True)
+                self.thread.start();self.audio.start()
+            except Exception:
+                self.done.set()
+                if self.audio:self.audio.close()
+                if self.thread:self.thread.join()
+                raise
+        def callback(self,samples,rate):
+            if self.done.is_set():return
+            if isinstance(samples,Exception):
+                self.fault=classify_audio_error(samples);self.done.set();return
+            try:
+                if self.queue is None:self.rate=rate;self.queue=BoundedAudioQueue(rate)
+                if rate!=self.rate:raise AudioFailure("device-unavailable","Sample rate changed")
+                self.total+=len(samples);self.last_input=time.monotonic();self.queue.put(samples,self.total)
+            except Exception as exc:self.fault=classify_audio_error(exc);self.done.set()
+        def publish(self,updates):
+            for update in updates:
+                send({"v":1,"event":"speech","data":dict(update,v=1,runId=self.run_id,producedAtMs=(time.monotonic()-born)*1000)})
+        def decode(self):
+            try:
+                while not self.done.is_set() or (self.queue and not self.queue.empty()):
+                    item=self.queue.get() if self.queue else None
+                    if item is None:
+                        if not self.queue:self.done.wait(.01)
+                        if not self.done.is_set() and time.monotonic()-self.last_input>2:
+                            raise AudioFailure("device-unavailable","Microphone stopped delivering samples")
+                        continue
+                    samples,end_sample=item
+                    if self.fault:break
+                    if self.resampler is None:self.resampler=StreamResampler(self.rate)
+                    self.end_ms=end_sample/self.rate*1000
+                    self.publish(recognizer.feed(self.resampler.process(samples),self.end_ms))
+                if not self.fault:
+                    if self.resampler:
+                        tail=self.resampler.finish()
+                        if len(tail):self.publish(recognizer.feed(tail,self.end_ms))
+                    self.publish(recognizer.finish(self.end_ms))
+            except Exception as exc:
+                self.fault=exc if isinstance(exc,AudioFailure) else AudioFailure("worker-exited",str(exc))
+                self.done.set()
+            finally:
+                if self.fault:
+                    if self.audio:self.audio.close()
+                    send({"v":1,"event":"error","data":{"code":self.fault.code,"message":str(self.fault),"runId":self.run_id}})
+        def stop(self):
+            # Close first so no callback can append after the drain completes.
+            if self.audio:self.audio.close()
+            self.done.set()
+            if self.thread:self.thread.join()
+    try:
+        for row in read_requests(stdin):
+            if "error" in row:send(row);continue
+            request_id=row["id"];method=row["method"];params=row["params"]
+            try:
+                result={}
+                if method=="devices":result={"devices":list_devices()}
+                elif method=="load":
+                    if active:raise AudioFailure("model-invalid","Stop capture before loading")
+                    recognizer=None
+                    try:recognizer=recognizer_factory(params["model"],assets_dir)
+                    except Exception as exc:raise AudioFailure("model-invalid",str(exc)) from exc
+                elif method=="start":
+                    if active:raise AudioFailure("device-unavailable","Capture already active")
+                    if recognizer is None:raise AudioFailure("model-invalid","Load a model first")
+                    run_id=params.get("runId");device_id=params.get("deviceId")
+                    if not isinstance(run_id,str) or not run_id or len(run_id)>128 or not isinstance(device_id,str):raise AudioFailure("device-unavailable","Invalid run or device")
+                    active=Capture(run_id,device_id)
+                elif method=="stop":
+                    if active:
+                        if params.get("runId")!=active.run_id:raise AudioFailure("device-unavailable","Wrong active run")
+                        active.stop();active=None
+                elif method=="shutdown":
+                    if active:active.stop();active=None
+                send({"v":1,"id":request_id,"ok":True,"result":result})
+                if method=="shutdown":break
+            except Exception as exc:
+                error=exc if isinstance(exc,AudioFailure) else AudioFailure("worker-exited",str(exc))
+                send(failure(request_id,error.code,str(error),params.get("runId")))
+    finally:
+        if active:active.stop()
+    return 0
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--assets-dir",type=Path,required=True)
+    args=parser.parse_args()
+    from .models import create_recognizer
+    return run_worker(sys.stdin.buffer,sys.stdout,Microphone,create_recognizer,args.assets_dir)
+
+if __name__=="__main__":raise SystemExit(main())

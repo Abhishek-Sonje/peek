@@ -1,0 +1,16 @@
+{
+  "kind": "live-microphone-lifecycle-smoke",
+  "loadOk": true,
+  "startOk": true,
+  "stopOk": true,
+  "shutdownOk": true,
+  "workerExitCode": 0,
+  "captureSecondsRequested": 2.0,
+  "updatesBeforeStopAck": 0,
+  "updatesAfterStopAck": 0,
+  "errors": [],
+  "audioSaved": false,
+  "transcriptsSaved": false,
+  "gateS": "not-tested",
+  "limitation": "No instructed human reading or word annotations; this proves lifecycle only."
+}

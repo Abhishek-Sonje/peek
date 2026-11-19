@@ -1,0 +1,37 @@
+{
+  "gateS": "not-tested",
+  "referenceMachine": {
+    "cpu": "Ryzen 5 4600H",
+    "logicalProcessors": 12,
+    "ramGiB": 24,
+    "os": "Windows 11 10.0.26300 x64"
+  },
+  "runs": [
+    "speech-zipformer-2.json",
+    "speech-zipformer-4.json",
+    "speech-nemotron-2.json",
+    "speech-nemotron-4.json"
+  ],
+  "gpu": {
+    "status": "not-tested",
+    "reason": "Installed Sherpa wheel is CPU; no compatible GPU runtime found. No GPU driver or CUDA stack installed."
+  },
+  "liveReading": {
+    "status": "not-tested",
+    "reason": "No consented, word-annotated user microphone reading available."
+  },
+  "obsConcurrency": {
+    "status": "not-tested"
+  },
+  "callConcurrency": {
+    "status": "not-tested",
+    "reason": "No test call/receiving endpoint supplied; invitations excluded."
+  },
+  "acceptedTrackingDelayMs": null,
+  "visualSettlingMs": null,
+  "notes": [
+    "Sample decoding is real and local; it is not Gate S qualification.",
+    "Nemotron 2-thread sample decode RTF > 1; no model recommended until live gates pass.",
+    "Both models' sample transcripts contain errors; see run updates."
+  ]
+}

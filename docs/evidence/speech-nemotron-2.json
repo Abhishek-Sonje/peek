@@ -1,0 +1,153 @@
+{
+  "modelId": "nemotron-en-160-int8",
+  "threads": 2,
+  "provider": "cpu",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "sample": "reading.wav",
+  "sampleDurationSeconds": 6.625,
+  "loadAndWarmMs": 6304.965799998172,
+  "decodeSeconds": 7.053448599988769,
+  "decodeRtf": 1.0646714867907576,
+  "peakObservedWorkerRssBytes": 817364992,
+  "normalizedCpuPercent": 17.926331301975917,
+  "firstPartialMs": 1060.5547999984992,
+  "updates": [
+    {
+      "segmentId": "0",
+      "revision": 1,
+      "text": "After",
+      "isFinal": false,
+      "audioEndMs": 840.0,
+      "receivedAtMs": 1060.5547999984992
+    },
+    {
+      "segmentId": "0",
+      "revision": 2,
+      "text": "After",
+      "isFinal": true,
+      "audioEndMs": 1000.0,
+      "receivedAtMs": 1236.47229999915
+    },
+    {
+      "segmentId": "1",
+      "revision": 1,
+      "text": "Night",
+      "isFinal": false,
+      "audioEndMs": 2080.0,
+      "receivedAtMs": 2457.869699999719
+    },
+    {
+      "segmentId": "1",
+      "revision": 2,
+      "text": "Nightfall",
+      "isFinal": false,
+      "audioEndMs": 2240.0,
+      "receivedAtMs": 2628.534800001944
+    },
+    {
+      "segmentId": "1",
+      "revision": 3,
+      "text": "Nightfall",
+      "isFinal": true,
+      "audioEndMs": 2400.0,
+      "receivedAtMs": 2798.465899999428
+    },
+    {
+      "segmentId": "2",
+      "revision": 1,
+      "text": "Would light",
+      "isFinal": false,
+      "audioEndMs": 3340.0,
+      "receivedAtMs": 3718.5075000015786
+    },
+    {
+      "segmentId": "2",
+      "revision": 2,
+      "text": "Would light up",
+      "isFinal": false,
+      "audioEndMs": 3660.0,
+      "receivedAtMs": 4107.873500001006
+    },
+    {
+      "segmentId": "2",
+      "revision": 3,
+      "text": "Would light up here and",
+      "isFinal": false,
+      "audioEndMs": 3820.0,
+      "receivedAtMs": 4291.577600000892
+    },
+    {
+      "segmentId": "2",
+      "revision": 4,
+      "text": "Would light up here and there",
+      "isFinal": false,
+      "audioEndMs": 4140.0,
+      "receivedAtMs": 4684.191799999098
+    },
+    {
+      "segmentId": "2",
+      "revision": 5,
+      "text": "Would light up here and there",
+      "isFinal": true,
+      "audioEndMs": 4300.0,
+      "receivedAtMs": 4849.762900001224
+    },
+    {
+      "segmentId": "3",
+      "revision": 1,
+      "text": "Wall",
+      "isFinal": false,
+      "audioEndMs": 5380.0,
+      "receivedAtMs": 5979.613600000448
+    },
+    {
+      "segmentId": "3",
+      "revision": 2,
+      "text": "Wallid quar",
+      "isFinal": false,
+      "audioEndMs": 5540.0,
+      "receivedAtMs": 6164.232499999343
+    },
+    {
+      "segmentId": "3",
+      "revision": 3,
+      "text": "Wallid quarter",
+      "isFinal": false,
+      "audioEndMs": 5700.0,
+      "receivedAtMs": 6324.980599998526
+    },
+    {
+      "segmentId": "3",
+      "revision": 4,
+      "text": "Wallid quarter of the",
+      "isFinal": false,
+      "audioEndMs": 5860.0,
+      "receivedAtMs": 6504.926000001433
+    },
+    {
+      "segmentId": "3",
+      "revision": 5,
+      "text": "Wallid quarter of the broth",
+      "isFinal": false,
+      "audioEndMs": 6020.0,
+      "receivedAtMs": 6691.88529999883
+    },
+    {
+      "segmentId": "3",
+      "revision": 6,
+      "text": "Wallid quarter of the broth",
+      "isFinal": true,
+      "audioEndMs": 6180.0,
+      "receivedAtMs": 6883.471000001009
+    }
+  ],
+  "recognizerWordDelayMs": null,
+  "acceptedTrackingDelayMs": null,
+  "gateS": "not-tested",
+  "limitations": [
+    "Short official sample, not a 60-second microphone reading",
+    "No OBS/call concurrency in this measurement",
+    "No word-end annotations supplied",
+    "RSS is worker only; Electron combined RSS not measured"
+  ]
+}

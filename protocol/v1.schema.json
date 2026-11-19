@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Peek speech NDJSON v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/response"
+    },
+    {
+      "$ref": "#/$defs/speechEvent"
+    },
+    {
+      "$ref": "#/$defs/errorEvent"
+    }
+  ],
+  "$defs": {
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "code": {
+          "enum": [
+            "device-unavailable",
+            "permission-denied",
+            "overloaded",
+            "model-invalid",
+            "worker-exited"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "update": {
+      "type": "object",
+      "required": [
+        "v",
+        "runId",
+        "segmentId",
+        "revision",
+        "text",
+        "isFinal",
+        "audioEndMs",
+        "producedAtMs"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "segmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "isFinal": {
+          "type": "boolean"
+        },
+        "audioEndMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "producedAtMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "v",
+        "id",
+        "method",
+        "params"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "method": {
+          "enum": [
+            "devices",
+            "load",
+            "start",
+            "stop",
+            "shutdown"
+          ]
+        },
+        "params": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "response": {
+      "type": "object",
+      "required": [
+        "v",
+        "id",
+        "ok"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "result": {
+          "type": "object"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "ok": {
+              "const": true
+            }
+          },
+          "required": [
+            "result"
+          ],
+          "not": {
+            "required": [
+              "error"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "ok": {
+              "const": false
+            }
+          },
+          "required": [
+            "error"
+          ],
+          "not": {
+            "required": [
+              "result"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "speechEvent": {
+      "type": "object",
+      "required": [
+        "v",
+        "event",
+        "data"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event": {
+          "const": "speech"
+        },
+        "data": {
+          "$ref": "#/$defs/update"
+        }
+      },
+      "additionalProperties": false
+    },
+    "errorEvent": {
+      "type": "object",
+      "required": [
+        "v",
+        "event",
+        "data"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event": {
+          "const": "error"
+        },
+        "data": {
+          "$ref": "#/$defs/error"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

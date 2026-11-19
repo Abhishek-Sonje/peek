@@ -17,3 +17,4 @@ recordings/
 *.mkv
 *.onnx
 *.tar.bz2
+build/

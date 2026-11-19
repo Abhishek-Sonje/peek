@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "measuredOn": "2026-11-20",
+  "developmentRoot": "D:\\PeekCache\\models",
+  "models": [
+    {
+      "id": "nemotron-en-160-int8",
+      "directory": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25",
+      "runtime": "sherpa-online-transducer",
+      "archive": {
+        "name": "nemotron.tar.bz2",
+        "bytes": 463945198,
+        "sha256": "0ae73a41cd51599dc7cac9ac083d9d35de53d762ca45923505fde47a3751814b",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2"
+      },
+      "files": {
+        "encoder": {
+          "name": "encoder.int8.onnx",
+          "bytes": 652916849,
+          "sha256": "71111f61b18e1e65e01e369434a5c0434868d2f44892742ae54240600c681209"
+        },
+        "decoder": {
+          "name": "decoder.int8.onnx",
+          "bytes": 7257753,
+          "sha256": "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98"
+        },
+        "joiner": {
+          "name": "joiner.int8.onnx",
+          "bytes": 1735862,
+          "sha256": "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23"
+        },
+        "tokens": {
+          "name": "tokens.txt",
+          "bytes": 8952,
+          "sha256": "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"
+        }
+      },
+      "origin": "https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b",
+      "license": "NVIDIA Open Model License",
+      "licenseUrl": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/"
+    },
+    {
+      "id": "zipformer-en-20m-int8",
+      "directory": "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17",
+      "runtime": "sherpa-online-transducer",
+      "archive": {
+        "name": "zipformer.tar.bz2",
+        "bytes": 127887156,
+        "sha256": "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2"
+      },
+      "files": {
+        "encoder": {
+          "name": "encoder-epoch-99-avg-1.int8.onnx",
+          "bytes": 42845182,
+          "sha256": "3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3"
+        },
+        "decoder": {
+          "name": "decoder-epoch-99-avg-1.int8.onnx",
+          "bytes": 539499,
+          "sha256": "21e2a2acd961b3ac72f55be2f10f1a285e1b0b0ba010d7c0b6eab141411b163c"
+        },
+        "joiner": {
+          "name": "joiner-epoch-99-avg-1.int8.onnx",
+          "bytes": 259572,
+          "sha256": "e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e"
+        },
+        "tokens": {
+          "name": "tokens.txt",
+          "bytes": 5048,
+          "sha256": "49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb"
+        }
+      },
+      "origin": "https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0"
+    }
+  ],
+  "vad": {
+    "name": "silero_vad.onnx",
+    "bytes": 643854,
+    "sha256": "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+    "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "license": "MIT",
+    "origin": "https://github.com/snakers4/silero-vad"
+  }
+}
