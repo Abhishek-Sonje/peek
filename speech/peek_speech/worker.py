@@ -19,6 +19,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
         def __init__(self,run_id,device_id):
             self.run_id=run_id;self.end_ms=0;self.rate=None;self.queue=None;self.resampler=None
             self.done=threading.Event();self.fault=None;self.audio=None;self.thread=None;self.total=0
+            self.close_lock=threading.Lock();self.audio_closed=False
             self.last_input=time.monotonic()
             recognizer.reset()
             try:
@@ -27,7 +28,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                 self.thread.start();self.audio.start()
             except Exception:
                 self.done.set()
-                if self.audio:self.audio.close()
+                self.close_audio()
                 if self.thread:self.thread.join()
                 raise
         def callback(self,samples,rate):
@@ -66,16 +67,23 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                 self.done.set()
             finally:
                 if self.fault:
-                    if self.audio:self.audio.close()
+                    self.close_audio()
                     send({"v":1,"event":"error","data":{"code":self.fault.code,"message":str(self.fault),"runId":self.run_id}})
+        def close_audio(self):
+            with self.close_lock:
+                if self.audio and not self.audio_closed:
+                    self.audio_closed=True
+                    self.audio.close()
         def stop(self):
             # Close first so no callback can append after the drain completes.
-            if self.audio:self.audio.close()
+            self.close_audio()
             self.done.set()
             if self.thread:self.thread.join()
     try:
         for row in read_requests(stdin):
             if "error" in row:send(row);continue
+            if active and active.fault:
+                active.stop();active=None
             request_id=row["id"];method=row["method"];params=row["params"]
             try:
                 result={}

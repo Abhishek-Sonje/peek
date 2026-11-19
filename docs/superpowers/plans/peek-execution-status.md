@@ -65,3 +65,7 @@ Preceding checkpoint: 8128dc1c5aee501318a4ea3bdd7d8ec0eb42c796.
 - Final: fixed VAD/decoder boundary loss - both real candidate two-utterance regressions RED to GREEN; full Python suite 24/24, TypeScript suite 12/12, typecheck/build PASS.
 - Four real CPU sample benchmarks refreshed after the fix. Their word/accepted tracking delays remain null. Original measurements remain in Git history; no Gate S claim.
 - Final rebuilt Windows worker loads real Zipformer and acknowledges shutdown, exit 0. Live microphone lifecycle smoke rerun: PASS with zero post-stop updates and no saved audio/text.
+
+## Review fix: fault recovery
+Preceding checkpoint: 9b5f588e86fe85e133aaad55b91e60ebe5ed572a.
+- Final: fixed asynchronous capture recovery and hardware double-close - reload/restart/concurrent-stop regressions RED to GREEN (3/3). Full Python suite 24/24 and TypeScript suite 12/12 passed on this source; rebuilt worker smoke passed.
