@@ -1,6 +1,6 @@
 # Peek Block A execution status
 
-Native execution. Scope stops before Block B. Preceding checkpoint: none (new isolated repository).
+Native execution. Scope stops before Block B. Latest preceding checkpoint: 7d8cb8384affc6ec37c5744d0476957df622eb60.
 
 ## Pre-flight
 
@@ -78,3 +78,13 @@ Preceding checkpoint: 5e0571e5915fc452bce33dea911cd2e58aed13d2.
 Preceding checkpoint: 108627c997c604f807d97707b0a76b885b0abdae.
 - Final: fixed insufficient capture proof - fake media, unknown versions and fabricated frame-count assertions RED to GREEN; TypeScript suite 12/12, typecheck/build PASS. Direct capture validator remains exit 2, not-tested.
 - Ruling: For machine-verifiable evidence, require video-recording with concrete versions and ffprobe-decoded frames; a recorded receiving view is allowed, a still alone cannot establish first-frame safety. Cost: ffprobe and saved video are required for qualification; no app/mode/OS target is dropped.
+
+## Final handoff checkpoint
+Preceding checkpoint: 7d8cb8384affc6ec37c5744d0476957df622eb60.
+- Independent whole-block review completed read-only by gpt-6.2-astra. No Critical findings. All four Important findings fixed in one pass with RED-to-GREEN regressions; no second reviewer approval is claimed. Details: docs/evidence/independent-review.md.
+- Final: minor (deferred): successful SpeechPort.close emits worker-exited to error subscribers; close itself resolves and stops the worker. Separate graceful disposal and concurrent-close idempotence in later work. Downstream code should distinguish intentional disposal.
+- Final: Ruling: reviewer set aside actual first-frame visibility, OBS/call concurrency, Mac architectures and human-reading targets because external evidence is unavailable; retain them as required/not-tested. Cost: qualification remains blocked.
+- Final: Ruling: reviewer set aside tracking, visual settling, product UI and release qualification because they belong to later blocks; obey the user's stop-before-Block-B scope. Cost: no integration or release claim.
+- Final observed checks on the source: uv run --project speech pytest speech/tests -q = 24 passed, including both real-model boundary regressions; npm test = 12 passed; npm run typecheck PASS; npm run build PASS (intentional main-only warning); refreshed four CPU sample runs; rebuilt PyInstaller worker real model load/shutdown PASS with exit 0; live WASAPI lifecycle smoke PASS. Default Python remains 3.14.0.
+- Direct validator exit 2 (not-tested); Windows npm wrapper returns 1 for that status. Gate C and Gate S remain not-tested, Block B remains untouched. Known external dependencies and next executable steps are above and in feasibility.json.
+- All completed source/tests/config/evidence committed locally. No remote or publication. Final HEAD is reported in the delivery report, not embedded into its own status commit.
