@@ -5,12 +5,12 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "sample": "reading.wav",
   "sampleDurationSeconds": 6.625,
-  "loadAndWarmMs": 5206.4756999971,
-  "decodeSeconds": 5.203716599986365,
-  "decodeRtf": 0.7854666566017154,
-  "peakObservedWorkerRssBytes": 819142656,
-  "normalizedCpuPercent": 36.01564980056439,
-  "firstPartialMs": 976.5557000027911,
+  "loadAndWarmMs": 4163.131000001158,
+  "decodeSeconds": 5.420071899985487,
+  "decodeRtf": 0.8181240603751678,
+  "peakObservedWorkerRssBytes": 820019200,
+  "normalizedCpuPercent": 38.69716356232892,
+  "firstPartialMs": 976.2026999997033,
   "updates": [
     {
       "segmentId": "0",
@@ -18,127 +18,183 @@
       "text": "After",
       "isFinal": false,
       "audioEndMs": 840.0,
-      "receivedAtMs": 976.5557000027911
+      "receivedAtMs": 976.2026999997033
     },
     {
       "segmentId": "0",
       "revision": 2,
-      "text": "After",
-      "isFinal": true,
-      "audioEndMs": 1000.0,
-      "receivedAtMs": 1134.6353000008094
-    },
-    {
-      "segmentId": "1",
-      "revision": 1,
-      "text": "Night",
+      "text": "After early",
       "isFinal": false,
-      "audioEndMs": 2080.0,
-      "receivedAtMs": 2215.870800002449
+      "audioEndMs": 1320.0,
+      "receivedAtMs": 1456.137099998159
     },
     {
-      "segmentId": "1",
-      "revision": 2,
-      "text": "Nightfall",
-      "isFinal": false,
-      "audioEndMs": 2240.0,
-      "receivedAtMs": 2375.3858000018226
-    },
-    {
-      "segmentId": "1",
+      "segmentId": "0",
       "revision": 3,
-      "text": "Nightfall",
-      "isFinal": true,
-      "audioEndMs": 2400.0,
-      "receivedAtMs": 2537.013900000602
-    },
-    {
-      "segmentId": "2",
-      "revision": 1,
-      "text": "Would light",
+      "text": "After early night",
       "isFinal": false,
-      "audioEndMs": 3340.0,
-      "receivedAtMs": 3476.6816000010294
+      "audioEndMs": 1640.0,
+      "receivedAtMs": 1781.0960999995586
     },
     {
-      "segmentId": "2",
-      "revision": 2,
-      "text": "Would light up",
-      "isFinal": false,
-      "audioEndMs": 3660.0,
-      "receivedAtMs": 3795.8532000011473
-    },
-    {
-      "segmentId": "2",
-      "revision": 3,
-      "text": "Would light up here and",
-      "isFinal": false,
-      "audioEndMs": 3820.0,
-      "receivedAtMs": 3955.2341000016895
-    },
-    {
-      "segmentId": "2",
+      "segmentId": "0",
       "revision": 4,
-      "text": "Would light up here and there",
+      "text": "After early nightf",
       "isFinal": false,
-      "audioEndMs": 4140.0,
-      "receivedAtMs": 4278.884999999718
+      "audioEndMs": 1800.0,
+      "receivedAtMs": 1937.2800999990432
     },
     {
-      "segmentId": "2",
+      "segmentId": "0",
       "revision": 5,
-      "text": "Would light up here and there",
-      "isFinal": true,
-      "audioEndMs": 4300.0,
-      "receivedAtMs": 4434.6184999994875
-    },
-    {
-      "segmentId": "3",
-      "revision": 1,
-      "text": "Wall",
+      "text": "After early nightfall",
       "isFinal": false,
-      "audioEndMs": 5380.0,
-      "receivedAtMs": 5515.051000002131
+      "audioEndMs": 1960.0,
+      "receivedAtMs": 2093.688699998893
     },
     {
-      "segmentId": "3",
-      "revision": 2,
-      "text": "Wallid quar",
-      "isFinal": false,
-      "audioEndMs": 5540.0,
-      "receivedAtMs": 5674.161400002049
-    },
-    {
-      "segmentId": "3",
-      "revision": 3,
-      "text": "Wallid quarter",
-      "isFinal": false,
-      "audioEndMs": 5700.0,
-      "receivedAtMs": 5833.184999999503
-    },
-    {
-      "segmentId": "3",
-      "revision": 4,
-      "text": "Wallid quarter of the",
-      "isFinal": false,
-      "audioEndMs": 5860.0,
-      "receivedAtMs": 5995.73109999983
-    },
-    {
-      "segmentId": "3",
-      "revision": 5,
-      "text": "Wallid quarter of the broth",
-      "isFinal": false,
-      "audioEndMs": 6020.0,
-      "receivedAtMs": 6156.926300001942
-    },
-    {
-      "segmentId": "3",
+      "segmentId": "0",
       "revision": 6,
-      "text": "Wallid quarter of the broth",
+      "text": "After early nightfall, all",
+      "isFinal": false,
+      "audioEndMs": 2280.0,
+      "receivedAtMs": 2424.694499997713
+    },
+    {
+      "segmentId": "0",
+      "revision": 7,
+      "text": "After early nightfall, all the yellow",
+      "isFinal": false,
+      "audioEndMs": 2440.0,
+      "receivedAtMs": 2586.447899997438
+    },
+    {
+      "segmentId": "0",
+      "revision": 8,
+      "text": "After early nightfall, all the yellow lamps",
+      "isFinal": false,
+      "audioEndMs": 2760.0,
+      "receivedAtMs": 2897.2830999991857
+    },
+    {
+      "segmentId": "0",
+      "revision": 9,
+      "text": "After early nightfall, all the yellow lamps would",
+      "isFinal": false,
+      "audioEndMs": 2920.0,
+      "receivedAtMs": 3054.9503000002005
+    },
+    {
+      "segmentId": "0",
+      "revision": 10,
+      "text": "After early nightfall, all the yellow lamps would light",
+      "isFinal": false,
+      "audioEndMs": 3240.0,
+      "receivedAtMs": 3364.6926999972493
+    },
+    {
+      "segmentId": "0",
+      "revision": 11,
+      "text": "After early nightfall, all the yellow lamps would light up",
+      "isFinal": false,
+      "audioEndMs": 3400.0,
+      "receivedAtMs": 3531.749099998706
+    },
+    {
+      "segmentId": "0",
+      "revision": 12,
+      "text": "After early nightfall, all the yellow lamps would light up here",
+      "isFinal": false,
+      "audioEndMs": 3720.0,
+      "receivedAtMs": 3877.8786000002583
+    },
+    {
+      "segmentId": "0",
+      "revision": 13,
+      "text": "After early nightfall, all the yellow lamps would light up here and",
+      "isFinal": false,
+      "audioEndMs": 3880.0,
+      "receivedAtMs": 4010.9868999970786
+    },
+    {
+      "segmentId": "0",
+      "revision": 14,
+      "text": "After early nightfall, all the yellow lamps would light up here and there",
+      "isFinal": false,
+      "audioEndMs": 4040.0,
+      "receivedAtMs": 4217.699499997252
+    },
+    {
+      "segmentId": "0",
+      "revision": 15,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the",
+      "isFinal": false,
+      "audioEndMs": 4680.0,
+      "receivedAtMs": 4776.422899998579
+    },
+    {
+      "segmentId": "0",
+      "revision": 16,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squ",
+      "isFinal": false,
+      "audioEndMs": 4840.0,
+      "receivedAtMs": 4943.657499999972
+    },
+    {
+      "segmentId": "0",
+      "revision": 17,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squal",
+      "isFinal": false,
+      "audioEndMs": 5000.0,
+      "receivedAtMs": 5120.714299999236
+    },
+    {
+      "segmentId": "0",
+      "revision": 18,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid",
+      "isFinal": false,
+      "audioEndMs": 5160.0,
+      "receivedAtMs": 5263.679899999261
+    },
+    {
+      "segmentId": "0",
+      "revision": 19,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid quarter",
+      "isFinal": false,
+      "audioEndMs": 5480.0,
+      "receivedAtMs": 5592.022999997425
+    },
+    {
+      "segmentId": "0",
+      "revision": 20,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid quarter of the",
+      "isFinal": false,
+      "audioEndMs": 5640.0,
+      "receivedAtMs": 5802.666899999167
+    },
+    {
+      "segmentId": "0",
+      "revision": 21,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid quarter of the broth",
+      "isFinal": false,
+      "audioEndMs": 6120.0,
+      "receivedAtMs": 6242.898499996954
+    },
+    {
+      "segmentId": "0",
+      "revision": 22,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid quarter of the brothels",
+      "isFinal": false,
+      "audioEndMs": 6280.0,
+      "receivedAtMs": 6375.439499999629
+    },
+    {
+      "segmentId": "0",
+      "revision": 23,
+      "text": "After early nightfall, all the yellow lamps would light up here and there the squalid quarter of the brothels",
       "isFinal": true,
-      "audioEndMs": 6180.0,
-      "receivedAtMs": 6315.271200001007
+      "audioEndMs": 6540.0,
+      "receivedAtMs": 6876.40669999746
     }
   ],
   "recognizerWordDelayMs": null,

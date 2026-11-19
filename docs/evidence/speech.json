@@ -31,7 +31,8 @@
   "visualSettlingMs": null,
   "notes": [
     "Sample decoding is real and local; it is not Gate S qualification.",
-    "Nemotron 2-thread sample decode RTF > 1; no model recommended until live gates pass.",
-    "Both models' sample transcripts contain errors; see run updates."
+    "All four sample runs were refreshed after the VAD endpoint fix; previous measurements remain in Git history. No model is recommended until live gates pass.",
+    "Both models contain real sample recognition errors; see run updates.",
+    "Real two-utterance boundary regressions passed for both candidates; no human-voice/live concurrency qualification is implied."
   ]
 }

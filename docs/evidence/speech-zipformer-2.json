@@ -5,12 +5,12 @@
   "platform": "Windows-11-10.0.26300-SP0",
   "sample": "reading.wav",
   "sampleDurationSeconds": 6.625,
-  "loadAndWarmMs": 1532.4607000002288,
-  "decodeSeconds": 0.4047117000191065,
-  "decodeRtf": 0.06108855849345004,
-  "peakObservedWorkerRssBytes": 130523136,
-  "normalizedCpuPercent": 3.330457172460562,
-  "firstPartialMs": 1613.508800001,
+  "loadAndWarmMs": 1075.6333000026643,
+  "decodeSeconds": 0.4586810999608133,
+  "decodeRtf": 0.06923488301295296,
+  "peakObservedWorkerRssBytes": 131543040,
+  "normalizedCpuPercent": 3.851320192067462,
+  "firstPartialMs": 1613.9040000016394,
   "updates": [
     {
       "segmentId": "0",
@@ -18,7 +18,7 @@
       "text": "LY",
       "isFinal": false,
       "audioEndMs": 1600.0,
-      "receivedAtMs": 1613.508800001
+      "receivedAtMs": 1613.9040000016394
     },
     {
       "segmentId": "0",
@@ -26,7 +26,7 @@
       "text": "LY NIGHTFA",
       "isFinal": false,
       "audioEndMs": 1920.0,
-      "receivedAtMs": 1932.1976000028371
+      "receivedAtMs": 1934.0695000028063
     },
     {
       "segmentId": "0",
@@ -34,7 +34,7 @@
       "text": "LY NIGHTFALL THE",
       "isFinal": false,
       "audioEndMs": 2240.0,
-      "receivedAtMs": 2250.939000001381
+      "receivedAtMs": 2254.2842000002565
     },
     {
       "segmentId": "0",
@@ -42,7 +42,7 @@
       "text": "LY NIGHTFALL THE YELLOW",
       "isFinal": false,
       "audioEndMs": 2560.0,
-      "receivedAtMs": 2573.557300001994
+      "receivedAtMs": 2574.3539000031888
     },
     {
       "segmentId": "0",
@@ -50,7 +50,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS",
       "isFinal": false,
       "audioEndMs": 2880.0,
-      "receivedAtMs": 2892.759800000931
+      "receivedAtMs": 2894.140600001265
     },
     {
       "segmentId": "0",
@@ -58,7 +58,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD",
       "isFinal": false,
       "audioEndMs": 3200.0,
-      "receivedAtMs": 3213.1493000015325
+      "receivedAtMs": 3214.199500001996
     },
     {
       "segmentId": "0",
@@ -66,7 +66,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP",
       "isFinal": false,
       "audioEndMs": 3520.0,
-      "receivedAtMs": 3532.8640000007
+      "receivedAtMs": 3533.5138000009465
     },
     {
       "segmentId": "0",
@@ -74,7 +74,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HE",
       "isFinal": false,
       "audioEndMs": 3840.0,
-      "receivedAtMs": 3850.5304000027536
+      "receivedAtMs": 3854.139800001576
     },
     {
       "segmentId": "0",
@@ -82,7 +82,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND",
       "isFinal": false,
       "audioEndMs": 4160.0,
-      "receivedAtMs": 4171.207800001866
+      "receivedAtMs": 4174.361500001396
     },
     {
       "segmentId": "0",
@@ -90,7 +90,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE",
       "isFinal": false,
       "audioEndMs": 4480.0,
-      "receivedAtMs": 4490.852400002041
+      "receivedAtMs": 4503.4341999999015
     },
     {
       "segmentId": "0",
@@ -98,7 +98,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE",
       "isFinal": false,
       "audioEndMs": 4800.0,
-      "receivedAtMs": 4811.034100002871
+      "receivedAtMs": 4814.11990000197
     },
     {
       "segmentId": "0",
@@ -106,7 +106,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID",
       "isFinal": false,
       "audioEndMs": 5120.0,
-      "receivedAtMs": 5130.325100002665
+      "receivedAtMs": 5134.233100001438
     },
     {
       "segmentId": "0",
@@ -114,7 +114,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUAR",
       "isFinal": false,
       "audioEndMs": 5440.0,
-      "receivedAtMs": 5450.48769999994
+      "receivedAtMs": 5454.643200002465
     },
     {
       "segmentId": "0",
@@ -122,7 +122,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF",
       "isFinal": false,
       "audioEndMs": 5760.0,
-      "receivedAtMs": 5771.578700001555
+      "receivedAtMs": 5775.147000000288
     },
     {
       "segmentId": "0",
@@ -130,7 +130,7 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE",
       "isFinal": false,
       "audioEndMs": 6080.0,
-      "receivedAtMs": 6090.734000001248
+      "receivedAtMs": 6093.466100002843
     },
     {
       "segmentId": "0",
@@ -138,15 +138,15 @@
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROFFAL",
       "isFinal": false,
       "audioEndMs": 6400.0,
-      "receivedAtMs": 6412.558800002444
+      "receivedAtMs": 6415.661400002136
     },
     {
       "segmentId": "0",
       "revision": 17,
       "text": "LY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROFFALS",
       "isFinal": true,
-      "audioEndMs": 6625.0,
-      "receivedAtMs": 6646.353100000852
+      "audioEndMs": 6540.0,
+      "receivedAtMs": 6567.813300000125
     }
   ],
   "recognizerWordDelayMs": null,

@@ -58,4 +58,10 @@ Preceding checkpoint: 9c01837664a3dfc6b6807e1f59447fbef1fdd13a.
 - Gate S: not-tested. Candidate sample timings are real; user-voice/annotated word delay and OBS/call reading concurrency are still unmeasured.
 - Installed Chrome 122.0.6261.129, Zoom 7.1.9.48550, OpenScreen 1.5.0.0 found by executable metadata, not launched/tested. Mac arm64/x64 unavailable. No invitations, private meeting recordings, installers published, remote or pushes.
 - Block B not started. Next executable step: human dismisses the OBS Firewall prompt; restore test slide and obtain valid baseline video before any capture assertion. For speech, obtain consented annotated readings and run recording/call concurrency. Stage C remains blocked by both gates.
-- Independent whole-block review pending.
+- Independent whole-block review completed against 8128dc1: no Critical, four Important, one Minor. One regression-verified fix pass follows.
+
+## Review fix: speech boundaries
+Preceding checkpoint: 8128dc1c5aee501318a4ea3bdd7d8ec0eb42c796.
+- Final: fixed VAD/decoder boundary loss - both real candidate two-utterance regressions RED to GREEN; full Python suite 24/24, TypeScript suite 12/12, typecheck/build PASS.
+- Four real CPU sample benchmarks refreshed after the fix. Their word/accepted tracking delays remain null. Original measurements remain in Git history; no Gate S claim.
+- Final rebuilt Windows worker loads real Zipformer and acknowledges shutdown, exit 0. Live microphone lifecycle smoke rerun: PASS with zero post-stop updates and no saved audio/text.
