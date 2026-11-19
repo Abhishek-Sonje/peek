@@ -1,0 +1,21 @@
+{
+  "name": "peek",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "electron-vite build",
+    "probe:capture": "npm run build && electron out/main/capture.js",
+    "verify:capture": "node tools/verify-capture.mjs docs/evidence/capture.json"
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.22",
+    "@types/node": "24.10.1",
+    "electron": "45.4.1",
+    "electron-vite": "6.0.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}
