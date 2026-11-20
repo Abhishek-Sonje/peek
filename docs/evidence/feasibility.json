@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Verify word ends and rate for the first reading. Use four-thread Nemotron for the next live speech qualification candidate and measure queue under controlled speech workloads. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "Run the prepared four-thread Nemotron live baseline and measure peak audio queue or overload. Check the original recording's draft word ends against the waveform before using them as verified timings. Existing OBS capture verification remains accepted. Stop before Block B."
 }

@@ -152,3 +152,10 @@ Preceding checkpoint: 8b1a32c30446fef88f24c33039496363ec4585e8.
 - Low input level investigation: original peak −19.9 dBFS, RMS −43.4 dBFS. Unpaced Zipformer replay with 18 dB gain in memory reduced prompt edits to 90. The same experiment at original level reproduced the 117 edits. VAD forwarded 58.528 vs 59.360 seconds respectively. The source WAV checksum still matches. Aggregate measurements are in docs/evidence/speech-first-reading.json.
 - Evidence checks passed for JSON parsing, cross-references, five-run roster and WAV checksum. This checkpoint records measurements only and uses the preceding source verification.
 - Gate S remains not-tested. Remaining work includes verified word ends and speaking rate, low/high pace readings, live model and microphone concurrency, combined memory, and later tracker timing. No additional video test, microphone acquisition by the agent or desktop use occurred. Block B remains untouched.
+
+## Nemotron live follow-up prepared
+Preceding checkpoint: 266e6305de1e392a1b69d8ed92d4545a270bc0d8.
+- The Windows benchmark launcher now accepts `nemotron` for the four-thread configuration and names its result folders separately. The real launcher loaded the model and cancelled at the prompt with exit 0 and no microphone acquisition. The original launcher defaults to Zipformer.
+- A separate local Vosk model drafted 82 plausible word ends from the first recording. Original and amplified decodes agreed on these boundaries within 91 ms after filtering for confidence and script context. The Vosk install and model are isolated on D:/PeekCache. Voice and draft word timings remain outside Git.
+- The archived four-thread Nemotron replay yielded a median estimate of 547 ms and p95 of 892 ms on 72 matched words. This uses estimated boundaries and stable decoder updates. Verified word ends and accepted tracking latency remain unavailable. Aggregate evidence and the timing method are in docs/evidence/speech-first-reading.json.
+- Next step is the user-run Nemotron baseline. Gate S remains not-tested and Block B remains untouched.

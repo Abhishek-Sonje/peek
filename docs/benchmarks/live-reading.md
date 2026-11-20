@@ -11,3 +11,7 @@ The launcher saves `reading.wav`, `reading.json` (reference text with empty word
 The live run measures actual microphone input with one model. The saved WAV permits the same audio to be replayed through both candidates at two and four threads using `peek_speech.benchmark`. Those later replays measure decoder behavior, not simultaneous live capture. A completed passage needs user confirmation; its actual speaking rate is not inferred from the requested duration. The extra two seconds allow the sentence tail to finish.
 
 Verified word-end annotations are still required for word-emission latency. First-partial time is not following delay. Accepted tracking and visual settling remain unmeasured until Block B. The 110/190 WPM readings, OBS/call speech workload, combined Electron/worker memory, and Mac checks remain outstanding. No Gate S pass or model recommendation is implied by preparation.
+
+## Live Nemotron follow-up
+
+The first baseline compared both models. For the follow-up, the Windows launcher accepts the argument `nemotron` and selects four CPU threads. The supplied `start-nemotron-reading-test.cmd` shortcut runs that configuration. Read the same passage after READ NOW and wait until the microphone closes. Keep OBS recording and calls off for this baseline. A new `D:/PeekCache/recordings/reading-nemotron-*` folder holds the successful result. Report any overload shown in the terminal.
