@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-21",
+  "modelId": "parakeet-unified-en-0.6b-Q4_K_M",
+  "runtime": "transcribe.cpp 0.4.1",
+  "hardware": "NVIDIA GeForce GTX 1650 Ti via Vulkan on the reference Windows laptop",
+  "config": {
+    "cpuThreads": 4,
+    "leftMs": 5600,
+    "chunkMs": 160,
+    "rightMs": 160,
+    "warmSilenceSeconds": 6.4,
+    "warmFeedSeconds": 0.16,
+    "warmupBeforeSourceStart": true
+  },
+  "method": "Feed the two consented recordings at their native input cadence through the bounded live harness. The source is a file. The earlier half-second warmup overloaded on this hardware and configuration.",
+  "runs": [
+    {
+      "sample": "Vosk live baseline recording",
+      "durationSeconds": 62,
+      "peakQueuedMs": 380,
+      "scriptEdits": 18,
+      "wordCount": 160,
+      "rtf": 0.7195723516170185,
+      "sampledWorkerRssBytes": 188719104,
+      "normalizedCpuPercent": 3.5263,
+      "firstPartialMs": 2167.32,
+      "slowestFeedMs": 266.5,
+      "warmWallMs": 3587.7,
+      "completed": true,
+      "sourceClosed": true,
+      "draftDecoderDelay": {
+        "draftWords": 69,
+        "matchedWords": 65,
+        "verifiedWords": 0,
+        "medianMs": 488,
+        "p95Ms": 639,
+        "negativeEstimates": 0
+      }
+    },
+    {
+      "sample": "first microphone baseline recording",
+      "durationSeconds": 62,
+      "peakQueuedMs": 520,
+      "scriptEdits": 9,
+      "wordCount": 146,
+      "rtf": 0.8187274387083533,
+      "sampledWorkerRssBytes": 192286720,
+      "normalizedCpuPercent": 4.0385,
+      "firstPartialMs": 2813.03,
+      "slowestFeedMs": 430.9,
+      "warmWallMs": 4271.1,
+      "completed": true,
+      "sourceClosed": true,
+      "draftDecoderDelay": {
+        "draftWords": 82,
+        "matchedWords": 81,
+        "verifiedWords": 0,
+        "medianMs": 568,
+        "p95Ms": 947,
+        "negativeEstimates": 0
+      }
+    }
+  ],
+  "scoring": "Word edits against the 150-word prompt. Independent Vosk draft ends use stable high-confidence matches from original and +18 dB audio. Timing is from estimated word end to first unchanged matching decoder prefix through finalization. Both sets still require verification and they cover only exact contextual matches.",
+  "sameFamilyCrosscheck": {
+    "matchedWords": 87,
+    "medianMs": 337,
+    "p95Ms": 461,
+    "negativeEstimates": 7,
+    "excludedFromCandidateTiming": "Parakeet offline boundaries share the model family and yielded negative delays. Use as a boundary-review aid only."
+  },
+  "limits": "Queue checks cover paced replay. Model-estimated word boundaries and decoder update times do not qualify live accepted tracking delay. Worker RSS excludes accelerator memory and other processes. CPU and Mac compatibility remain open.",
+  "gateS": "not-tested",
+  "next": "User-run live Vulkan baseline using the explicit benchmark launcher."
+}

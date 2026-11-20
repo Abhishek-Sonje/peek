@@ -20,7 +20,7 @@
   },
   "gateS": {
     "status": "not-tested",
-    "reason": "Vosk completed the live baseline within the queue budget. Script deviations remain material and annotated following delay and concurrency are unmeasured. Four-thread Sherpa Nemotron overloaded during its live test.",
+    "reason": "Vosk completed the live queue test with substantial script deviations. Warmed Parakeet through Vulkan completed two paced recordings with fewer deviations. The live Parakeet baseline and verified following delay and concurrency remain outstanding.",
     "evidence": "speech.json",
     "blockers": [
       "Verified word ends and actual speaking rates, plus remaining readings near 110 and 190 WPM",
@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Use the existing Vosk baseline and independent Parakeet draft word ends for timing review. Validate recognition quality and controlled speech workloads before selecting an engine. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "User runs the prepared Parakeet microphone baseline on the same Windows laptop. Review verified word ends and controlled speech workloads before selecting an engine. Existing OBS capture verification remains accepted. Stop before Block B."
 }

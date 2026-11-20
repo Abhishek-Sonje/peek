@@ -1,0 +1,61 @@
+"""Parakeet on the reference laptop's Vulkan device for the live benchmark."""
+from array import array
+
+from .models import verify_file
+
+MODEL_ID = "parakeet-unified-en-0.6b-Q4_K_M"
+MODEL_ASSET = {
+    "bytes": 477274496,
+    "sha256": "a8bf3de2b393bd14ead5a858c3748d5e3b07a20fdeabdd3b498fba4f463fa929",
+}
+
+
+class ParakeetReadingRecognizer:
+    def __init__(self, model_path, device_name, resources):
+        from transcribe_cpp import Model, ParakeetBufferedStreamOptions, backends
+
+        verify_file(model_path, MODEL_ASSET)
+        devices = [entry for entry in backends()
+                   if entry.kind == "vulkan" and device_name.lower() in entry.description.lower()]
+        if len(devices) != 1:
+            raise ValueError(f"Cannot select the benchmark graphics device: {device_name}")
+        model = resources.enter_context(Model(model_path, backend="vulkan", device=devices[0]))
+        session = resources.enter_context(model.session(n_threads=4))
+        options = ParakeetBufferedStreamOptions(left_ms=5600, chunk_ms=160, right_ms=160)
+        # Exercise the full buffered window and its smaller startup shapes.
+        # A half-second warmup left costly first-use work in the live stream.
+        warm_chunk = array("f", [0]) * 2560
+        with session.stream(language="en", family=options) as warm:
+            for _ in range(40):
+                warm.feed(warm_chunk)
+            warm.finalize()
+        self.stream = resources.enter_context(session.stream(language="en", family=options))
+        self.revision = 0
+        self.previous = ""
+
+    def _update(self, text, is_final, end_ms):
+        if not is_final and text == self.previous:
+            return []
+        self.previous = text
+        self.revision += 1
+        return [{
+            "segmentId": "0",
+            "revision": self.revision,
+            "text": text,
+            "isFinal": is_final,
+            "audioEndMs": end_ms,
+        }]
+
+    def feed(self, samples, end_ms):
+        if not len(samples):
+            return []
+        pcm = array("f")
+        pcm.frombytes(samples.astype("float32", copy=False).tobytes())
+        change = self.stream.feed(pcm)
+        if change.committed_changed or change.tentative_changed:
+            return self._update(self.stream.text().display, False, end_ms)
+        return []
+
+    def finish(self, end_ms):
+        self.stream.finalize()
+        return self._update(self.stream.text().committed, True, end_ms)

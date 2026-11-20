@@ -23,3 +23,9 @@ Use the supplied `start-vosk-reading-test.cmd` or run `tools/start-reading-test.
 This benchmark launcher uses the existing `vosk==0.3.45` package at `D:/PeekCache/word-timing/packages` and the extracted `vosk-model-small-en-us-0.15` model alongside it. Those files are separate from the speech worker's dependencies. Audio and transcript evidence remain local. The live run will measure the queue, real decoder updates, and sampled CPU and memory. Verified word boundaries are still required for a following-delay measurement.
 
 The first Vosk live baseline is complete. It captured 62 seconds and peaked at 340 ms of queued audio. See [the results and independent transcript check](../evidence/speech-vosk-live.json).
+
+## Live Parakeet baseline
+
+Open `start-parakeet-reading-test.cmd` or run `tools/start-reading-test.cmd parakeet`. Wait for the 6.4-second audio warmup to finish, then press Enter. Read the same passage after READ NOW. Keep OBS recording and calls off. Capture ends after 62 seconds. Successful results are saved locally under `D:/PeekCache/recordings/reading-parakeet-*`.
+
+This launcher selects the reference laptop's GTX 1650 Ti Vulkan device, checks the model against the Handy catalog's size and SHA-256, and uses the separate transcribe.cpp 0.4.1 runtime in `D:/PeekCache/handy-reference`. The [two warmed replays](../evidence/speech-parakeet-full-warmup.json) passed the queue check using saved audio. Live testing still needs a user start.
