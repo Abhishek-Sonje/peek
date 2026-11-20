@@ -8,6 +8,7 @@ export type WindowFactory = (options: BrowserWindowConstructorOptions) => ProbeW
 export interface ProtectedWindow {window:ProbeWindow;requestState:'requested'}
 export async function createProtectedWindow(factory: WindowFactory, htmlPath:string):Promise<ProtectedWindow> {
  const window=factory({show:false,width:620,height:240,alwaysOnTop:true,
+  ...(process.platform==='win32'?{type:'toolbar' as const,skipTaskbar:true}:{}),
   webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false}});
  try {
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));

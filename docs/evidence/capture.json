@@ -327,9 +327,22 @@
       "appVersion": "32.0.4",
       "mode": "display",
       "scenario": "show-hide-switch-controls-fullscreen",
-      "status": "not-tested",
-      "observation": "Controlled qualification incomplete: initial invalid display selection; corrected DXGI recording black, WGC saw uncontrolled desktop plus Windows Firewall prompt. No valid full scenario recording. Computer-use security rules prohibit handling that prompt.",
-      "evidencePath": null
+      "status": "failed",
+      "observation": {
+        "source": "user-reported saved-recording observation; artifact not yet inspected",
+        "normalDesktopOverlayAbsent": true,
+        "localProbeVisibleAndInteractive": true,
+        "nonceVisible": false,
+        "blackRectangle": true,
+        "blackRegionLocation": "Alt+Tab preview thumbnail only",
+        "localAltTabThumbnailShowsScript": true,
+        "recordedAltTabThumbnailIsBlack": true,
+        "switchButtonsAndHideRestoreTested": true,
+        "reviewedAllFrames": false,
+        "mitigationRetest": "pending restart of Windows toolbar-style probe"
+      },
+      "evidencePath": null,
+      "reportedSourceCommit": "9ae7fad63177808d9200af6ec6a843cc15eebba5"
     },
     {
       "os": "Windows",
@@ -595,5 +608,17 @@
     "Zoom": "7.1.9.48550 (not launched)",
     "OpenScreen": "1.5.0.0 (not launched)",
     "OBS": "32.0.4 (isolated portable test)"
-  }
+  },
+  "manualReports": [
+    {
+      "date": "2026-11-20",
+      "source": "user report in implementation chat",
+      "app": "OBS",
+      "mode": "entire display",
+      "observation": "User confirmed entire-display capture. Probe stays locally visible/interactive and is absent from recorded normal desktop during both buttons and H. During Alt+Tab, local preview shows Peek content, while saved recording shows a black Peek thumbnail. This occurs only while the task switcher is visible.",
+      "evidencePath": null,
+      "qualification": "user-reported failure for the Alt+Tab black-thumbnail exception; actual saved artifact not yet inspected; new tool-window mitigation awaiting user restart/retest",
+      "mitigation": "Windows factory now requests Electron toolbar/tool-window style plus skipTaskbar while retaining focus. Unit boundary test passes; user restart and recording retest pending."
+    }
+  ]
 }

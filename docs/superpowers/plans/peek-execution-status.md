@@ -88,3 +88,17 @@ Preceding checkpoint: 7d8cb8384affc6ec37c5744d0476957df622eb60.
 - Final observed checks on the source: uv run --project speech pytest speech/tests -q = 24 passed, including both real-model boundary regressions; npm test = 12 passed; npm run typecheck PASS; npm run build PASS (intentional main-only warning); refreshed four CPU sample runs; rebuilt PyInstaller worker real model load/shutdown PASS with exit 0; live WASAPI lifecycle smoke PASS. Default Python remains 3.14.0.
 - Direct validator exit 2 (not-tested); Windows npm wrapper returns 1 for that status. Gate C and Gate S remain not-tested, Block B remains untouched. Known external dependencies and next executable steps are above and in feasibility.json.
 - All completed source/tests/config/evidence committed locally. No remote or publication. Final HEAD is reported in the delivery report, not embedded into its own status commit.
+
+## User-run capture feedback and Alt+Tab mitigation
+Preceding checkpoint: 9ae7fad63177808d9200af6ec6a843cc15eebba5.
+- User stopped computer use and took over manual recorder testing. No further native UI automation is authorized by the user handoff. A continuation found the old security prompt absent, but the user again stopped computer use; recorder testing remains with the user.
+- User reports local probe visibility/interaction and no recorded probe during both buttons/H; a black probe entry appears during Alt+Tab. Recorder mode and whether that entry is present in saved video await clarification. No artifact inspected, so do not promote this to a matrix pass.
+- Platform hypothesis confirmed in the pinned Electron 45.4.1 source: type toolbar applies WS_EX_TOOLWINDOW; Microsoft documents exclusion of that style from Alt+Tab. skipTaskbar alone is not used as the explanation. Native interactive tool-window style is now requested only on Windows; focus is retained for H/buttons.
+- Regression pins constructor options, not actual OS capture behavior: RED 1 failed / 3 passed before implementation; GREEN full TypeScript suite 13/13, typecheck/build PASS. Python source unchanged; no new speech claim.
+- Ruling: apply the small Windows-only native-window mitigation within Block A and keep human reproduction/retest separate from boundary tests. Cost: no claim that the actual Alt+Tab recording issue is fixed until the user restarts and verifies it.
+- Capture/speech gates remain not-tested. Prior independent whole-block review predates this small window-options change; its review findings/fixes remain documented. Block B remains untouched.
+
+### User clarification
+- User confirms OBS entire-display capture and that saved video shows a black Peek thumbnail only while Alt+Tab is visible; the local Alt+Tab thumbnail shows Peek content. Ordinary desktop exclusion, both buttons and H succeed by user report.
+- Gate C is now failed conservatively on that reported pre-mitigation exception (1 Windows OBS display case failed, 26 not-tested). No saved artifact has been inspected. New tool-window behavior remains unverified until the user restarts the probe and repeats the recording; a code change cannot clear the failed evidence by itself.
+- Gate S remains not-tested. No native UI automation resumed.

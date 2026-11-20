@@ -23,3 +23,14 @@ test.each(['protect','load'])('destroys and never shows after %s failure',async 
  await expect(createProtectedWindow(factory,'probe.html')).rejects.toThrow('failed');
  expect(events).not.toContain('show'); expect(events.at(-1)).toBe('destroy');
 });
+
+test('Windows probe requests tool-window style while retaining keyboard focus',async()=>{
+ const {factory}=fixture();
+ const platformFactory=(options:any)=>{
+  if(process.platform==='win32'){expect(options.type).toBe('toolbar');expect(options.skipTaskbar).toBe(true);}
+  else {expect(options.type).toBeUndefined();}
+  expect(options.focusable).not.toBe(false);
+  return factory(options);
+ };
+ await createProtectedWindow(platformFactory,'probe.html');
+});
