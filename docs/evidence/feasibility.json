@@ -4,17 +4,19 @@
   "execution": "Native",
   "gateC": {
     "status": "not-tested",
-    "reason": "User confirms the corrected H toggle works and previously reported normal OBS entire-display exclusion plus Alt+Tab mitigation success. Saved recording inspection, exact recorder method/version and remaining app/mode/platform cases are still unqualified.",
+    "reason": "Current Windows OBS recording setup is accepted as user-verified. User explicitly skipped further video-recording tests and agent file review. Artifact-qualified gate status is separate and remains not-tested; untested app/mode/Mac cases are not inferred to pass.",
     "caseCount": 27,
     "passed": 0,
     "failed": 0,
     "notTested": 27,
     "evidence": "capture.json",
     "blockers": [
-      "Saved OBS test recording path/version/method and complete scenario review needed to qualify the user-reported success",
-      "Remaining Windows OBS window capture and Meet/Chrome, Zoom, OpenScreen cases need controlled evidence",
-      "Mac hardware/builds and app/mode evidence for arm64 and x64 unavailable"
-    ]
+      "Other app/mode combinations have no independent qualification; do not schedule further recording tests without a new user request",
+      "Mac hardware/builds and platform qualification remain unavailable"
+    ],
+    "userAcceptedCurrentSetup": true,
+    "artifactReview": "waived-by-user",
+    "furtherVideoRecordingTests": "skipped-at-user-request"
   },
   "gateS": {
     "status": "not-tested",
@@ -42,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Obtain the local path of the successful OBS test recording and inspect it offline. Then qualify remaining Windows capture apps/modes, run consented annotated microphone model benchmarks with recording/call concurrency, and obtain native Mac access. Stop before Block B."
+  "nextStep": "Continue Block A with consented live speech/model qualification and microphone concurrency measurements. Do not request the successful OBS recording path or repeat video-recording tests; the user has accepted those checks. Keep unrelated platform/app claims unverified and stop before Block B."
 }

@@ -1,6 +1,6 @@
 # Peek - Block A
 
-Local feasibility code for a Windows/macOS speech-following teleprompter. This is a protected-window probe and real local speech worker; the library, tracker and product island are later blocks. **Gate C and Gate S remain unqualified. The user reports the tool-window change resolved the Alt+Tab entry; the corrected H toggle is also user-confirmed. Saved recording proof and the remaining qualification matrix are still pending.**
+Local feasibility code for a Windows/macOS speech-following teleprompter. This is a protected-window probe and real local speech worker; the library, tracker and product island are later blocks. **Gate C and Gate S remain unqualified. The user reports the tool-window change resolved the Alt+Tab entry; the corrected H toggle is also user-confirmed. The user accepts their Windows OBS recording result and explicitly skips further video-recording testing and agent file review. Other app/platform qualification and live speech evidence remain separate.**
 
 ## Run on this Windows laptop
 

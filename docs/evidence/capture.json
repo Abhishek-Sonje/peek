@@ -338,7 +338,13 @@
         "hBehavior": "User saw the old intentional auto-restore. Timer removed; persistent H toggle now awaits user restart/retest."
       },
       "evidencePath": null,
-      "reportedSourceCommit": "9ae7fad63177808d9200af6ec6a843cc15eebba5"
+      "reportedSourceCommit": "9ae7fad63177808d9200af6ec6a843cc15eebba5",
+      "userVerification": {
+        "status": "passed",
+        "basis": "User states they tested the recording and instructs the agent to skip further recording tests/review",
+        "artifactReview": "waived",
+        "scope": "Current user-tested setup only"
+      }
     },
     {
       "os": "Windows",
@@ -644,6 +650,22 @@
       "controlResult": "H toggle user-confirmed; prior user-reported Alt+Tab mitigation success retained.",
       "evidencePath": null,
       "qualification": "Successful manual control retest; saved recording file and complete capture matrix remain unreviewed."
+    },
+    {
+      "date": "2026-11-20",
+      "source": "explicit user instruction",
+      "observation": "User states video recording was already tested and requests skipping further video-recording testing.",
+      "result": "Current OBS setup accepted as user-verified; further video testing and recording-file inspection skipped.",
+      "evidencePath": null
     }
-  ]
+  ],
+  "userAcceptance": {
+    "date": "2026-11-20",
+    "scope": "Current user-tested Windows OBS entire-display setup and corrected probe controls",
+    "result": "accepted-user-verified",
+    "furtherVideoRecordingTests": "skipped-at-user-request",
+    "agentRecordingFileReview": "skipped-at-user-request",
+    "requestRecordingPathAgain": false,
+    "limitation": "User acceptance is recorded separately from independent artifact qualification. It does not verify other applications, capture modes or Mac architectures."
+  }
 }
