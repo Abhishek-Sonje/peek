@@ -3,19 +3,18 @@
   "block": "A",
   "execution": "Native",
   "gateC": {
-    "status": "failed",
-    "reason": "User confirms OBS entire-display saved video contains a black Peek thumbnail during Alt+Tab while showing Peek content locally. Normal overlay/buttons/H are excluded. This is a user-reported pre-mitigation failure; saved artifact inspection and Windows tool-window retest are pending.",
+    "status": "not-tested",
+    "reason": "User reports normal display exclusion and the task-switcher entry removed after the Windows tool-window change. The remaining H auto-reappearance was the probe timer and has been removed; restart/retest and recording artifact inspection are pending. No matrix case is artifact-qualified.",
     "caseCount": 27,
     "passed": 0,
-    "failed": 1,
-    "notTested": 26,
+    "failed": 0,
+    "notTested": 27,
     "evidence": "capture.json",
     "blockers": [
+      "Raw OBS recording/version/method and complete scenario review needed to qualify user-reported exclusion",
+      "User restart/retest of persistent H hide/show toggle",
       "Mac hardware/builds for arm64 and x64 unavailable",
-      "User must restart the updated probe and retest Alt+Tab in a saved recording",
-      "Recorder version/method and saved evidence artifact needed; entire-display mode is confirmed",
-      "DXGI baseline black capture unresolved; WGC/manual test requires qualified saved evidence",
-      "Meet/Chrome and Zoom user-controlled receiving endpoint/test setup unavailable",
+      "Meet/Chrome and Zoom user-controlled receiving setup unavailable",
       "OpenScreen controlled recording setup not exercised"
     ]
   },
@@ -45,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "User closes the old probe, runs npm run probe:capture, records both buttons, H and Alt+Tab again, and reports whether the black task-switcher entry remains in the saved recording. Obtain recorder version/method/path, then continue the remaining matrix and annotated speech qualification."
+  "nextStep": "Stop recording, close the old probe, run npm run probe:capture, press/release H, wait at least five seconds to confirm it stays hidden, then press H again to restore. Recheck both buttons and Alt+Tab in the saved recording, and provide its path/version/method."
 }

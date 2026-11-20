@@ -327,19 +327,15 @@
       "appVersion": "32.0.4",
       "mode": "display",
       "scenario": "show-hide-switch-controls-fullscreen",
-      "status": "failed",
+      "status": "not-tested",
       "observation": {
-        "source": "user-reported saved-recording observation; artifact not yet inspected",
+        "source": "latest user report; saved artifact not inspected",
         "normalDesktopOverlayAbsent": true,
         "localProbeVisibleAndInteractive": true,
-        "nonceVisible": false,
-        "blackRectangle": true,
-        "blackRegionLocation": "Alt+Tab preview thumbnail only",
-        "localAltTabThumbnailShowsScript": true,
-        "recordedAltTabThumbnailIsBlack": true,
-        "switchButtonsAndHideRestoreTested": true,
+        "reportedAltTabEntryAbsentAfterToolWindowChange": true,
+        "blackRectangle": false,
         "reviewedAllFrames": false,
-        "mitigationRetest": "pending restart of Windows toolbar-style probe"
+        "hBehavior": "User saw the old intentional auto-restore. Timer removed; persistent H toggle now awaits user restart/retest."
       },
       "evidencePath": null,
       "reportedSourceCommit": "9ae7fad63177808d9200af6ec6a843cc15eebba5"
@@ -619,6 +615,17 @@
       "evidencePath": null,
       "qualification": "user-reported failure for the Alt+Tab black-thumbnail exception; actual saved artifact not yet inspected; new tool-window mitigation awaiting user restart/retest",
       "mitigation": "Windows factory now requests Electron toolbar/tool-window style plus skipTaskbar while retaining focus. Unit boundary test passes; user restart and recording retest pending."
+    },
+    {
+      "date": "2026-11-20",
+      "source": "user follow-up after restarting tool-window probe",
+      "app": "OBS",
+      "mode": "entire display",
+      "observation": "User reports it is working now and cannot see its open window, indicating the task-switcher mitigation works by user report. User separately reports H reappears automatically after 2-3 seconds.",
+      "evidencePath": null,
+      "qualification": "provisional user feedback only, no recording artifact inspected",
+      "hRootCause": "Existing development probe intentionally called show after a 1000 ms timer; this is unrelated to speech tracking.",
+      "hFix": "Removed timed auto-restore; toggle on H release, reserve H globally only while hidden for restore, release on restore/close/quit, keep visible on conflict. Unit integration tests pass; actual user retest pending."
     }
   ]
 }

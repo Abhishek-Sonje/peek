@@ -1,6 +1,6 @@
 # Peek - Block A
 
-Local feasibility code for a Windows/macOS speech-following teleprompter. This is a protected-window probe and real local speech worker; the library, tracker and product island are later blocks. **Gate C has a user-reported Alt+Tab thumbnail failure awaiting mitigation retest; Gate S is not-tested. No app/platform capture compatibility or model recommendation is claimed.**
+Local feasibility code for a Windows/macOS speech-following teleprompter. This is a protected-window probe and real local speech worker; the library, tracker and product island are later blocks. **Gate C and Gate S remain unqualified. The user reports the tool-window change resolved the Alt+Tab entry; raw recording evidence and the H-toggle retest are still pending.**
 
 ## Run on this Windows laptop
 
@@ -13,7 +13,7 @@ npm run typecheck
 npm run probe:capture
 ```
 
-Node 24 LTS. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. H hides/restores the island; Escape exits. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
+Node 24 LTS. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. H toggles the island: it stays hidden until H is pressed again; Escape exits while visible. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps the probe visible. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
 
 ## Speech development
 
@@ -50,6 +50,6 @@ Windows x64 build and packaged devices/shutdown smoke passed. Package full ASR/m
 
 ## Evidence and stopping point
 
-node tools/verify-capture.mjs docs/evidence/capture.json exits 0 for passed, 1 for reproduced failure, and 2 for missing/unproven evidence. On this Windows npm version the npm run verify:capture wrapper returns 1 for the direct validator's exit 2. Qualification requires concrete tested versions and evidenceType video-recording, an existing video checksum, ffprobe-decoded geometry/frame count matching the reviewer's frame count, and explicit all-frame/scenario observations. ffprobe must be on PATH; missing media tooling or proof stays not-tested. A recording of the user-controlled receiving view is acceptable; a still image cannot prove the first-frame condition. The matrix covers 27 OS/architecture/app/mode cases: one Windows OBS display case has a user-reported pre-mitigation Alt+Tab thumbnail failure, and 26 cases remain not-tested. An invalid baseline is recorded separately, not labelled exposure or success.
+node tools/verify-capture.mjs docs/evidence/capture.json exits 0 for passed, 1 for reproduced failure, and 2 for missing/unproven evidence. On this Windows npm version the npm run verify:capture wrapper returns 1 for the direct validator's exit 2. Qualification requires concrete tested versions and evidenceType video-recording, an existing video checksum, ffprobe-decoded geometry/frame count matching the reviewer's frame count, and explicit all-frame/scenario observations. ffprobe must be on PATH; missing media tooling or proof stays not-tested. A recording of the user-controlled receiving view is acceptable; a still image cannot prove the first-frame condition. The matrix covers 27 OS/architecture/app/mode cases: all cases remain unqualified pending recorded proof. The initial user-reported Alt+Tab thumbnail failure is retained in manual-report history; the user reports the Windows tool-window mitigation works. An invalid baseline is recorded separately, not labelled exposure or success.
 
 See docs/evidence/{capture,speech,feasibility}.json and docs/superpowers/plans/peek-execution-status.md for exact checks and blockers. OBS testing used a separate portable copy of installed 32.0.4 under D:/PeekCache/obs-test. Its test process was stopped and test WebSocket server disabled; the user's normal OBS profile was untouched. An earlier Windows Firewall prompt blocked agent capture work; the agent did not operate it. The user now performs manual capture checks. No Mac access, user-voice annotated samples or call receiving endpoint was available. Windows protected windows now request toolbar/tool-window style and skipTaskbar while retaining focus, intended to remove the Alt+Tab entry. The constructor-options regression passed, but actual task-switcher behavior needs user restart/retest. Block B has not begun.

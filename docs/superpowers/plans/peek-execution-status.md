@@ -102,3 +102,12 @@ Preceding checkpoint: 9ae7fad63177808d9200af6ec6a843cc15eebba5.
 - User confirms OBS entire-display capture and that saved video shows a black Peek thumbnail only while Alt+Tab is visible; the local Alt+Tab thumbnail shows Peek content. Ordinary desktop exclusion, both buttons and H succeed by user report.
 - Gate C is now failed conservatively on that reported pre-mitigation exception (1 Windows OBS display case failed, 26 not-tested). No saved artifact has been inspected. New tool-window behavior remains unverified until the user restarts the probe and repeats the recording; a code change cannot clear the failed evidence by itself.
 - Gate S remains not-tested. No native UI automation resumed.
+
+## User-run H toggle correction
+Preceding checkpoint: 4316d03e69a03a5740a0eca9da605c8679afebe1.
+- User reports the task-switcher change works and its open window is no longer visible. This is provisional manual success; no recording artifact inspected. Prior failed thumbnail report remains historical, current Gate C returns to not-tested pending proof (27 unqualified cases). Gate S unchanged.
+- H auto-reappearance reproduced deterministically in a main-entry integration test: old code scheduled island.show after 1000 ms. Six integration regressions failed before the fix. Removed the timer; H release hides and stays hidden. A temporary global H restores a hidden window and is released on restore/closed/will-quit. Shortcut conflicts leave it visible, and auto-repeat is ignored. These are standalone probe controls only, not Block B/C session behavior.
+- Hide occurs on key release to avoid a held first H becoming the global restore trigger. After global restore, the matching key release is ignored rather than hiding it again.
+- GREEN: npm test 19/19; typecheck/build PASS; main-only warning remains intentional. Python source unchanged, preceding 24/24 result remains applicable. User on-screen/recording retest still pending; no native UI automation performed.
+- Ruling: keep the requested H-again restore usable after the window loses focus by reserving bare H only while the standalone test probe is hidden. Cost: that next unmodified H is temporarily consumed for restore; no bare-letter shortcut is held while visible. Do not ship this probe shortcut as the product shortcut.
+- Next executable step is the user's restart, wait-more-than-five-seconds H test and saved recording check. Block B stays untouched.
