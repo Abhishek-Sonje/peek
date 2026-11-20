@@ -111,3 +111,12 @@ Preceding checkpoint: 4316d03e69a03a5740a0eca9da605c8679afebe1.
 - GREEN: npm test 19/19; typecheck/build PASS; main-only warning remains intentional. Python source unchanged, preceding 24/24 result remains applicable. User on-screen/recording retest still pending; no native UI automation performed.
 - Ruling: keep the requested H-again restore usable after the window loses focus by reserving bare H only while the standalone test probe is hidden. Cost: that next unmodified H is temporarily consumed for restore; no bare-letter shortcut is held while visible. Do not ship this probe shortcut as the product shortcut.
 - Next executable step is the user's restart, wait-more-than-five-seconds H test and saved recording check. Block B stays untouched.
+
+## Real Electron H key-up regression
+Preceding checkpoint: 5bf96c2c2d7cd09cae7c51ddb728c51b862fa0a2.
+- User reports H never hides, with no shortcut-conflict message. Native H registration succeeded in an invisible diagnostic; no desktop keys were injected. Real hidden Electron A/B: allowing keyDown yields keyDown/keyUp; cancelling keyDown yields only keyDown. The old mock supplied keyUp unconditionally, so its green tests did not establish runtime behavior.
+- A native regression against the shared keyboard handler failed before the correction: seen events contained only keyDown and no hide call. Fix: do not cancel keyDown; consume only the handled keyUp. The helper is shared with the capture-main entry, rather than duplicating the handler in a test.
+- Added Hide Peek (protected window) / Show Peek (test slide) fallback via a five-line sandbox preload. IPC accepts hide only from the probe renderer and show only from the slide renderer; no arbitrary channels/arguments or Node integration. The button path can hide even if H registration is unavailable, since the slide provides restoration.
+- Native fixture remains show:false/offscreen, never focuses a desktop window, saves no capture/audio and injects no OS keys. It now observes keyUp, one hide callback and both actual sandbox bridge messages. Three main-entry fallback/sender regressions also failed before implementation and pass afterward.
+- GREEN: npm test 23/23 (including real Electron), typecheck/build PASS. Python unchanged, last speech suite 24/24. No native UI automation resumed; human visibility/capture retest is pending.
+- Prior whole-block independent review predates these probe-control follow-ups. No broader UI/session work or Block B was started.

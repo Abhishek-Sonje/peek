@@ -4,7 +4,7 @@
   "execution": "Native",
   "gateC": {
     "status": "not-tested",
-    "reason": "User reports normal display exclusion and the task-switcher entry removed after the Windows tool-window change. The remaining H auto-reappearance was the probe timer and has been removed; restart/retest and recording artifact inspection are pending. No matrix case is artifact-qualified.",
+    "reason": "User reports normal capture exclusion and task-switcher mitigation success, but reported H no longer hides. A real hidden Electron regression found and verified the key-down cancellation fix. Button fallback is added. Visible recording retest and saved-artifact proof remain pending.",
     "caseCount": 27,
     "passed": 0,
     "failed": 0,
@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Stop recording, close the old probe, run npm run probe:capture, press/release H, wait at least five seconds to confirm it stays hidden, then press H again to restore. Recheck both buttons and Alt+Tab in the saved recording, and provide its path/version/method."
+  "nextStep": "Stop recording, close the old probe, run npm run probe:capture, click the probe and press/release H. It should stay hidden beyond five seconds; H again or Show Peek on the test slide restores it. Hide Peek / Show Peek offer a mouse fallback. Recheck the saved recording and provide its path/version/method."
 }

@@ -1,4 +1,4 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Peek controlled test slide</title>
 <style>body{background:#ecf4ff;color:#142b53;font:32px system-ui;padding:50px}.square{width:80px;height:80px;background:#1555d0;animation:move 3s linear infinite alternate}@keyframes move{to{transform:translateX(700px)}}</style>
-<h1>Controlled capture background</h1><p>The moving square and these words must remain visible beneath the island.</p><div class="square"></div><p>F toggles full-screen slides. No private content.</p>
-<script>document.onkeydown=e=>{if(e.key.toLowerCase()==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}}</script></html>
+<button id="show">Show Peek</button><h1>Controlled capture background</h1><p>The moving square and these words must remain visible beneath the island.</p><div class="square"></div><p>F toggles full-screen slides. No private content.</p>
+<script>document.querySelector("#show").onclick=()=>window.peekProbe.show();document.onkeydown=e=>{if(e.key.toLowerCase()==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}}</script></html>

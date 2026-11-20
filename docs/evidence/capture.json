@@ -626,6 +626,16 @@
       "qualification": "provisional user feedback only, no recording artifact inspected",
       "hRootCause": "Existing development probe intentionally called show after a 1000 ms timer; this is unrelated to speech tracking.",
       "hFix": "Removed timed auto-restore; toggle on H release, reserve H globally only while hidden for restore, release on restore/close/quit, keep visible on conflict. Unit integration tests pass; actual user retest pending."
+    },
+    {
+      "date": "2026-11-20",
+      "source": "user H regression report and hidden Electron component reproduction",
+      "observation": "User reports pressing H leaves the probe visible and produces no shortcut conflict message.",
+      "rootCause": "A real hidden Electron A/B check delivers keyDown+keyUp without cancelling keyDown, but only keyDown when cancelled. The previous mock-only test supplied keyUp regardless, masking the regression.",
+      "fix": "Extracted shared key handler; leave keyDown uncancelled and cancel only the handled keyUp. H stays a persistent toggle. Added Hide Peek / Show Peek buttons through a minimal sandboxed bridge restricted by sender identity.",
+      "checks": "Native runtime test failed before the fix with only keyDown. Now keyUp is delivered, hide is invoked once, both bridge messages arrive, and the fixture never becomes visible. All 23 TypeScript tests, typecheck/build pass.",
+      "evidencePath": null,
+      "qualification": "Native component verification only; user visible/recording retest remains pending."
     }
   ]
 }
