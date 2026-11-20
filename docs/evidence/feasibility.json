@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-20",
+  "date": "2026-11-21",
   "block": "A",
   "execution": "Native",
   "gateC": {
@@ -20,13 +20,13 @@
   },
   "gateS": {
     "status": "not-tested",
-    "reason": "Four-thread Sherpa Nemotron exceeded the queue budget during the live user reading. No candidate has completed the annotated following delay and concurrency checks.",
+    "reason": "Vosk completed the live baseline within the queue budget. Script deviations remain material and annotated following delay and concurrency are unmeasured. Four-thread Sherpa Nemotron overloaded during its live test.",
     "evidence": "speech.json",
     "blockers": [
-      "Verified word ends and actual rate for the first reading, plus remaining readings near 110 and 190 WPM",
+      "Verified word ends and actual speaking rates, plus remaining readings near 110 and 190 WPM",
       "OBS 1080p and call microphone concurrency readings",
       "Accepted tracker and visual settling measurements require Block B, which is out of this request",
-      "GPU comparison unavailable with installed CPU runtime"
+      "GPU comparison for the Sherpa candidates unavailable with the installed CPU wheel"
     ]
   },
   "decisions": {
@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Run the prepared Vosk microphone baseline with the same passage. The packaged launcher candidate completed the paced replay with a 380 ms peak queue. Check live queue and independently verified word timing before selecting the engine. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "Use the existing Vosk baseline and independent Parakeet draft word ends for timing review. Validate recognition quality and controlled speech workloads before selecting an engine. Existing OBS capture verification remains accepted. Stop before Block B."
 }

@@ -14,7 +14,7 @@
   ],
   "gpu": {
     "status": "not-tested",
-    "reason": "Installed Sherpa wheel is CPU; no compatible GPU runtime found. No GPU driver or CUDA stack installed."
+    "reason": "Sherpa candidates used the installed CPU wheel. The separate Parakeet Vulkan tests are recorded in speech-live-overload.json and speech-vosk-live.json."
   },
   "liveReading": {
     "status": "baseline-completed",
@@ -39,7 +39,8 @@
     "reason": "No test call/receiving endpoint supplied; invitations excluded."
   },
   "voskLiveBaseline": {
-    "status": "ready-for-user-run",
+    "status": "completed",
+    "evidence": "speech-vosk-live.json",
     "model": "vosk-model-small-en-us-0.15",
     "runtime": "Vosk 0.3.45",
     "launcher": "tools/start-reading-test.cmd vosk",

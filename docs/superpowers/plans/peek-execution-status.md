@@ -175,3 +175,10 @@ Preceding checkpoint: 58af1bda78049edf0bb67cc8d55362f443649f3e.
 - Vosk's real licensed fixture test failed on the adapter stub, then passed. Full Python speech suite: 34 passed in 44.43 s. Real launcher warm/cancel checks passed for Vosk, Nemotron and default Zipformer. No new recording directory was created in the warm/cancel checks.
 - The new Vosk adapter completed the full existing 62 s recording through the bounded live harness at native input cadence, using a prerecorded source. Peak queue 380 ms, decode RTF 0.174, 45 script edits, about 306 MiB sampled worker RSS. The source closed. This is separate from the earlier 420 ms prototype result and leaves the live microphone run pending.
 - Next step is the user's baseline reading with start-vosk-reading-test.cmd. Gate S remains unqualified and Block B remains untouched.
+
+## Vosk live microphone baseline completed
+Preceding checkpoint: a06e5b38990dc55e6e96d4f9944b449ebc141cfe.
+- User completed the Vosk microphone baseline. Verified all 62 seconds of 44.1 kHz mono PCM16, source WAV checksum, microphone-close metadata and 173 decoder updates. Peak queue 340 ms, under the 1,000 ms limit. Decode RTF 0.161, normalized CPU 1.39%, sampled worker RSS 323 MiB.
+- Vosk produced 77 word edits relative to the 150-word script on this take. An offline decode of the exact same WAV using the cached Parakeet model on installed Vulkan produced 14 script edits. These are prompt comparisons. A human transcript was unavailable.
+- Parakeet produced 88 draft timing candidates after filtering for local agreement with Vosk and the prompt. The timestamps need human verification. They cannot establish accepted following delay. Audio, raw transcripts and draft timestamps remain local and outside Git.
+- The live baseline queue check passes for Vosk. Speech qualification remains open for recognition quality, verified timings, additional paces and controlled speech workloads. Block B remains untouched.

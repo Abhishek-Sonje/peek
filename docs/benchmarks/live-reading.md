@@ -21,3 +21,5 @@ The four-thread Nemotron follow-up exceeded the one-second queue limit during th
 Use the supplied `start-vosk-reading-test.cmd` or run `tools/start-reading-test.cmd vosk`. The same passage appears after model warmup. Press Enter, start speaking at READ NOW, and let the test finish after 62 seconds. Keep OBS recording and calls off for this baseline. Successful results go to a new `D:/PeekCache/recordings/reading-vosk-*` folder. The microphone closes automatically. On an input error the launcher prints the reason and ends the test.
 
 This benchmark launcher uses the existing `vosk==0.3.45` package at `D:/PeekCache/word-timing/packages` and the extracted `vosk-model-small-en-us-0.15` model alongside it. Those files are separate from the speech worker's dependencies. Audio and transcript evidence remain local. The live run will measure the queue, real decoder updates, and sampled CPU and memory. Verified word boundaries are still required for a following-delay measurement.
+
+The first Vosk live baseline is complete. It captured 62 seconds and peaked at 340 ms of queued audio. See [the results and independent transcript check](../evidence/speech-vosk-live.json).
