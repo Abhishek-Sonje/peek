@@ -4,18 +4,16 @@
   "execution": "Native",
   "gateC": {
     "status": "not-tested",
-    "reason": "User reports normal capture exclusion and task-switcher mitigation success, but reported H no longer hides. A real hidden Electron regression found and verified the key-down cancellation fix. Button fallback is added. Visible recording retest and saved-artifact proof remain pending.",
+    "reason": "User confirms the corrected H toggle works and previously reported normal OBS entire-display exclusion plus Alt+Tab mitigation success. Saved recording inspection, exact recorder method/version and remaining app/mode/platform cases are still unqualified.",
     "caseCount": 27,
     "passed": 0,
     "failed": 0,
     "notTested": 27,
     "evidence": "capture.json",
     "blockers": [
-      "Raw OBS recording/version/method and complete scenario review needed to qualify user-reported exclusion",
-      "User restart/retest of persistent H hide/show toggle",
-      "Mac hardware/builds for arm64 and x64 unavailable",
-      "Meet/Chrome and Zoom user-controlled receiving setup unavailable",
-      "OpenScreen controlled recording setup not exercised"
+      "Saved OBS test recording path/version/method and complete scenario review needed to qualify the user-reported success",
+      "Remaining Windows OBS window capture and Meet/Chrome, Zoom, OpenScreen cases need controlled evidence",
+      "Mac hardware/builds and app/mode evidence for arm64 and x64 unavailable"
     ]
   },
   "gateS": {
@@ -44,5 +42,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Stop recording, close the old probe, run npm run probe:capture, click the probe and press/release H. It should stay hidden beyond five seconds; H again or Show Peek on the test slide restores it. Hide Peek / Show Peek offer a mouse fallback. Recheck the saved recording and provide its path/version/method."
+  "nextStep": "Obtain the local path of the successful OBS test recording and inspect it offline. Then qualify remaining Windows capture apps/modes, run consented annotated microphone model benchmarks with recording/call concurrency, and obtain native Mac access. Stop before Block B."
 }

@@ -120,3 +120,10 @@ Preceding checkpoint: 5bf96c2c2d7cd09cae7c51ddb728c51b862fa0a2.
 - Native fixture remains show:false/offscreen, never focuses a desktop window, saves no capture/audio and injects no OS keys. It now observes keyUp, one hide callback and both actual sandbox bridge messages. Three main-entry fallback/sender regressions also failed before implementation and pass afterward.
 - GREEN: npm test 23/23 (including real Electron), typecheck/build PASS. Python unchanged, last speech suite 24/24. No native UI automation resumed; human visibility/capture retest is pending.
 - Prior whole-block independent review predates these probe-control follow-ups. No broader UI/session work or Block B was started.
+
+## User control retest confirmed
+Preceding checkpoint: 17f2f7a2756e889dda86e209838001de3d34d7f4.
+- User confirms the latest H behavior works. This closes the reported control regression by user retest; previous task-switcher success and normal entire-display exclusion reports are retained.
+- The dedicated D:/PeekCache/capture folder still contains only the earlier invalid baseline recordings, so the successful user recording is not available there. Requested its local path for offline inspection; no desktop automation or microphone capture started.
+- Remaining required Block A evidence: qualify the saved OBS recording, OBS window mode and remaining Meet/Chrome, Zoom, OpenScreen Windows cases; annotated real microphone benchmarks with both candidates/OBS/call concurrency; Mac arm64/x64 native builds and capture tests. Model/GPU/accepted-tracker limits remain documented; no invented gate pass.
+- Gate C/S remain not-tested/unqualified. Known deferred minor: intentional SpeechPort.close emits worker-exited to subscribers. Block B remains untouched. This checkpoint changes only documentation; code remains at the observed 23 TypeScript/24 Python tests, typecheck/build results.

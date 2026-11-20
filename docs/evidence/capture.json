@@ -636,6 +636,14 @@
       "checks": "Native runtime test failed before the fix with only keyDown. Now keyUp is delivered, hide is invoked once, both bridge messages arrive, and the fixture never becomes visible. All 23 TypeScript tests, typecheck/build pass.",
       "evidencePath": null,
       "qualification": "Native component verification only; user visible/recording retest remains pending."
+    },
+    {
+      "date": "2026-11-20",
+      "source": "user confirmation after native key-up correction",
+      "observation": "User confirms the current probe is working after the H event correction.",
+      "controlResult": "H toggle user-confirmed; prior user-reported Alt+Tab mitigation success retained.",
+      "evidencePath": null,
+      "qualification": "Successful manual control retest; saved recording file and complete capture matrix remain unreviewed."
     }
   ]
 }
