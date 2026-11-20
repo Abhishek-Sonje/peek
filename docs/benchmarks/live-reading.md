@@ -14,4 +14,4 @@ Verified word-end annotations are still required for word-emission latency. Firs
 
 ## Live Nemotron follow-up
 
-The first baseline compared both models. For the follow-up, the Windows launcher accepts the argument `nemotron` and selects four CPU threads. The supplied `start-nemotron-reading-test.cmd` shortcut runs that configuration. Read the same passage after READ NOW and wait until the microphone closes. Keep OBS recording and calls off for this baseline. A new `D:/PeekCache/recordings/reading-nemotron-*` folder holds the successful result. Report any overload shown in the terminal.
+The four-thread Nemotron follow-up exceeded the one-second queue limit during the user's microphone test. The harness closed capture. The `nemotron` launcher option remains useful for reproducing this configuration. Use paced file screening before asking for a new microphone reading. See [overload evidence](../evidence/speech-live-overload.json) for the reproduced failure and the replacement-engine comparison.

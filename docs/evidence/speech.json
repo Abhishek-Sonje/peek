@@ -29,6 +29,11 @@
   "obsConcurrency": {
     "status": "not-tested"
   },
+  "nemotronLiveFollowUp": {
+    "status": "failed",
+    "reason": "Four-thread Nemotron triggered the one-second audio queue limit during the user's microphone test.",
+    "evidence": "speech-live-overload.json"
+  },
   "callConcurrency": {
     "status": "not-tested",
     "reason": "No test call/receiving endpoint supplied; invitations excluded."

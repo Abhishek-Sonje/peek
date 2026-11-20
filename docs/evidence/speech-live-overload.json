@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-20",
+  "liveNemotron": {
+    "status": "failed",
+    "model": "nemotron-en-160-int8",
+    "threads": 4,
+    "source": "User ran the four-thread microphone launcher and supplied the terminal output",
+    "code": "overloaded",
+    "message": "Queued audio exceeds one second",
+    "exitCode": 1,
+    "recordingSaved": false,
+    "captureDurationSeconds": null,
+    "queueLimitMs": 1000,
+    "runtimePolicy": "Close the input and discard unsuccessful recording if the bounded queue cannot accept a chunk"
+  },
+  "pacedQueueReproduction": {
+    "source": "Existing user-approved 62-second WAV, delivered at capture cadence through the same bounded live benchmark harness",
+    "microphoneUsed": false,
+    "runs": [
+      {
+        "model": "nemotron-en-160-int8",
+        "threads": 4,
+        "diagnosticFlushPaddingMs": 500,
+        "peakQueuedMs": 1000,
+        "overflowAtInputMs": 35020,
+        "sourceClosed": true,
+        "slowestChunkMs": 661.6,
+        "slowestChunkFinalized": true
+      },
+      {
+        "model": "nemotron-en-160-int8",
+        "threads": 4,
+        "diagnosticFlushPaddingMs": 160,
+        "peakQueuedMs": 1000,
+        "overflowAtInputMs": 30180,
+        "sourceClosed": true,
+        "slowestChunkMs": 492.3,
+        "slowestChunkFinalized": false
+      },
+      {
+        "model": "vosk-model-small-en-us-0.15",
+        "backend": "Vosk 0.3.45 CPU",
+        "gainDb": 0,
+        "peakQueuedMs": 420,
+        "completedSeconds": 62,
+        "sourceClosed": true,
+        "decodeRtf": 0.1984395225809426,
+        "normalizedCpuPercent": 1.9245041013518458,
+        "sampledRssBytes": 320716800,
+        "finalWords": 150,
+        "scriptEdits": 45
+      }
+    ],
+    "limits": "A paced file uses a simulated microphone source. Queue timings describe this workload and hardware run. Script edits compare to the prompt."
+  },
+  "handyReference": {
+    "recommendedForStreamingEnglish": "Parakeet Unified English 0.6B",
+    "runtime": "transcribe.cpp",
+    "releaseNotes": "https://github.com/cjpais/Handy/blob/main/src/content/release-notes/0.9.0.md",
+    "modelCatalog": "https://github.com/cjpais/Handy/blob/main/src-tauri/src/catalog/catalog.json",
+    "modelDocumentation": "https://github.com/handy-computer/transcribe.cpp/blob/main/docs/models/parakeet-unified-en-0.6b.md",
+    "backendDetection": "Official 0.4.1 Python native provider imported successfully. It enumerated AMD Radeon and NVIDIA GTX 1650 Ti Vulkan adapters using installed drivers.",
+    "comparisonConfiguration": {
+      "modelQuantization": "Q4_K_M",
+      "bufferLeftMs": 5600,
+      "bufferChunkMs": 160,
+      "bufferRightMs": 160,
+      "threads": 4
+    },
+    "acquisition": {
+      "status": "verified",
+      "firstAttemptBytes": 161789983,
+      "expectedBytes": 477274496,
+      "firstAttemptExitCode": 28,
+      "firstAttemptTimeoutSeconds": 240,
+      "recovery": "Resumed with byte ranges. The combined local file matched the Handy catalog size and SHA-256.",
+      "modelSha256": "a8bf3de2b393bd14ead5a858c3748d5e3b07a20fdeabdd3b498fba4f463fa929"
+    },
+    "runs": [
+      {
+        "backend": "cpu",
+        "status": "overloaded",
+        "peakQueuedMs": 1000,
+        "overflowAtInputMs": 1680,
+        "slowestChunkMs": 704.1,
+        "sourceClosed": true
+      },
+      {
+        "backend": "vulkan",
+        "device": "NVIDIA GeForce GTX 1650 Ti",
+        "status": "overloaded",
+        "peakQueuedMs": 1000,
+        "overflowAtInputMs": 3600,
+        "slowestChunkMs": 1313.6,
+        "sourceClosed": true
+      }
+    ]
+  },
+  "gateS": "not-tested",
+  "conclusion": "The user-run four-thread Sherpa Nemotron configuration fails its live queue requirement. Shorter finalization padding did not resolve overload. Handy's Parakeet Q4 configuration at 320 ms lookahead overloaded on CPU and the installed discrete Vulkan device. Vosk is the strongest next candidate for live validation based on queue headroom in the paced comparison. Live following latency, slower/faster readings and controlled concurrency still require qualification."
+}

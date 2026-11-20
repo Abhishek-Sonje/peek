@@ -20,7 +20,7 @@
   },
   "gateS": {
     "status": "not-tested",
-    "reason": "Real local models, lifecycle and first user reading measured. Annotated following delay and live OBS/call speech concurrency are unmeasured.",
+    "reason": "Four-thread Sherpa Nemotron exceeded the queue budget during the live user reading. No candidate has completed the annotated following delay and concurrency checks.",
     "evidence": "speech.json",
     "blockers": [
       "Verified word ends and actual rate for the first reading, plus remaining readings near 110 and 190 WPM",
@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Run the prepared four-thread Nemotron live baseline and measure peak audio queue or overload. Check the original recording's draft word ends against the waveform before using them as verified timings. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "Use Vosk as the next candidate based on its 420 ms queue peak in the paced replay. Check responsiveness against independently verified word ends and validate live audio before selecting the product engine. Existing OBS capture verification remains accepted. Stop before Block B."
 }
