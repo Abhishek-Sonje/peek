@@ -18,7 +18,12 @@
   },
   "liveReading": {
     "status": "not-tested",
-    "reason": "No consented, word-annotated user microphone reading available."
+    "reason": "User consented to saving benchmark voice locally; first 150-word reading is prepared but not performed. Verified word ends remain unavailable.",
+    "localAudioConsent": "explicit user reply on 2026-11-20",
+    "preparation": "tools/start-reading-test.cmd; docs/benchmarks/live-reading.md",
+    "plannedStorage": "D:/PeekCache/recordings/reading-* outside Git",
+    "microphoneStart": "User presses Enter after model warmup; three-second countdown",
+    "preparationChecks": "9 capture tests passed, including paced official-fixture input through real Zipformer without a microphone; real CLI cancellation exited 0 and created no recording directory."
   },
   "obsConcurrency": {
     "status": "not-tested"

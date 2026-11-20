@@ -54,7 +54,7 @@ def benchmark(model_id:str,wav_path:str,annotation_path:str,threads=2,assets_dir
       "peakObservedWorkerRssBytes":rss,"normalizedCpuPercent":100*((cpu_end.user+cpu_end.system)-(cpu_start.user+cpu_start.system))/elapsed/(os.cpu_count() or 1),
       "firstPartialMs":next((u["receivedAtMs"] for u in updates if not u["isFinal"]),None),
       "updates":updates,"recognizerWordDelayMs":delays,"acceptedTrackingDelayMs":None,"gateS":"not-tested",
-      "limitations":["Short official sample, not a 60-second microphone reading","No OBS/call concurrency in this measurement","No word-end annotations supplied" if not annotations.get("words") else "Decoder emission timing only; tracker is Block B","RSS is worker only; Electron combined RSS not measured"]}
+      "limitations":["Paced WAV replay; not simultaneous live microphone capture","No live OBS/call microphone concurrency in this replay","No word-end annotations supplied" if not annotations.get("words") else "Decoder emission timing only; tracker is Block B","RSS is worker only; Electron combined RSS not measured"]}
 
 def main():
     parser=argparse.ArgumentParser()

@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Continue Block A with consented live speech/model qualification and microphone concurrency measurements. Do not request the successful OBS recording path or repeat video-recording tests; the user has accepted those checks. Keep unrelated platform/app claims unverified and stop before Block B."
+  "nextStep": "User runs tools/start-reading-test.cmd for the explicitly consented first reading; input remains off until Enter. Analyze saved local audio against both models at 2/4 threads, then obtain verified word annotations and remaining speech workloads. Do not repeat video verification. Stop before Block B."
 }

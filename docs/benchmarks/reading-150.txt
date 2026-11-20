@@ -1,0 +1,9 @@
+Today I am testing a small reading assistant on my own computer. The aim is to see how well it understands my normal speaking voice while keeping all of the speech processing local.
+
+I will speak clearly and comfortably, without trying to sound like a professional presenter. If I make a small mistake, I can pause briefly and continue with the next sentence.
+
+The window beside my presentation should help me find my place while I explain an idea. It should follow the words I say and wait quietly when I stop speaking.
+
+For this first test, I will keep a steady pace and finish the passage in about one minute. Later tests can explore slower speech, faster speech, repeated phrases, and short pauses.
+
+Now I am reaching the end of the reading. I will finish this sentence, stay quiet, and wait until the test says the microphone has closed.
