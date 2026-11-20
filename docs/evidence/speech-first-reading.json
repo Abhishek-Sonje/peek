@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-20",
+  "status": "completed-first-baseline",
+  "source": {
+    "type": "user-consented-microphone-reading",
+    "passage": "../benchmarks/reading-150.txt",
+    "referenceWords": 150,
+    "targetWordsPerMinute": 150,
+    "observedWordsPerMinute": null,
+    "durationSeconds": 62,
+    "nativeSampleRateHz": 44100,
+    "channels": 1,
+    "encoding": "PCM16",
+    "checksumVerified": true,
+    "microphoneClosed": true,
+    "workload": "baseline; concurrent OBS/call workload was not controlled",
+    "privateArtifacts": "Original WAV and raw transcripts retained locally outside Git"
+  },
+  "scoring": "Minimum word-level insertions, deletions and substitutions from the prepared 150-word script to finalized model output, using lowercase alphabetic tokens with apostrophes. The script is a reference prompt. A verbatim human transcript and word ends are unavailable.",
+  "timing": "Decode RTF is decode seconds divided by audio seconds. First partial is measured from run start. RSS is sampled worker memory. The replay ran sequentially using the same unmodified WAV for every configuration.",
+  "runs": [
+    {
+      "mode": "live-microphone",
+      "modelId": "zipformer-en-20m-int8",
+      "threads": 2,
+      "loadAndWarmMs": 1413.8531999997213,
+      "decodeRtf": 0.05677787258058919,
+      "normalizedCpuPercent": 2.7936708546047337,
+      "peakObservedWorkerRssBytes": 150380544,
+      "firstPartialMs": 9939.679400000387,
+      "maxQueuedAudioMs": 40,
+      "finalWords": 53,
+      "finalSegments": 10,
+      "updates": 63,
+      "scriptEdits": 117,
+      "scriptEditPercent": 78
+    },
+    {
+      "mode": "paced-wav-replay",
+      "modelId": "zipformer-en-20m-int8",
+      "threads": 2,
+      "loadAndWarmMs": 2594.5400999989943,
+      "decodeRtf": 0.0712016548390121,
+      "normalizedCpuPercent": 3.288716771356168,
+      "peakObservedWorkerRssBytes": 150798336,
+      "firstPartialMs": 9873.67059999815,
+      "finalWords": 53,
+      "finalSegments": 10,
+      "updates": 63,
+      "scriptEdits": 117,
+      "scriptEditPercent": 78
+    },
+    {
+      "mode": "paced-wav-replay",
+      "modelId": "zipformer-en-20m-int8",
+      "threads": 4,
+      "loadAndWarmMs": 1063.3202999997593,
+      "decodeRtf": 0.06481439838945892,
+      "normalizedCpuPercent": 9.17742175753571,
+      "peakObservedWorkerRssBytes": 151736320,
+      "firstPartialMs": 9853.797799998574,
+      "finalWords": 53,
+      "finalSegments": 10,
+      "updates": 63,
+      "scriptEdits": 117,
+      "scriptEditPercent": 78
+    },
+    {
+      "mode": "paced-wav-replay",
+      "modelId": "nemotron-en-160-int8",
+      "threads": 2,
+      "loadAndWarmMs": 9579.266100001405,
+      "decodeRtf": 1.1858256661294768,
+      "normalizedCpuPercent": 18.589068396196698,
+      "peakObservedWorkerRssBytes": 838307840,
+      "firstPartialMs": 3420.3486000005796,
+      "finalWords": 139,
+      "finalSegments": 15,
+      "updates": 169,
+      "scriptEdits": 29,
+      "scriptEditPercent": 19.3
+    },
+    {
+      "mode": "paced-wav-replay",
+      "modelId": "nemotron-en-160-int8",
+      "threads": 4,
+      "loadAndWarmMs": 4938.187799998559,
+      "decodeRtf": 0.8345410483863464,
+      "normalizedCpuPercent": 39.948216026436164,
+      "peakObservedWorkerRssBytes": 840044544,
+      "firstPartialMs": 3329.3728999997256,
+      "finalWords": 139,
+      "finalSegments": 15,
+      "updates": 169,
+      "scriptEdits": 29,
+      "scriptEditPercent": 19.3
+    }
+  ],
+  "gainDiagnostic": {
+    "modelId": "zipformer-en-20m-int8",
+    "threads": 2,
+    "originalPeakDbfs": -19.9,
+    "originalRmsDbfs": -43.4,
+    "runs": [
+      {
+        "gainDb": 0,
+        "vadForwardedSeconds": 58.528,
+        "finalWords": 53,
+        "finalSegments": 10,
+        "updates": 63,
+        "scriptEdits": 117,
+        "scriptEditPercent": 78
+      },
+      {
+        "gainDb": 18,
+        "vadForwardedSeconds": 59.36,
+        "finalWords": 93,
+        "finalSegments": 13,
+        "updates": 104,
+        "scriptEdits": 90,
+        "scriptEditPercent": 60
+      }
+    ],
+    "method": "Unpaced Zipformer-only replay with the streaming resampler and VAD. Apply gain in memory ahead of resampling, leaving the saved WAV unchanged. Forwarded duration counts samples submitted by the VAD gate, including context and excluding decoder flush padding. Diagnostic quality results only."
+  },
+  "acceptedTrackingDelayMs": null,
+  "recognizerWordDelayMs": null,
+  "visualSettlingMs": null,
+  "gateS": "not-tested",
+  "findings": [
+    "On this reading, four-thread Nemotron had the closest transcript while decoding within the clip duration. Its live queue, word delay and behavior under controlled concurrency remain unmeasured.",
+    "Four threads use more CPU. The two-thread Nemotron run took 73.52 seconds of decoding for 62 seconds of audio.",
+    "Adding 18 dB in the diagnostic reduced Zipformer script edits from 117 to 90. Check input level when collecting the next reading."
+  ],
+  "blockers": [
+    "Verified word-end annotations and actual speaking rate",
+    "110 and 190 WPM and distinct speech test scenarios",
+    "Live Nemotron queue measurements and controlled OBS and call speech workloads",
+    "Combined Electron and worker memory and Block B tracker measurements"
+  ]
+}

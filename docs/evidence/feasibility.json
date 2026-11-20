@@ -20,10 +20,10 @@
   },
   "gateS": {
     "status": "not-tested",
-    "reason": "Real local models and lifecycle tested; annotated microphone tracking targets and call/OBS live-reading concurrency unmeasured.",
+    "reason": "Real local models, lifecycle and first user reading measured. Annotated following delay and live OBS/call speech concurrency are unmeasured.",
     "evidence": "speech.json",
     "blockers": [
-      "Consented microphone readings at 110, 150 and 190 WPM with verified word-end annotations",
+      "Verified word ends and actual rate for the first reading, plus remaining readings near 110 and 190 WPM",
       "OBS 1080p and call microphone concurrency readings",
       "Accepted tracker and visual settling measurements require Block B, which is out of this request",
       "GPU comparison unavailable with installed CPU runtime"
@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "User runs tools/start-reading-test.cmd for the explicitly consented first reading; input remains off until Enter. Analyze saved local audio against both models at 2/4 threads, then obtain verified word annotations and remaining speech workloads. Do not repeat video verification. Stop before Block B."
+  "nextStep": "Verify word ends and rate for the first reading. Use four-thread Nemotron for the next live speech qualification candidate and measure queue under controlled speech workloads. Existing OBS capture verification remains accepted. Stop before Block B."
 }

@@ -17,11 +17,12 @@
     "reason": "Installed Sherpa wheel is CPU; no compatible GPU runtime found. No GPU driver or CUDA stack installed."
   },
   "liveReading": {
-    "status": "not-tested",
-    "reason": "User consented to saving benchmark voice locally; first 150-word reading is prepared but not performed. Verified word ends remain unavailable.",
+    "status": "baseline-completed",
+    "reason": "One user-consented 62-second capture and four paced CPU replays completed. Verified word ends and actual speaking rate remain unavailable.",
+    "evidence": "speech-first-reading.json",
     "localAudioConsent": "explicit user reply on 2026-11-20",
     "preparation": "tools/start-reading-test.cmd; docs/benchmarks/live-reading.md",
-    "plannedStorage": "D:/PeekCache/recordings/reading-* outside Git",
+    "storage": "D:/PeekCache/recordings/reading-* outside Git",
     "microphoneStart": "User presses Enter after model warmup; three-second countdown",
     "preparationChecks": "9 capture tests passed, including paced official-fixture input through real Zipformer without a microphone; real CLI cancellation exited 0 and created no recording directory."
   },
@@ -38,6 +39,6 @@
     "Sample decoding is real and local; it is not Gate S qualification.",
     "All four sample runs were refreshed after the VAD endpoint fix; previous measurements remain in Git history. No model is recommended until live gates pass.",
     "Both models contain real sample recognition errors; see run updates.",
-    "Real two-utterance boundary regressions passed for both candidates; no human-voice/live concurrency qualification is implied."
+    "Real two-utterance boundary regressions passed for both candidates. The first user-voice baseline is recorded separately from controlled concurrency qualification."
   ]
 }
