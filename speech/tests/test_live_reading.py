@@ -112,17 +112,26 @@ def test_existing_audio_is_not_overwritten_or_microphone_opened(tmp_path):
     assert "constructed" not in state
 
 
-def test_prerecorded_input_through_real_decoder_without_microphone(tmp_path):
+@pytest.mark.parametrize("candidate", ["zipformer", "vosk"])
+def test_prerecorded_input_through_real_decoder_without_microphone(tmp_path, candidate):
     from peek_speech.models import StreamingRecognizer, model_ref
-    try:
-        ref = model_ref("zipformer-en-20m-int8")
-    except FileNotFoundError:
-        pytest.skip("Verified external model cache unavailable")
     repo = Path(__file__).resolve().parents[2]
+    if candidate == "vosk":
+        pytest.importorskip("vosk")
+        from peek_speech.vosk_reading import VoskReadingRecognizer
+        model_path = Path("D:/PeekCache/word-timing/vosk-model-small-en-us-0.15")
+        if not model_path.is_dir():
+            pytest.skip("Optional local Vosk benchmark model unavailable")
+        recognizer = VoskReadingRecognizer(model_path)
+    else:
+        try:
+            ref = model_ref("zipformer-en-20m-int8")
+        except FileNotFoundError:
+            pytest.skip("Verified external model cache unavailable")
+        recognizer = StreamingRecognizer(ref, repo / "tools/speech-assets")
     with wave.open(str(repo / "tests/fixtures/speech/reading.wav"), "rb") as wav:
         raw = wav.readframes(wav.getnframes())
     samples = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768
-    recognizer = StreamingRecognizer(ref, repo / "tools/speech-assets")
     state = {"closed": False}
 
     def replay_factory(device, callback):

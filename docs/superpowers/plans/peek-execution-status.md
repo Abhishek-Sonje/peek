@@ -168,3 +168,10 @@ Preceding checkpoint: 3a1579c82294797cef9c70a0da48155de522aba6.
 - Handy recommends Parakeet Unified for streaming English. Recovered the catalog's Q4 model after transfer timeouts and verified all 477,274,496 bytes against its published SHA-256. Tested official transcribe.cpp 0.4.1 at 320 ms audio lookahead. CPU overload occurred at 1.68 s in the input. The installed GTX 1650 Ti Vulkan backend overloaded at 3.60 s. No drivers were installed. Both runs closed the paced source. Other Parakeet settings and hardware are untested.
 - Evidence checks passed for JSON parsing, cross-references and aggregation. See docs/evidence/speech-live-overload.json. This is a measurement checkpoint and changes no worker code.
 - Gate S remains unqualified, including an observed live failure for this Nemotron configuration. OBS capture acceptance is recorded separately. Block B remains untouched.
+
+## Vosk live baseline prepared
+Preceding checkpoint: 58af1bda78049edf0bb67cc8d55362f443649f3e.
+- Benchmark-only Vosk adapter and Windows launcher use the isolated installed Vosk 0.3.45 runtime and its small English model. The launcher waits for Enter before acquisition. Known audio faults now show the stop reason with an unsuccessful process exit. Production worker and model choice are outside this adapter.
+- Vosk's real licensed fixture test failed on the adapter stub, then passed. Full Python speech suite: 34 passed in 44.43 s. Real launcher warm/cancel checks passed for Vosk, Nemotron and default Zipformer. No new recording directory was created in the warm/cancel checks.
+- The new Vosk adapter completed the full existing 62 s recording through the bounded live harness at native input cadence, using a prerecorded source. Peak queue 380 ms, decode RTF 0.174, 45 script edits, about 306 MiB sampled worker RSS. The source closed. This is separate from the earlier 420 ms prototype result and leaves the live microphone run pending.
+- Next step is the user's baseline reading with start-vosk-reading-test.cmd. Gate S remains unqualified and Block B remains untouched.

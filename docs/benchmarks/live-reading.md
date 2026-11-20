@@ -15,3 +15,9 @@ Verified word-end annotations are still required for word-emission latency. Firs
 ## Live Nemotron follow-up
 
 The four-thread Nemotron follow-up exceeded the one-second queue limit during the user's microphone test. The harness closed capture. The `nemotron` launcher option remains useful for reproducing this configuration. Use paced file screening before asking for a new microphone reading. See [overload evidence](../evidence/speech-live-overload.json) for the reproduced failure and the replacement-engine comparison.
+
+## Live Vosk baseline
+
+Use the supplied `start-vosk-reading-test.cmd` or run `tools/start-reading-test.cmd vosk`. The same passage appears after model warmup. Press Enter, start speaking at READ NOW, and let the test finish after 62 seconds. Keep OBS recording and calls off for this baseline. Successful results go to a new `D:/PeekCache/recordings/reading-vosk-*` folder. The microphone closes automatically. On an input error the launcher prints the reason and ends the test.
+
+This benchmark launcher uses the existing `vosk==0.3.45` package at `D:/PeekCache/word-timing/packages` and the extracted `vosk-model-small-en-us-0.15` model alongside it. Those files are separate from the speech worker's dependencies. Audio and transcript evidence remain local. The live run will measure the queue, real decoder updates, and sampled CPU and memory. Verified word boundaries are still required for a following-delay measurement.

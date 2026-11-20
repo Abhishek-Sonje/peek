@@ -44,5 +44,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Use Vosk as the next candidate based on its 420 ms queue peak in the paced replay. Check responsiveness against independently verified word ends and validate live audio before selecting the product engine. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "Run the prepared Vosk microphone baseline with the same passage. The packaged launcher candidate completed the paced replay with a 380 ms peak queue. Check live queue and independently verified word timing before selecting the engine. Existing OBS capture verification remains accepted. Stop before Block B."
 }

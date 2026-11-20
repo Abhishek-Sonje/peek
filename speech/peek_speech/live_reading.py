@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 import threading
 import time
 import wave
@@ -148,8 +149,10 @@ def main():
     parser.add_argument("--output-dir")
     parser.add_argument("--save-audio", action="store_true", help="Explicit consent to local benchmark audio/transcript storage")
     parser.add_argument("--seconds", type=float, default=62)
-    parser.add_argument("--model", choices=["zipformer-en-20m-int8", "nemotron-en-160-int8"], default="zipformer-en-20m-int8")
-    parser.add_argument("--threads", type=int, choices=[2, 4], default=2)
+    parser.add_argument("--model", choices=["zipformer-en-20m-int8", "nemotron-en-160-int8", "vosk-model-small-en-us-0.15"],
+                        default="zipformer-en-20m-int8")
+    parser.add_argument("--threads", type=int, choices=[1, 2, 4])
+    parser.add_argument("--vosk-model-dir", type=Path, help="Existing local directory for the optional Vosk benchmark")
     parser.add_argument("--workload", choices=["baseline", "obs", "test-call"], default="baseline")
     args = parser.parse_args()
     if args.list_devices:
@@ -157,6 +160,13 @@ def main():
         return
     if not args.save_audio or not args.device or not args.output_dir:
         parser.error("--device, --output-dir and explicit --save-audio are required; microphone remains off")
+    use_vosk = args.model == "vosk-model-small-en-us-0.15"
+    if args.threads is None:
+        args.threads = 1 if use_vosk else 2
+    if use_vosk and (args.threads != 1 or args.vosk_model_dir is None or not args.vosk_model_dir.is_dir()):
+        parser.error("The Vosk benchmark needs one CPU thread and a valid --vosk-model-dir")
+    if not use_vosk and args.threads == 1:
+        parser.error("The Sherpa benchmark uses 2 or 4 CPU threads")
     if args.device == "default":
         import sounddevice as sd
         args.device = str(sd.default.device[0])
@@ -172,7 +182,14 @@ def main():
     print("BENCHMARK ONLY: local audio and transcript will be saved. No network upload.")
     print("Microphone is OFF. Loading and warming model...", flush=True)
     loaded = time.perf_counter()
-    recognizer = StreamingRecognizer(model_ref(args.model), repo / "tools/speech-assets", args.threads)
+    if use_vosk:
+        from .vosk_reading import VoskReadingRecognizer
+        try:
+            recognizer = VoskReadingRecognizer(args.vosk_model_dir)
+        except ImportError:
+            parser.error("The optional Vosk package is unavailable. Use the Vosk benchmark launcher.")
+    else:
+        recognizer = StreamingRecognizer(model_ref(args.model), repo / "tools/speech-assets", args.threads)
     load_ms = (time.perf_counter() - loaded) * 1000
     print("\nRead the following passage at your normal pace, aiming for about one minute:\n")
     print(script)
@@ -205,6 +222,9 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except AudioFailure as exc:
+        print(f"Reading stopped. {exc}. No recording was saved.", file=sys.stderr)
+        raise SystemExit(1)
     except KeyboardInterrupt:
         print("\nCancelled; microphone closed. No successful reading result recorded.")
         raise SystemExit(130)

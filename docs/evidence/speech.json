@@ -38,6 +38,20 @@
     "status": "not-tested",
     "reason": "No test call/receiving endpoint supplied; invitations excluded."
   },
+  "voskLiveBaseline": {
+    "status": "ready-for-user-run",
+    "model": "vosk-model-small-en-us-0.15",
+    "runtime": "Vosk 0.3.45",
+    "launcher": "tools/start-reading-test.cmd vosk",
+    "pacedPreparation": {
+      "durationSeconds": 62,
+      "peakQueuedMs": 380,
+      "decodeRtf": 0.174,
+      "scriptEdits": 45,
+      "completed": true,
+      "microphoneUsed": false
+    }
+  },
   "acceptedTrackingDelayMs": null,
   "visualSettlingMs": null,
   "notes": [
