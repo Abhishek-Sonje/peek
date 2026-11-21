@@ -25,7 +25,6 @@ test('holds through a detour, rejoins, repeats a sentence and skips a paragraph'
   expect(tracker.push(u('r', 'c', 1, 'carry the lantern slowly', true), 21_000)).toMatchObject({wordIndex: 9, mode: 'following'});
   expect(tracker.push(u('r', 'd', 1, 'today we open the red door', true), 22_000).wordIndex).toBe(5);
   expect(tracker.push(u('r', 'e', 1, 'silver birds circle', true), 23_000).wordIndex).toBe(18);
-  
 });
 
 test('ignores duplicates, old revisions and stale runs, and never rewinds on shrinking partials', () => {
