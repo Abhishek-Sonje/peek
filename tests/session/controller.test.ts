@@ -1,5 +1,6 @@
 import {expect, test, vi} from 'vitest';
 import {createSessionController} from '../../src/domain/session/controller';
+import type {AcceptedSpeech} from '../../src/domain/session/types';
 import {prepareScript} from '../../src/domain/script/prepare';
 import type {ModelRef, SpeechError, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
 import {passage, u} from '../fixtures/tracking/cases';
@@ -8,7 +9,7 @@ const model: ModelRef = {
   id: 'fake', root: '', files: {encoder: '', decoder: '', joiner: '', tokens: ''}, runtime: 'sherpa-online-transducer',
 };
 
-function fixture() {
+function fixture(onAccepted?: (event: AcceptedSpeech) => void) {
   let update: (event: SpeechUpdate) => void;
   let error: (event: SpeechError) => void;
   let now = 0;
@@ -22,7 +23,7 @@ function fixture() {
     onUpdate(fn: (event: SpeechUpdate) => void) {update = fn; return () => {};},
     onError(fn: (event: SpeechError) => void) {error = fn; return () => {};},
   } satisfies SpeechPort;
-  const controller = createSessionController({speech, now: () => now, newId: () => String(++id)});
+  const controller = createSessionController({speech, now: () => now, newId: () => String(++id), onAccepted});
   return {speech, controller, send: (event: SpeechUpdate) => update(event), fault: (event: SpeechError) => error(event), clock: (ms: number) => { now = ms; }};
 }
 
@@ -113,4 +114,16 @@ test('an old run fault cannot overwrite a newer queued Play', async () => {
   const newRun = (await resumed).runId;
   expect(newRun).not.toBe(started.runId);
   expect(await controller.play('test')).toMatchObject({phase: 'following', runId: newRun, error: null});
+});
+
+test('timestamps first confirmation even if it lands on the initial display word', async () => {
+  const accepted = vi.fn();
+  const {controller, clock, send} = fixture(accepted);
+  await controller.select(prepareScript('s', "We're opening the red door.", 1));
+  await controller.prepare(model);
+  const {runId} = await controller.play('test');
+  clock(314);
+  send(u(runId!, 'a', 1, 'we are'));
+  send(u(runId!, 'a', 2, 'we are'));
+  expect(accepted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({wordIndex: 0, receivedAtMs: 314}));
 });
