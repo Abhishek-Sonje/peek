@@ -90,3 +90,14 @@ test('silence near the end holds, and completion is published after stopping', a
   expect(await controller.pause()).toMatchObject({phase: 'completed', wordIndex: 5, runId: null});
   expect(speech.stop).toHaveBeenCalledWith(start.runId);
 });
+
+test('completion from a session being replaced cannot complete its successor', async () => {
+  const {controller, send} = fixture();
+  await controller.select(prepareScript('old', 'Today we open the red door.', 1));
+  await controller.prepare(model);
+  const start = await controller.play('test');
+  const selecting = controller.select(prepareScript('new', passage, 1));
+  send(u(start.runId!, 'a', 1, 'today we open the red door', true));
+  await selecting;
+  expect(await controller.pause()).toMatchObject({phase: 'ready', scriptId: 'new', wordIndex: 0});
+});

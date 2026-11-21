@@ -82,8 +82,10 @@ export function createSessionController(deps: {
 
   function apply(result: TrackingResult) {
     if (result.mode === 'completed') {
+      const completedRun = run;
       retireRun();
       void command(async () => {
+        if (stopping !== completedRun) return;
         await stop();
         publish({phase: 'completed', wordIndex: result.wordIndex});
       });
@@ -105,8 +107,10 @@ export function createSessionController(deps: {
   speech.onError(error => {
     if (error.runId && error.runId !== run) return;
     if (!run && !state.sessionId) return;
+    const sessionId = state.sessionId;
     retireRun();
     void command(async () => {
+      if (state.sessionId !== sessionId) return;
       if (error.code === 'worker-exited') stopping = null;
       else await stop();
       fail(error);
@@ -120,7 +124,9 @@ export function createSessionController(deps: {
       return () => listeners.delete(listener);
     },
     tick() {
-      if (run && tracker) apply(tracker.tick(now()));
+      if (!run || !tracker) return;
+      const result = tracker.tick(now());
+      if (result.mode === 'completed') apply(result);
     },
     select(script) {
       return command(async () => {
@@ -143,7 +149,7 @@ export function createSessionController(deps: {
     play: device => command(() => start(device)),
     pause() {
       return command(async () => {
-        if (!run) return;
+        if (!run && !stopping) return;
         await stop();
         publish({phase: 'paused'});
       });
