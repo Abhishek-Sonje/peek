@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-21",
+  "configuration": "Verified Parakeet Unified Q4 on the laptop's GTX 1650 Ti Vulkan backend, 6.4 seconds of warm input, 320 ms lookahead",
+  "liveBaseline": {
+    "modelId": "parakeet-unified-en-0.6b-Q4_K_M",
+    "threads": 4,
+    "captureDurationSeconds": 62,
+    "inputRate": 44100,
+    "maxQueuedAudioMs": 160,
+    "wallSeconds": 62.35638960000006,
+    "decodeRtf": 0.6846844161288074,
+    "peakObservedWorkerRssBytes": 193081344,
+    "normalizedCpuPercent": 2.9025026062979946,
+    "firstPartialMs": 2479.4157999999697,
+    "loadAndWarmMs": 10096.532700000353,
+    "provider": "vulkan",
+    "backendDevice": "GTX 1650 Ti",
+    "decoderWarmAudioSeconds": 6.4,
+    "workload": "baseline",
+    "microphoneClosed": true,
+    "checksumVerified": true,
+    "updates": 192,
+    "partials": 191,
+    "finalSegments": 1,
+    "finalWords": 156,
+    "referenceWords": 150,
+    "scriptEdits": 20,
+    "scriptEditPercent": 13.3,
+    "wordEndsVerified": 0,
+    "lastFourWordsMatch": false,
+    "peakDbfs": -23.6,
+    "rmsDbfs": -44.7,
+    "queueLimitMs": 1000,
+    "queueCheck": "passed",
+    "audioAndRawUpdatesRemainLocal": true,
+    "draftStableDecoderDelay": {
+      "draftSource": "word-timing-draft.json",
+      "draftWords": 74,
+      "matchedWords": 74,
+      "verifiedWords": 0,
+      "medianMs": 614,
+      "p95Ms": 780,
+      "negativeEstimates": 0,
+      "referenceMethod": "Independent Vosk timing draft on original and amplified audio.",
+      "caveat": "Epoch is before microphone acquisition. The estimates include any startup offset and concern matching decoder output only. Boundaries have not been verified."
+    }
+  },
+  "sameRecordingPacedReplay": {
+    "result": "overloaded",
+    "sourceClosed": true,
+    "peakQueuedMs": 1000,
+    "firstRejectedInputAtMs": 2020,
+    "warmAudioSeconds": 6.4,
+    "warmWallMs": 17313.4,
+    "longestFeedMs": 416.4,
+    "referencePriorWarmWallMs": [
+      3587.7,
+      4271.1
+    ],
+    "interpretation": "Repeat under the current system load differed from previous replays and the earlier live run. The cause of the slower engine was not isolated. No replay delay calculated."
+  },
+  "moonshineTinyScreen": {
+    "model": "moonshine-streaming-tiny-Q8_0",
+    "runtime": "transcribe.cpp 0.4.1",
+    "assetBytes": 50462816,
+    "sha256": "930e4622ad3a24158b91406c30c977fa6a26b34cb32d6ac3e57cfb23383a869e",
+    "source": "https://huggingface.co/handy-computer/moonshine-streaming-tiny-gguf/tree/4125c28c22a76494162094ab3566387cd92fb2f5",
+    "results": [
+      {
+        "provider": "cpu",
+        "result": "overloaded",
+        "peakQueuedMs": 1000,
+        "firstRejectedInputAtMs": 8180,
+        "sourceClosed": true
+      },
+      {
+        "provider": "vulkan",
+        "device": "GTX 1650 Ti",
+        "result": "overloaded",
+        "peakQueuedMs": 1000,
+        "firstRejectedInputAtMs": 15780,
+        "sourceClosed": true,
+        "additionalObservation": "Runtime reported repeated and truncated tokens before overload."
+      }
+    ]
+  },
+  "lowerLookaheadScreen": {
+    "rejectedConfigurationMs": { "left": 2400, "chunk": 80, "right": 80 },
+    "rejectedReason": "Runtime requires 70 encoder frames of left context for this checkpoint. The attempted 30-frame configuration failed before source start.",
+    "testedConfigurationMs": { "left": 5600, "chunk": 80, "right": 80 },
+    "result": "overloaded",
+    "peakQueuedMs": 1000,
+    "firstRejectedInputAtMs": 8500,
+    "warmWallMs": 16857,
+    "sourceClosed": true
+  },
+  "acceptedTrackingDelayMs": null,
+  "visualSettlingMs": null,
+  "gateS": "not-tested"
+}

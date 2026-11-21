@@ -29,3 +29,5 @@ The first Vosk live baseline is complete. It captured 62 seconds and peaked at 3
 Open `start-parakeet-reading-test.cmd` or run `tools/start-reading-test.cmd parakeet`. Wait for the 6.4-second audio warmup to finish, then press Enter. Read the same passage after READ NOW. Keep OBS recording and calls off. Capture ends after 62 seconds. Successful results are saved locally under `D:/PeekCache/recordings/reading-parakeet-*`.
 
 This launcher selects the reference laptop's GTX 1650 Ti Vulkan device, checks the model against the Handy catalog's size and SHA-256, and uses the separate transcribe.cpp 0.4.1 runtime in `D:/PeekCache/handy-reference`. The [two warmed replays](../evidence/speech-parakeet-full-warmup.json) passed the queue check using saved audio. Live testing still needs a user start.
+
+The first live run is complete. It stayed within the queue budget, but a later replay of that same recording overloaded. Use the [live results and repeat comparison](../evidence/speech-parakeet-live.json) to assess reliability.

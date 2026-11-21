@@ -55,8 +55,9 @@
   },
   "acceptedTrackingDelayMs": null,
   "parakeetLiveBaseline": {
-    "status": "ready-for-user-run",
-    "evidence": "speech-parakeet-full-warmup.json",
+    "status": "completed",
+    "evidence": "speech-parakeet-live.json",
+    "warmedReplayEvidence": "speech-parakeet-full-warmup.json",
     "launcher": "tools/start-reading-test.cmd parakeet",
     "environment": "Reference Windows laptop, GTX 1650 Ti, Vulkan and transcribe.cpp 0.4.1"
   },
