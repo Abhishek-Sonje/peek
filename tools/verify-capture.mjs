@@ -3,10 +3,20 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const fields=['os','osVersion','arch','app','appVersion','mode','scenario'];
-const key=row=>JSON.stringify(fields.map(field=>row?.[field]));
+const identityFields=['os','arch','app','mode','scenario'];
 const exposed=o=>o?.nonceVisible===true||o?.controlsVisible===true||o?.blackRectangle===true||o?.firstFrameFlash===true;
 const knownVersion=value=>typeof value==='string'&&/\d/.test(value)&&!/(not[- ]tested|unknown|pending|tbd)/i.test(value);
+const unspecifiedVersion = value => value == null ||
+ (typeof value === 'string' && /^(?:not[- ]tested|unknown|pending|tbd)?$/i.test(value.trim()));
+const matchesVersion = (actual, required) =>
+ actual === required || (unspecifiedVersion(required) && knownVersion(actual));
+
+function matchesCase(row, target) {
+ return row != null && target != null &&
+  identityFields.every(field => row[field] === target[field]) &&
+  matchesVersion(row.osVersion, target.osVersion) &&
+  matchesVersion(row.appVersion, target.appVersion);
+}
 function digest(path){
  const file=openSync(path,'r');const hash=createHash('sha256');const chunk=Buffer.alloc(64*1024);
  try{let count;while((count=readSync(file,chunk,0,chunk.length,null))>0)hash.update(chunk.subarray(0,count));}
@@ -39,7 +49,7 @@ export function verifyCapture(cases,required){
  if(!Array.isArray(cases)||!Array.isArray(required)||required.length===0)return {status:'not-tested',missing:required??[]};
  let failed=false;const missing=[];
  for(const target of required){
-  const rows=cases.filter(row=>key(row)===key(target));
+  const rows=cases.filter(row=>matchesCase(row,target));
   if(rows.some(row=>row?.status==='failed'||exposed(row?.observation)))failed=true;
   if(!rows.some(proven))missing.push(target);
  }

@@ -8,6 +8,11 @@ const key={os:'Windows',osVersion:'11.0.26300',arch:'x64',app:'OBS',appVersion:'
 const observations={underlyingVisible:true,nonceVisible:false,controlsVisible:false,blackRectangle:false,firstFrameFlash:false,
  scenarios:{show:true,hide:true,switchScript:true,controls:true,fullscreen:true},reviewedAllFrames:true,frameCount:10};
 const digest=(file:string)=>createHash('sha256').update(readFileSync(file)).digest('hex');
+const samplePath=resolve('tests/fixtures/capture/validator-sample.mkv');
+const videoEvidence=()=>({
+ ...key,status:'passed',evidenceType:'video-recording',
+ evidencePath:samplePath,evidenceSha256:digest(samplePath),observation:observations
+});
 test('missing capture cases remain not tested',()=>expect(verifyCapture([], [key]).status).toBe('not-tested'));
 test('exposure or blank rectangle fails independently of missing other cases',()=>{
  for(const observation of [{nonceVisible:true},{blackRectangle:true},{firstFrameFlash:true}]){
@@ -43,4 +48,39 @@ test('a checksummed text file cannot stand in for external capture media',()=>{
 test('conflicting duplicate case cannot hide an exposure',()=>{
  const failed={...key,status:'failed',observation:{nonceVisible:true},evidencePath:null};
  expect(verifyCapture([{...failed,status:'not-tested'},failed],[key]).status).toBe('failed');
+});
+
+test('concrete video evidence qualifies unpinned OS and app versions',()=>{
+ const sample=videoEvidence();
+ const {osVersion: _osVersion,appVersion: _appVersion,...withoutVersions}=key;
+ for(const required of [
+  {...key,osVersion:'not-tested',appVersion:'not-tested'},
+  {...key,appVersion:'not-tested'},
+  {...key,osVersion:null},
+  withoutVersions
+ ]){
+  expect(verifyCapture([sample],[required])).toEqual({status:'passed',missing:[]});
+ }
+});
+
+test('concrete exposure fails an unpinned case even beside a passing version',()=>{
+ const sample=videoEvidence();
+ const exposure={...key,appVersion:'32.1.0',status:'not-tested',observation:{nonceVisible:true}};
+ const required={...key,appVersion:'not-tested'};
+ expect(verifyCapture([exposure],[required]).status).toBe('failed');
+ expect(verifyCapture([sample,exposure],[required])).toEqual({status:'failed',missing:[]});
+});
+
+test('pinned OS and app versions and capture mode still match exactly',()=>{
+ const sample=videoEvidence();
+ for(const changed of [
+  {osVersion:'11.0.26301',appVersion:'not-tested'},
+  {osVersion:'not-tested',appVersion:'32.1.0'},
+  {mode:'window',osVersion:'not-tested',appVersion:'not-tested'}
+ ]){
+  const required={...key,...changed};
+  const exposure={...sample,status:'failed',observation:{controlsVisible:true}};
+  expect(verifyCapture([sample],[required]).status).toBe('not-tested');
+  expect(verifyCapture([exposure],[required]).status).toBe('not-tested');
+ }
 });

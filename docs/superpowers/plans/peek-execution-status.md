@@ -212,3 +212,9 @@ Preceding checkpoint: 23138dfc74c6ccf0b41a0e6091a7fda3f518e6a0. The branch was c
 - A fake device that throws during close reproduced five failures covering stop, shutdown, EOF, a capture fault, and a failed start. The prior close flag could let a later stop succeed, and the exception could skip decoder cleanup or the asynchronous error event.
 - The worker attempts native close once, finishes and joins the decoder, and retires on a failed close with a restart-required error and nonzero exit. It reports a terminal fault to an idle caller when an asynchronous close fails. Faulted final text is withheld. Known successful closes retain normal recovery.
 - Red: five focused close-failure regressions failed. Green: worker and recovery tests 15/15 passed using fake devices. No microphone was acquired. Block B remains untouched.
+
+## Block A review cleanup — capture matching
+Preceding checkpoint: db17d82f388ad9588677bdc9fc734d044debd19c.
+- Required cases may leave OS/app versions unspecified or use the existing not-tested markers. Those fields can match a concrete tested version. Explicit pins and the OS, architecture, app, mode and scenario still match exactly.
+- Matching exposure continues to fail a case even if another matching version has a passing video. Passing still requires concrete tested versions, an independently counted video, its checksum and all existing observations.
+- Red: both unpinned version regressions failed. Green: focused capture verifier tests 9/9 passed, including pinned version and mode checks. Direct validator on the real matrix returned exit 2 with 27 unqualified artifact cases. The accepted Windows OBS result and recording waiver remain recorded. No new video was captured.
