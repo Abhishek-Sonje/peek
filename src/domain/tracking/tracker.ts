@@ -1,0 +1,89 @@
+import type {PreparedScript} from '../script/types';
+import {normalizeSpeech} from '../script/normalize';
+import {matchSpeech, prepareAnchors} from './matcher';
+import {defaultConfig, fillers, type Tracker, type TrackerConfig, type TrackingResult} from './types';
+
+export function createTracker(script: PreparedScript, config: TrackerConfig = defaultConfig): Tracker {
+  prepareAnchors(script);
+  let result: TrackingResult = {wordIndex: 0, mode: 'holding', reason: 'ready'};
+  let runId: string | undefined;
+  const segments = new Map<string, {revision: number; final: boolean}>();
+  let hypothesis: string[] = [];
+  let segmentId: string | undefined;
+  let context: string | undefined;
+  let pendingEnd: {since: number; segmentId: string} | undefined;
+  const lastWord = script.tokens.at(-1)?.wordIndex;
+  const firstWords: number[] = [];
+  for (const word of script.words) firstWords[word.paragraph] ??= word.index;
+
+  function set(wordIndex: number, mode: TrackingResult['mode'], reason: string): TrackingResult {
+    result = {wordIndex, mode, reason};
+    return {...result};
+  }
+
+  function beginRun(id?: string) {
+    runId = id;
+    segments.clear();
+    hypothesis = [];
+    segmentId = undefined;
+    context = undefined;
+    pendingEnd = undefined;
+  }
+
+  return {
+    beginRun,
+    snapshot: () => ({...result}),
+    push(update, nowMs) {
+      const previous = segments.get(update.segmentId);
+      if (!runId || update.runId !== runId || result.mode === 'completed' ||
+          previous?.final || (previous && previous.revision >= update.revision) ||
+          (previous && segmentId !== update.segmentId)) return {...result};
+      segments.set(update.segmentId, {revision: update.revision, final: update.isFinal});
+      const heard = normalizeSpeech(update.text).filter(token => !fillers.has(token));
+      const sameSegment = segmentId === update.segmentId;
+      const prefix = sameSegment ? hypothesis : [];
+      const unchanged = prefix.length === heard.length && prefix.every((token, index) => heard[index] === token);
+      const shrinking = sameSegment && heard.length < prefix.length;
+      hypothesis = heard;
+      segmentId = update.segmentId;
+      if (unchanged && pendingEnd?.segmentId === segmentId && update.isFinal) {
+        pendingEnd = undefined;
+        return set(result.wordIndex, 'completed', 'final-phrase');
+      }
+      if (unchanged && sameSegment) return {...result};
+      pendingEnd = undefined;
+      // Shrinking partials retract evidence but cannot move the confirmed cursor.
+      if (shrinking) return set(result.wordIndex, 'holding', 'revised-hypothesis');
+      if (!heard.length) return {...result};
+
+      const tokens = !sameSegment && heard.length === 1 && context ? [context, ...heard] : heard;
+      const decision = matchSpeech(script, result.wordIndex, tokens, config);
+      if (decision.kind === 'hold' || (tokens !== heard && (decision.wordIndex <= result.wordIndex || decision.wordIndex > result.wordIndex + 3))) {
+        context = undefined;
+        return set(result.wordIndex, 'holding', 'uncertain');
+      }
+      context = heard.at(-1);
+      if (decision.wordIndex === lastWord) {
+        if (update.isFinal) return set(decision.wordIndex, 'completed', 'final-phrase');
+        pendingEnd = {since: nowMs, segmentId};
+      }
+      return set(decision.wordIndex, 'following', 'matched');
+    },
+    tick(nowMs) {
+      if (pendingEnd && nowMs - pendingEnd.since >= 300) {
+        pendingEnd = undefined;
+        return set(result.wordIndex, 'completed', 'stable-final-phrase');
+      }
+      return {...result};
+    },
+    seekParagraph(delta) {
+      const paragraph = script.words[result.wordIndex]?.paragraph ?? 0;
+      beginRun();
+      return set(firstWords[paragraph + delta] ?? result.wordIndex, 'holding', 'manual-seek');
+    },
+    reset() {
+      beginRun();
+      return set(0, 'holding', 'manual-restart');
+    },
+  };
+}

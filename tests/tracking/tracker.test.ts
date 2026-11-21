@@ -1,0 +1,68 @@
+import {expect, test} from 'vitest';
+import {prepareScript} from '../../src/domain/script/prepare';
+import {createTracker} from '../../src/domain/tracking/tracker';
+import {passage, u} from '../fixtures/tracking/cases';
+
+function setup(source = passage) {
+  const script = prepareScript('s', source, 1);
+  const tracker = createTracker(script);
+  tracker.beginRun('r');
+  return {script, tracker};
+}
+
+test('follows partial replacements with fillers and a substitution, and never advances on silence', () => {
+  const {script, tracker} = setup();
+  expect(tracker.push(u('r', 'a', 1, 'today we'), 0).wordIndex).toBe(1);
+  expect(tracker.push(u('r', 'a', 2, 'today we um open the blue door'), 20).wordIndex).toBe(5);
+  expect(tracker.tick(20_000).wordIndex).toBe(5);
+  expect(script.source).toBe(passage);
+});
+
+test('holds through a detour, rejoins, repeats a sentence and skips a paragraph', () => {
+  const {tracker} = setup();
+  expect(tracker.push(u('r', 'a', 1, 'today we open the red door', true), 0).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'b', 1, 'an entirely unrelated explanation', true), 20_000)).toMatchObject({wordIndex: 5, mode: 'holding'});
+  expect(tracker.push(u('r', 'c', 1, 'carry the lantern slowly', true), 21_000)).toMatchObject({wordIndex: 9, mode: 'following'});
+  expect(tracker.push(u('r', 'd', 1, 'today we open the red door', true), 22_000).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'e', 1, 'silver birds circle', true), 23_000).wordIndex).toBe(18);
+  
+});
+
+test('ignores duplicates, old revisions and stale runs, and never rewinds on shrinking partials', () => {
+  const {tracker} = setup();
+  expect(tracker.push(u('r', 'a', 2, 'today we open the red door'), 0).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 2, 'carry the lantern slowly'), 1).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 1, 'carry the lantern slowly'), 2).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 3, 'today we open'), 3).wordIndex).toBe(5);
+  tracker.beginRun('new');
+  expect(tracker.push(u('r', 'b', 1, 'carry the lantern slowly'), 4).wordIndex).toBe(5);
+});
+
+test('holds on a common ending in a 20,000-word paragraph and finds a unique anchor', () => {
+  const {tracker} = setup(`${'common '.repeat(19_997)}find rare amber`);
+  expect(tracker.push(u('r', 'a', 1, 'common common'), 0).wordIndex).toBe(0);
+  expect(tracker.push(u('r', 'a', 2, 'find rare amber'), 1).wordIndex).toBe(19_999);
+});
+
+test('needs an actual final phrase and discards withdrawn completion evidence', () => {
+  const {tracker} = setup('open the red door');
+  expect(tracker.push(u('r', 'a', 1, 'open the red door'), 0).mode).toBe('following');
+  expect(tracker.push(u('r', 'a', 2, 'open the red'), 100).wordIndex).toBe(3);
+  expect(tracker.tick(400).mode).toBe('holding');
+  expect(tracker.push(u('r', 'a', 3, 'open the red door'), 500).mode).toBe('following');
+  expect(tracker.tick(800).mode).toBe('completed');
+});
+
+test('holds on identical evidence when both paragraphs are inside the search window', () => {
+  const {tracker} = setup();
+  tracker.seekParagraph(1);
+  tracker.beginRun('r');
+  expect(tracker.push(u('r', 'a', 1, 'today we open the red door', true), 0).wordIndex).toBe(10);
+});
+
+test('ignores an exact phrase beyond the backward search window', () => {
+  const {tracker} = setup();
+  expect(tracker.push(u('r', 'a', 1, 'today we open the red door', true), 0).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'b', 1, 'silver birds circle', true), 1).wordIndex).toBe(18);
+  expect(tracker.push(u('r', 'c', 1, 'carry the lantern slowly', true), 2).wordIndex).toBe(18);
+});
