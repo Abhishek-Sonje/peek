@@ -19,6 +19,8 @@ export function createSessionController(deps: {
   let modelLoaded = false;
   let deviceId: string | undefined;
   let run: string | null = null;
+  let latestRun: string | null = null;
+  const acceptedPositions = new Set<number>();
   let stopping: string | null = null;
   let tail: Promise<unknown> = Promise.resolve();
   const listeners = new Set<(snapshot: SessionSnapshot) => void>();
@@ -71,6 +73,8 @@ export function createSessionController(deps: {
     deviceId = device;
     const id = newId();
     tracker.beginRun(id);
+    latestRun = id;
+    acceptedPositions.clear();
     run = id;
     publish({phase: 'following', error: null});
     try { await speech.start({runId: id, deviceId: device}); }
@@ -80,7 +84,7 @@ export function createSessionController(deps: {
     }
   }
 
-  function apply(result: TrackingResult) {
+  function apply(result: TrackingResult, accepted = false) {
     if (result.mode === 'completed') {
       const completedRun = run;
       retireRun();
@@ -89,7 +93,7 @@ export function createSessionController(deps: {
         await stop();
         publish({phase: 'completed', wordIndex: result.wordIndex});
       });
-    } else if (result.wordIndex !== state.wordIndex || result.mode !== state.phase) {
+    } else if (accepted || result.wordIndex !== state.wordIndex || result.mode !== state.phase) {
       publish({phase: result.mode, wordIndex: result.wordIndex});
     }
   }
@@ -98,20 +102,27 @@ export function createSessionController(deps: {
     if (!run || update.runId !== run || !tracker) return;
     const receivedAtMs = now();
     const result = tracker.push(update, receivedAtMs);
-    if (result.wordIndex !== state.wordIndex && result.mode !== 'holding') {
+    const accepted = (result.reason === 'matched' || result.reason === 'final-phrase') && !acceptedPositions.has(result.wordIndex);
+    if (accepted) {
+      acceptedPositions.add(result.wordIndex);
       deps.onAccepted?.({update, receivedAtMs, wordIndex: result.wordIndex});
     }
-    apply(result);
+    apply(result, accepted);
   });
 
   speech.onError(error => {
     if (error.runId && error.runId !== run) return;
     if (!run && !state.sessionId) return;
+    const failedRun = run;
     const sessionId = state.sessionId;
     retireRun();
     void command(async () => {
       if (state.sessionId !== sessionId) return;
-      if (error.code === 'worker-exited') stopping = null;
+      if (error.runId && error.code !== 'worker-exited' && latestRun !== failedRun) return;
+      if (error.code === 'worker-exited') {
+        run = null;
+        stopping = null;
+      }
       else await stop();
       fail(error);
     });

@@ -101,3 +101,16 @@ test('completion from a session being replaced cannot complete its successor', a
   await selecting;
   expect(await controller.pause()).toMatchObject({phase: 'ready', scriptId: 'new', wordIndex: 0});
 });
+
+test('an old run fault cannot overwrite a newer queued Play', async () => {
+  const {controller, fault} = fixture();
+  await controller.select(prepareScript('s', passage, 1));
+  await controller.prepare(model);
+  const started = await controller.play('test');
+  void controller.pause();
+  const resumed = controller.play('test');
+  fault({runId: started.runId!, code: 'device-unavailable', message: 'Old run fault'});
+  const newRun = (await resumed).runId;
+  expect(newRun).not.toBe(started.runId);
+  expect(await controller.play('test')).toMatchObject({phase: 'following', runId: newRun, error: null});
+});
