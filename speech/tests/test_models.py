@@ -21,3 +21,21 @@ def test_trailing_silence_is_bounded_then_gate_closes():
     chunks=gate.feed(np.zeros(16000,dtype=np.float32))
     assert 4800<=sum(len(x) for x in chunks)<=5312
     assert gate.feed(np.zeros(16000,dtype=np.float32))==[]
+
+
+def test_quiet_input_gain_reaches_detector_and_decoder_without_clipping():
+    gate = VadGate(Detector(), max_gain=4)
+    quiet = np.full(512, 0.14, dtype=np.float32)
+    assert VadGate(Detector()).feed(quiet) == []
+    assert gate.feed(np.zeros(512, dtype=np.float32)) == []
+    preroll, speech = gate.feed(quiet)
+    np.testing.assert_array_equal(preroll, np.zeros(512, dtype=np.float32))
+    np.testing.assert_allclose(speech, 0.56)
+    np.testing.assert_allclose(quiet, 0.14)
+
+    loud = np.full(512, 0.95, dtype=np.float32)
+    np.testing.assert_array_equal(gate.feed(loud)[0], loud)
+    assert np.max(gate.feed(quiet)[0]) < 0.2
+
+    gate.reset()
+    np.testing.assert_allclose(gate.feed(quiet)[0], 0.56)

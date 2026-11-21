@@ -5,13 +5,21 @@ import numpy as np
 
 class VadGate:
     """512-sample decisions; preserve 200 ms onset history and >=300 ms tail."""
-    def __init__(self,detector):
+    def __init__(self,detector,max_gain=1.0):
+        self.max_gain = max_gain
+        self.recent_peak = 0.0
         self.detector=detector;self.pending=np.empty(0,dtype=np.float32)
         self.pre=np.empty(0,dtype=np.float32);self.tail=0
     def feed_events(self,samples):
         self.pending=np.concatenate((self.pending,samples))
         while len(self.pending)>=512:
             block=self.pending[:512];self.pending=self.pending[512:]
+            if self.max_gain > 1:
+                # Keep peak headroom, and release gain slowly after a loud block.
+                peak = float(np.max(np.abs(block)))
+                self.recent_peak = max(peak, self.recent_peak * 0.95)
+                gain = max(1.0, 0.8 / max(self.recent_peak, 0.8 / self.max_gain))
+                block = block * gain
             self.detector.accept_waveform(block)
             speech=self.detector.is_speech_detected()
             while not self.detector.empty():self.detector.pop()
@@ -30,6 +38,7 @@ class VadGate:
     def feed(self,samples):
         return [event for event in self.feed_events(samples) if event is not None]
     def reset(self):
+        self.recent_peak = 0.0
         self.detector.reset();self.pending=np.empty(0,dtype=np.float32)
         self.pre=np.empty(0,dtype=np.float32);self.tail=0
 
@@ -65,7 +74,11 @@ class StreamingRecognizer:
         config=sherpa_onnx.VadModelConfig()
         config.silero_vad.model=str(vad_path);config.silero_vad.min_speech_duration=.032
         config.silero_vad.min_silence_duration=.032;config.silero_vad.window_size=512;config.sample_rate=16000
-        self.gate=VadGate(sherpa_onnx.VoiceActivityDetector(config,buffer_size_in_seconds=30))
+        # The small English Zipformer loses much of quiet input at the original level.
+        # Apply at most 12 dB before both VAD and recognition, with unity gain for loud input.
+        max_gain = 10 ** (12 / 20) if model.get("id") == "zipformer-en-20m-int8" else 1.0
+        detector = sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=30)
+        self.gate = VadGate(detector, max_gain=max_gain)
         self.reset()
         warm=self.recognizer.create_stream();warm.accept_waveform(16000,np.zeros(8000,dtype=np.float32))
         while self.recognizer.is_ready(warm):self.recognizer.decode_stream(warm)
