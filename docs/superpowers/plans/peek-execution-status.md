@@ -206,3 +206,9 @@ Preceding checkpoint: b621aa5d713dd3ec34cbc0967b16495cae001b13.
 - Direct capture validator returned planned exit 2 for incomplete artifact evidence. The current Windows OBS display setup, H toggle and task-switcher fix remain accepted on the user's report. The user's waiver of repeat recording/file review stands. Other modes and Mac builds/capture remain unqualified.
 - Independent Block A review and four important fixes are recorded in docs/evidence/independent-review.md. Later keyboard and optional benchmark changes were checked with automated and real runtime tests. The original reviewer snapshot did not include these additions. The known graceful-close notification issue remains deferred.
 - All independently scoped Block A implementation and evidence are ready for handoff. Gate C and Gate S have no formal pass. The two mixed implementation/qualification plan items remain open. Block B was not started.
+
+## Block A review cleanup — microphone shutdown
+Preceding checkpoint: 23138dfc74c6ccf0b41a0e6091a7fda3f518e6a0. The branch was clean and had no newer commits than the reviewed revision.
+- A fake device that throws during close reproduced five failures covering stop, shutdown, EOF, a capture fault, and a failed start. The prior close flag could let a later stop succeed, and the exception could skip decoder cleanup or the asynchronous error event.
+- The worker attempts native close once, finishes and joins the decoder, and retires on a failed close with a restart-required error and nonzero exit. It reports a terminal fault to an idle caller when an asynchronous close fails. Faulted final text is withheld. Known successful closes retain normal recovery.
+- Red: five focused close-failure regressions failed. Green: worker and recovery tests 15/15 passed using fake devices. No microphone was acquired. Block B remains untouched.

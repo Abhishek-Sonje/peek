@@ -10,6 +10,7 @@ from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,cla
 
 def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
     born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
+    restart_error = None
     def send(row):
         encoded=json.dumps(row,ensure_ascii=True,separators=(",",":"))
         if len(encoded.encode())>MAX_LINE:raise AudioFailure("overloaded","Output exceeds 1 MiB")
@@ -19,7 +20,8 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
         def __init__(self,run_id,device_id):
             self.run_id=run_id;self.end_ms=0;self.rate=None;self.queue=None;self.resampler=None
             self.done=threading.Event();self.fault=None;self.audio=None;self.thread=None;self.total=0
-            self.close_lock=threading.Lock();self.audio_closed=False
+            self.close_lock = threading.Lock()
+            self.close_attempted = False
             self.last_input=time.monotonic()
             recognizer.reset()
             try:
@@ -27,9 +29,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                 self.thread=threading.Thread(target=self.decode,name="peek-decode",daemon=True)
                 self.thread.start();self.audio.start()
             except Exception:
-                self.done.set()
-                self.close_audio()
-                if self.thread:self.thread.join()
+                self.stop()
                 raise
         def callback(self,samples,rate):
             if self.done.is_set():return
@@ -57,35 +57,56 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                     if self.resampler is None:self.resampler=StreamResampler(self.rate)
                     self.end_ms=end_sample/self.rate*1000
                     self.publish(recognizer.feed(self.resampler.process(samples),self.end_ms))
-                if not self.fault:
-                    if self.resampler:
-                        tail=self.resampler.finish()
-                        if len(tail):self.publish(recognizer.feed(tail,self.end_ms))
-                    self.publish(recognizer.finish(self.end_ms))
+                if not self.fault and not restart_error and self.resampler:
+                    tail = self.resampler.finish()
+                    if len(tail):
+                        self.publish(recognizer.feed(tail, self.end_ms))
             except Exception as exc:
-                self.fault=exc if isinstance(exc,AudioFailure) else AudioFailure("worker-exited",str(exc))
-                self.done.set()
+                self.record_decode_error(exc)
             finally:
+                try:
+                    final = recognizer.finish(self.end_ms)
+                    if not self.fault and not restart_error:
+                        self.publish(final)
+                except Exception as exc:
+                    self.record_decode_error(exc)
                 if self.fault:
                     self.close_audio()
-                    send({"v":1,"event":"error","data":{"code":self.fault.code,"message":str(self.fault),"runId":self.run_id}})
+                    error = restart_error or self.fault
+                    send({"v":1,"event":"error","data":{"code":error.code,"message":str(error),"runId":self.run_id}})
+        def record_decode_error(self, exc):
+            if self.fault is None:
+                self.fault = exc if isinstance(exc, AudioFailure) else AudioFailure("worker-exited", str(exc))
+            self.done.set()
         def close_audio(self):
+            nonlocal restart_error
             with self.close_lock:
-                if self.audio and not self.audio_closed:
-                    self.audio_closed=True
+                if self.audio is None or self.close_attempted:
+                    return
+                self.close_attempted = True
+                try:
                     self.audio.close()
+                except Exception as exc:
+                    # Ownership of the native input is uncertain. Do not reuse this process.
+                    restart_error = AudioFailure("worker-exited", f"Microphone close failed: {exc}. Restart the speech worker.")
         def stop(self):
             # Close first so no callback can append after the drain completes.
-            self.close_audio()
-            self.done.set()
-            if self.thread:self.thread.join()
+            try:
+                self.close_audio()
+            finally:
+                self.done.set()
+                if self.thread and self.thread.ident is not None:
+                    self.thread.join()
     try:
         for row in read_requests(stdin):
             if "error" in row:send(row);continue
-            if active and active.fault:
-                active.stop();active=None
             request_id=row["id"];method=row["method"];params=row["params"]
             try:
+                if active and active.fault:
+                    active.stop()
+                    active = None
+                if restart_error:
+                    raise restart_error
                 result={}
                 if method=="devices":result={"devices":list_devices()}
                 elif method=="load":
@@ -105,14 +126,18 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                         active.stop();active=None
                 elif method=="shutdown":
                     if active:active.stop();active=None
+                if restart_error:
+                    raise restart_error
                 send({"v":1,"id":request_id,"ok":True,"result":result})
                 if method=="shutdown":break
             except Exception as exc:
-                error=exc if isinstance(exc,AudioFailure) else AudioFailure("worker-exited",str(exc))
+                error = restart_error or (exc if isinstance(exc, AudioFailure) else AudioFailure("worker-exited", str(exc)))
                 send(failure(request_id,error.code,str(error),params.get("runId")))
+                if restart_error:
+                    break
     finally:
         if active:active.stop()
-    return 0
+    return 1 if restart_error else 0
 
 def main():
     parser=argparse.ArgumentParser()
