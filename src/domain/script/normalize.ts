@@ -83,5 +83,7 @@ export function canonicalize(tokens: readonly MatchToken[]): MatchToken[] {
 }
 
 export function normalizeSpeech(text: string): string[] {
-  return canonicalize(lexicalTokens(text).map((text, wordIndex) => ({text, wordIndex}))).map(token => token.text);
+  const phrases = text.split(/[.!?]["'”’\])}]*(?=\s|$)|(?:\r\n|\r(?!\n)|\n)[^\S\r\n]*(?:\r\n|\r|\n)/u);
+  return phrases.flatMap(phrase => canonicalize(lexicalTokens(phrase).map((text, wordIndex) => ({text, wordIndex})))
+    .map(token => token.text));
 }

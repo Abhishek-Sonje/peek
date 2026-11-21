@@ -44,8 +44,9 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
       const prefix = sameSegment ? hypothesis : [];
       // Changes earlier in a cumulative partial must not reconsume confirmed tail evidence.
       const tail = heard.slice(-3);
-      const unchanged = prefix.length === heard.length &&
+      const sameTail = sameSegment && prefix.length === heard.length &&
         prefix.slice(-3).every((token, index) => tail[index] === token);
+      const unchanged = sameTail && prefix.every((token, index) => heard[index] === token);
       const shrinking = sameSegment && heard.length < prefix.length;
       hypothesis = heard;
       segmentId = update.segmentId;
@@ -56,7 +57,10 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
       if (unchanged && sameSegment) return {...result};
       pendingEnd = undefined;
       // Shrinking partials retract evidence but cannot move the confirmed cursor.
-      if (shrinking) return set(result.wordIndex, 'holding', 'revised-hypothesis');
+      if (shrinking) {
+        context = undefined;
+        return set(result.wordIndex, 'holding', 'revised-hypothesis');
+      }
       if (!heard.length) return {...result};
 
       const tokens = !sameSegment && heard.length === 1 && context ? [context, ...heard] : heard;
@@ -68,7 +72,8 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
           decision = recovery;
         }
       }
-      if (decision.kind === 'hold' || (tokens !== heard && (decision.wordIndex <= result.wordIndex || decision.wordIndex > result.wordIndex + 3))) {
+      if (decision.kind === 'hold' || (sameTail && decision.wordIndex !== result.wordIndex) ||
+          (tokens !== heard && (decision.wordIndex <= result.wordIndex || decision.wordIndex > result.wordIndex + 3))) {
         context = undefined;
         return set(result.wordIndex, 'holding', 'uncertain');
       }

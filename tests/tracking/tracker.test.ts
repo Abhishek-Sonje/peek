@@ -74,3 +74,12 @@ test('rejoins within the same segment after an off-script explanation', () => {
   expect(tracker.push(u('r', 'a', 3, 'today we open the red door and before i forget to mention this carry the lantern'), 1000))
     .toMatchObject({wordIndex: 8, mode: 'following'});
 });
+
+test('a rewrite retaining an unsupported tail cannot confirm completion', () => {
+  const {tracker} = setup('apple banana cherry date fig grape kiwi lemon mango orange peach pear');
+  const near = 'apple banana cherry date fig grape kiwi lemon mango pumpkin tomato pear';
+  const rewritten = 'an entirely different phrase with many unmatched words here pumpkin tomato pear';
+  expect(tracker.push(u('r', 'a', 1, near), 0)).toMatchObject({wordIndex: 11, mode: 'following'});
+  expect(tracker.push(u('r', 'a', 2, rewritten, true), 200).mode).toBe('holding');
+  expect(tracker.tick(900).mode).toBe('holding');
+});

@@ -102,7 +102,8 @@ export function createSessionController(deps: {
     if (!run || update.runId !== run || !tracker) return;
     const receivedAtMs = now();
     const result = tracker.push(update, receivedAtMs);
-    const accepted = (result.reason === 'matched' || result.reason === 'final-phrase') && !acceptedPositions.has(result.wordIndex);
+    const accepted = (result.reason === 'matched' || result.reason === 'final-phrase') &&
+      (result.wordIndex !== state.wordIndex || !acceptedPositions.has(result.wordIndex));
     if (accepted) {
       acceptedPositions.add(result.wordIndex);
       deps.onAccepted?.({update, receivedAtMs, wordIndex: result.wordIndex});

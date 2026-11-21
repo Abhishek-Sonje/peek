@@ -24,3 +24,8 @@ test('normalizes separately and maps contractions and numbers to display words',
   expect(normalizeSpeech('nine hundred ninety nine thousand nine hundred and ninety nine')).toEqual(['999999']);
   expect(normalizeSpeech('X Æ A-12')).toEqual(['x', 'æ', 'a', '12']);
 });
+
+test('does not join spoken numbers across sentence or paragraph boundaries', () => {
+  expect(normalizeSpeech('The total is twenty. Four attendees left.')).toEqual(['the', 'total', 'is', '20', '4', 'attendees', 'left']);
+  expect(normalizeSpeech('twenty\r\n\r\nfour')).toEqual(['20', '4']);
+});
