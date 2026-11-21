@@ -45,9 +45,9 @@ This is one product with three separately testable deliverables. Read this overv
 
 **Gate C — capture:** Record actual pass/fail evidence for the required apps and capture modes. Missing Mac hardware is **not tested**, never a pass. If macOS whole-display capture exposes Peek, A still produces a useful failure report, but the full-app stage is blocked until a viable implementation exists or the user explicitly changes the requirement. Do not substitute selected-window sharing or quietly drop macOS.
 
-**Gate S — speech:** At least one real local model must meet the initial targets below and handle microphone concurrency. A deterministic fake decoder only tests plumbing; it cannot pass Gate S.
+**Gate S — speech:** At least one real local model must meet the initial targets below and handle microphone concurrency. A2 establishes a working decoder and measures its capture lifecycle and resource use. B4 measures accepted following delay and recovery with that decoder and the actual tracker. A deterministic fake decoder can test the integration and lifecycle.
 
-B's pure tracker can be implemented independently of capture while Gate C is pending. Its speech CLI requires Gate S. Stage C requires both gates; no broad UI build should mask unresolved feasibility.
+B's pure tracker can be implemented independently of capture while Gate C is pending. B4 requires a working local decoder from A2 and contributes the evidence needed to qualify Gate S. Stage C requires both gates or explicit approval of a documented scope change.
 
 ## Repository and environment
 

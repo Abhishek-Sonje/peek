@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-All master constraints apply. "The saved script is immutable during a session; recognized speech changes the reading position, not the script text." "Do not continuously search the whole document and leap on common phrases." B1–B3 can run with deterministic fixtures while capture qualification is pending; B4 requires Gate S. This plan does not waive Gate C.
+All master constraints apply. "The saved script is immutable during a session; recognized speech changes the reading position, not the script text." "Do not continuously search the whole document and leap on common phrases." B1–B3 can run with deterministic fixtures while capture qualification is pending. B4 needs a working local decoder from A2 and supplies real following-delay evidence for Gate S. Gate C remains a separate requirement.
 
 ## Review Focus
 
@@ -31,6 +31,8 @@ src/domain/session/{types,controller}.ts             one-session state machine
 tests/fixtures/tracking/cases.ts                     named script/update fixtures
 tests/{script,tracking,session}/*.test.ts             behavioral tests
 tools/read-script.ts                                real worker-to-tracker CLI
+speech/peek_speech/replay_audio.py                   paced WAV source for the speech worker
+tests/fixtures/speech/reading.txt                    script for the existing licensed WAV replay
 docs/evidence/tracking.json                         fixture and real-reading results
 ```
 
@@ -124,12 +126,18 @@ Complete only after confidently matching the last word with at least two tokens 
 
 ### B4: Real speech-following CLI
 
-**Files:** create `tools/read-script.ts`, `tests/session/speech-integration.test.ts`, and `docs/evidence/tracking.json`; add package script `read:script` using `tsx tools/read-script.ts`.
+**Files:** create `tools/read-script.ts`, `speech/peek_speech/replay_audio.py`, `speech/tests/test_replay_audio.py`, `tests/session/speech-integration.test.ts`, `tests/fixtures/speech/reading.txt`, and `docs/evidence/tracking.json`. Update the worker entry point to select the replay source when explicitly requested. Pin `tsx` in the npm development dependencies and lockfile, and add package script `read:script` using `tsx tools/read-script.ts`.
 
-**Interfaces:** consume prepareScript, SessionController, and real SpeechPort. CLI arguments: `--script`, `--model`, `--device`, optional `--replay`; print `{phase,wordIndex,visibleWord,receivedAtMs}` on change. Replay feeds the A2 worker's file-input adapter through the same update path as microphone capture, not directly into the tracker.
+**Prerequisite:** A2 has a local decoder that loads and emits real updates with a working capture lifecycle. Gate S is the outcome to assess after measuring real tracking and compiling the A2 and B4 results.
 
-- [ ] **1. Add an integration test** whose fake process emits revised partials, detour text, and a stale event after pause. Assert the printed word sequence equals the approved fixture sequence and microphone start count is one.
-- [ ] **2. Run** `npm test -- tests/session/speech-integration.test.ts`; expect failure before the CLI adapter exists.
-- [ ] **3. Implement** the CLI, including stop-on-exit and sanitized error output. Feed real microphone/fixture updates into the controller without any pacing timer. Re-run the A2 annotated benchmark through the actual tracker. Record following delay, false jumps, and rejoin time; keep reference-machine measurements separate from quality labels.
-- [ ] **4. Run** the focused test, then `npm run read:script -- --script tests/fixtures/speech/reading.txt --model nemotron-en-160-int8 --device default` using the winning A2 model ID if different. Perform the approved pause/repeat/skip/detour reading and stop at EOF. Expect correct pointer movement, holding through silence, recovery within the target, and capture closed on exit. Record actual results; fixtures alone do not qualify real speech behavior.
+**Interfaces:** consume prepareScript, SessionController, and real SpeechPort. CLI arguments are `--script`, `--model`, `--device`, and optional `--replay <wav>`. Print `{phase,wordIndex,visibleWord,receivedAtMs}` on change. For following-delay evidence, timestamp receipt of the accepted tracking update on the CLI's monotonic clock and distinguish it from manual position changes.
+
+- [ ] **1. Add tests.** A fake process emits revised partials, detour text, and a stale event after pause. Assert the printed sequence matches the expected positions and capture starts once. Test that the replay adapter starts only on explicit start, feeds the worker in input order at source cadence, and closes on stop or EOF without opening a microphone. Create `tests/fixtures/speech/reading.txt` from the `transcript` in the existing `tests/fixtures/speech/reading.json` for use with `reading.wav`.
+- [ ] **2. Run** `npm test -- tests/session/speech-integration.test.ts` and `uv run --project speech pytest speech/tests/test_replay_audio.py -q`. Expect failures before the CLI and replay adapters exist.
+- [ ] **3. Implement** the CLI with stop-on-exit and sanitized errors. Add the opt-in WAV adapter and wire `--replay` to the worker's source selection. The adapter opens the file on explicit start and feeds PCM at the file's sample cadence through the existing bounded queue, resampler and real decoder. It closes the file on stop and signals the decoder to drain and finalize at EOF. Both sources emit real SpeechPort updates through the same controller. Audio pacing applies only to delivery of the WAV samples. Every accepted position comes from tracker evidence.
+- [ ] **4. Run** the focused tests and exercise both sources with the working A2 model ID in place of `<candidate-id>`:
+
+  - Replay smoke: `npm run read:script -- --script tests/fixtures/speech/reading.txt --model <candidate-id> --replay tests/fixtures/speech/reading.wav`. The licensed sample demonstrates integration and cleanup. Its absent word timings leave it unqualified for latency.
+  - Live test: `npm run read:script -- --script docs/benchmarks/reading-150.txt --model <candidate-id> --device default`. Exercise the approved pause/repeat/skip/detour reading and verify capture closes on exit.
+  - Gate S measurement: run consented readings with verified word-end annotations at the target paces, including the OBS and separate call workloads in the master plan. Replay annotated A2 audio through the same decoder and tracker where available. Map the audio sample timeline to the CLI's monotonic clock and measure from each annotated word end to receipt of the first tracking update that accepts that word. Record median and p95 against 500 ms and 1,000 ms, report unmatched words and coverage, and keep real speech false jumps and rejoin times in the evidence. Record missing annotations, hardware or workloads as not-tested. Gate S requires the combined A2 and B4 evidence.
 - [ ] **5. Commit** with `test: verify live script following without the UI`.

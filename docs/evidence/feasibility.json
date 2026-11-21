@@ -25,7 +25,7 @@
     "blockers": [
       "Verified word ends and actual speaking rates, plus remaining readings near 110 and 190 WPM",
       "OBS 1080p and call microphone concurrency readings",
-      "Accepted tracker and visual settling measurements require Block B, which is out of this request",
+      "Accepted following delay and recovery require B4 with a working decoder. Measure visual settling separately once a desktop UI is available",
       "GPU comparison for the Sherpa candidates unavailable with the installed CPU wheel"
     ]
   },
@@ -45,5 +45,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "When qualification resumes, validate word boundaries and operating conditions with Parakeet as the leading Windows candidate. Controlled speech workloads and Mac capture/build verification still need external test access. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "When qualification resumes, use a working local decoder in B4 to measure accepted following delay and recovery. Verified word boundaries, controlled speech workloads and Mac capture/build verification still need external test access. Existing OBS capture verification remains accepted. This cleanup stops before Block B."
 }
