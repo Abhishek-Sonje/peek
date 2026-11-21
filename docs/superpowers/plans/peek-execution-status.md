@@ -236,3 +236,19 @@ Native execution on branch `block-b`, started at the clean Block A commit `52ec0
 - B4 ran the licensed WAV and three checksum-verified approved recordings through the real Sherpa worker and tracker at source cadence. All five runs drained and exited normally. Queues peaked at 40–600 ms. Nemotron completed the licensed fixture. Zipformer completed one approved take, with only 9–12 directly accepted positions per longer take. See [tracking evidence](../../evidence/tracking.json) for each run and the qualification checks.
 - Final checks passed with 47 TypeScript tests, 42 Python tests (including the existing optional local Vosk test), typecheck, the Electron probe build and Git whitespace validation. The probe build retains the existing main-only renderer/preload warning.
 - Gate S remains unqualified. Verified word ends, a sample-zero clock mapping, real false-jump and rejoin labels, 110/150/190 WPM and live OBS/call workload runs, combined memory and native Mac tests remain outstanding. The existing user-accepted Windows OBS result and repeat-recording waiver stand. No new microphone acquisition or video recording occurred. Block C has not started.
+
+## Block B follow-up — Zipformer on quiet input
+
+Reviewed checkpoint `c775378`. The three approved WAV checksums matched their recorded values. Baseline replays reproduced 9, 12 and 11 accepted positions and maximum jumps of 39, 43 and 53 words. Two takes held at index 110 through EOF. After those two holds began, neither decoder produced the final script word or an acceptable trailing phrase. The 53-word jump followed an 18.50-second hold and an exact three-token ending in a noisy partial. It shows how the tracker caught up when recognition resumed.
+
+The takes measured about −43 to −45 dBFS RMS. With the same audio and recognition settings, adding 12 dB in memory increased the number of finalized tokens from 38–60 to 93–116. The fix applies capped peak-aware gain to quiet Zipformer input before VAD and recognition. The matching rules stayed in place. An added regression covers quiet input, headroom on loud samples, silence and reset.
+
+| Approved take | Accepted positions | Longest gap | Largest jump | Peak queue | EOF result |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Initial Zipformer | 9 → 25 | 19.96 → 13.58 s | 39 → 34 words | 60 → 80 ms | Completed at 149 → held at 144 |
+| Vosk | 12 → 21 | 21.66 → 10.12 s | 43 → 32 words | 40 → 60 ms | Held at 110 → held at 143 |
+| Parakeet | 11 → 32 | 23.76 → 13.90 s | 53 → 35 words | 40 → 220 ms | Held at 110 → held at 144 |
+
+The gaps use decoder input time from sample zero to EOF. Draft word ends suggest continued speech during the longest remaining holds on all three takes. None followed throughout. The first take lost completion when the boosted final hypothesis lacked sufficient context around the last word. All three comparison replays drained. One additional attempt reported overload after a long host timing interruption and succeeded on an isolated rerun. [Tracking evidence](../../evidence/tracking.json)
+
+Passed 47 TypeScript tests, 43 Python tests, typecheck and whitespace validation over the full diff from `52ec0c7`. Gate S still needs reliable continuous following, verified timing and rejoin/false-jump assessment, the target speaking paces, controlled live OBS and call loads, memory and native Mac results. This work used the existing audio only and stopped before Block C.

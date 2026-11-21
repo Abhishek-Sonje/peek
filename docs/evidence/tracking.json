@@ -114,7 +114,7 @@
     },
     "realFollowCoverage": {
       "status": "insufficient",
-      "detail": "Zipformer directly accepted only 9, 12 and 11 positions on the three longer recordings and moved as many as 53 positions at once. Two takes held at word 110. No model is qualified or selected as the product default."
+      "detail": "See followUp for the before/after quiet-input fix. Zipformer improved on all three takes, but none followed continuously or completed after the fix. Gate S remains unqualified."
     },
     "followingDelay": {
       "status": "not-tested",
@@ -151,5 +151,207 @@
     "windowsObs": "Existing user-accepted Windows OBS setup and waiver preserved",
     "formalGateC": "Unqualified per the Block A ledger",
     "captureTestsRepeated": false
+  },
+  "followUp": {
+    "reviewedCheckpoint": "c775378eed4e7c6971739c963984665d731facd6",
+    "fix": "3a37c02",
+    "input": "Same three checksum-verified 62-second WAVs. All comparison runs used Zipformer and the paced worker and tracker path. The take labels identify the original recording sessions.",
+    "cause": {
+      "inputLevelDbfsRms": [
+        -43.44,
+        -43.1,
+        -44.68
+      ],
+      "unpacedGainExperiment": {
+        "finalizedTokensAt0Db": [
+          53,
+          60,
+          38
+        ],
+        "finalizedTokensAt12Db": [
+          93,
+          116,
+          110
+        ],
+        "finalizedTokensAt18Db": [
+          93,
+          114,
+          109
+        ],
+        "method": "In-memory fixed gain before resampling. Same WAVs, model and tracker settings."
+      },
+      "baselineStallsAtIndex110": [
+        {
+          "take": "Vosk",
+          "inputMs": 40340,
+          "remainingPartialUpdates": 16,
+          "remainingFinalUpdates": 3
+        },
+        {
+          "take": "Parakeet",
+          "inputMs": 38240,
+          "remainingPartialUpdates": 4,
+          "remainingFinalUpdates": 2
+        }
+      ],
+      "stallInterpretation": "After arriving at index 110, neither stalled take emitted the final script word or a trailing phrase the matcher could accept from that position. Draft word ends suggest other words were spoken during both stalls.",
+      "largestBaselineJump": {
+        "fromIndex": 31,
+        "toIndex": 84,
+        "heldFromInputMs": 12260,
+        "acceptedAtInputMs": 30760,
+        "partialTokens": 4,
+        "wholeHypothesisScore": 0.7875,
+        "exactSuffixTokens": 3
+      },
+      "matcherInterpretation": "Recognition was the primary cause. The existing matcher made catch-up jumps on later phrases, using its exact three-token recovery rule for seven of ten baseline jumps of at least 15 words. It held when weak or missing evidence could not justify movement. In the first take after gain, the final decoder update contained the last word but lacked enough surrounding evidence for completion. No broad matching threshold was relaxed."
+    },
+    "fixDetails": "Zipformer-only gain capped at 12 dB before VAD and recognition, based on the current and recent peaks. Already loud frames remain at unity gain. The matcher and its pause, repeat, skip and off-script rules were not changed.",
+    "measurement": "Accepted positions are distinct zero-based indices emitted by the tracker. The longest gap includes sample zero and EOF and is measured on the decoder input timeline. Draft word ends are only a qualitative cross-check for speech during holds. Final token counts and prompt edit distances use normalized ASR text. Audio and raw hypotheses remain outside Git.",
+    "runs": [
+      {
+        "take": "Block A initial Zipformer take",
+        "before": {
+          "acceptedPositions": 9,
+          "longestProgressGapMs": 19960,
+          "largestJumpWords": 39,
+          "finalWordIndex": 149,
+          "completed": true,
+          "peakQueueMs": 60,
+          "finalizedTokens": 53,
+          "promptEdits": 117,
+          "acceptedPositionsByParagraph": [
+            0,
+            3,
+            3,
+            2,
+            1
+          ],
+          "draftWordEndsAheadDuringLongestGap": 31,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        },
+        "after": {
+          "acceptedPositions": 25,
+          "longestProgressGapMs": 13580,
+          "largestJumpWords": 34,
+          "finalWordIndex": 144,
+          "completed": false,
+          "peakQueueMs": 80,
+          "finalizedTokens": 93,
+          "promptEdits": 87,
+          "acceptedPositionsByParagraph": [
+            7,
+            10,
+            2,
+            5,
+            1
+          ],
+          "draftWordEndsAheadDuringLongestGap": 10,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        }
+      },
+      {
+        "take": "Block A Vosk take",
+        "before": {
+          "acceptedPositions": 12,
+          "longestProgressGapMs": 21660,
+          "largestJumpWords": 43,
+          "finalWordIndex": 110,
+          "completed": false,
+          "peakQueueMs": 40,
+          "finalizedTokens": 60,
+          "promptEdits": 115,
+          "acceptedPositionsByParagraph": [
+            7,
+            2,
+            2,
+            1,
+            0
+          ],
+          "draftWordEndsAheadDuringLongestGap": 16,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        },
+        "after": {
+          "acceptedPositions": 21,
+          "longestProgressGapMs": 10120,
+          "largestJumpWords": 32,
+          "finalWordIndex": 143,
+          "completed": false,
+          "peakQueueMs": 60,
+          "finalizedTokens": 118,
+          "promptEdits": 95,
+          "acceptedPositionsByParagraph": [
+            8,
+            4,
+            1,
+            3,
+            5
+          ],
+          "draftWordEndsAheadDuringLongestGap": 16,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        }
+      },
+      {
+        "take": "Block A Parakeet take",
+        "before": {
+          "acceptedPositions": 11,
+          "longestProgressGapMs": 23760,
+          "largestJumpWords": 53,
+          "finalWordIndex": 110,
+          "completed": false,
+          "peakQueueMs": 40,
+          "finalizedTokens": 38,
+          "promptEdits": 121,
+          "acceptedPositionsByParagraph": [
+            2,
+            0,
+            7,
+            2,
+            0
+          ],
+          "draftWordEndsAheadDuringLongestGap": 14,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        },
+        "after": {
+          "acceptedPositions": 32,
+          "longestProgressGapMs": 13900,
+          "largestJumpWords": 35,
+          "finalWordIndex": 144,
+          "completed": false,
+          "peakQueueMs": 220,
+          "finalizedTokens": 109,
+          "promptEdits": 83,
+          "acceptedPositionsByParagraph": [
+            8,
+            6,
+            14,
+            3,
+            1
+          ],
+          "draftWordEndsAheadDuringLongestGap": 12,
+          "backwardMoves": 0,
+          "exitCode": 0,
+          "drained": true
+        }
+      }
+    ],
+    "retry": "One patched Vosk-take attempt encountered a host timing gap of about 57 minutes and reported queue overload. The isolated rerun drained at EOF with a 60 ms peak. The comparison uses the successful rerun and records the failed attempt here.",
+    "finding": "All takes gained coverage in the final paragraph and every paragraph had at least one accepted position. None followed continuously. Longest remaining gaps were 10.12–13.90 seconds with draft evidence of speech during the holds. No take completed after gain.",
+    "checks": {
+      "vitestPassed": 47,
+      "pytestPassed": 43,
+      "typecheck": "pass",
+      "fullBlockBDiffWhitespace": "pass"
+    }
   }
 }
