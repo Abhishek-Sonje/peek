@@ -13,6 +13,9 @@
     },
     {
       "$ref": "#/$defs/errorEvent"
+    },
+    {
+      "$ref": "#/$defs/replayEndEvent"
     }
   ],
   "$defs": {
@@ -214,6 +217,48 @@
         },
         "data": {
           "$ref": "#/$defs/error"
+        }
+      },
+      "additionalProperties": false
+    },
+    "replayEndEvent": {
+      "type": "object",
+      "required": [
+        "v",
+        "event",
+        "data"
+      ],
+      "properties": {
+        "v": {
+          "const": 1
+        },
+        "event": {
+          "const": "replay-ended"
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "runId",
+            "audioEndMs",
+            "peakQueueMs"
+          ],
+          "properties": {
+            "runId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "audioEndMs": {
+              "type": "number",
+              "minimum": 0
+            },
+            "peakQueueMs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

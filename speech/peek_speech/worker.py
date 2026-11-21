@@ -8,7 +8,7 @@ import time
 from .protocol import read_requests,failure,MAX_LINE
 from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,classify_audio_error,list_devices
 
-def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
+def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,replay_path=None):
     born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
     restart_error = None
     def send(row):
@@ -22,15 +22,23 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
             self.done=threading.Event();self.fault=None;self.audio=None;self.thread=None;self.total=0
             self.close_lock = threading.Lock()
             self.close_attempted = False
+            self.eof = False
             self.last_input=time.monotonic()
             recognizer.reset()
             try:
-                self.audio=audio_factory(device_id,self.callback)
+                if replay_path is None:
+                    self.audio=audio_factory(device_id,self.callback)
+                else:
+                    from .replay_audio import WavReplay
+                    self.audio=WavReplay(replay_path,self.callback,self.finish_replay)
                 self.thread=threading.Thread(target=self.decode,name="peek-decode",daemon=True)
                 self.thread.start();self.audio.start()
             except Exception:
                 self.stop()
                 raise
+        def finish_replay(self):
+            self.eof = True
+            self.done.set()
         def callback(self,samples,rate):
             if self.done.is_set():return
             if isinstance(samples,Exception):
@@ -70,6 +78,9 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                         self.publish(final)
                 except Exception as exc:
                     self.record_decode_error(exc)
+                if self.eof and not self.fault and not restart_error:
+                    peak_ms = self.queue.peak / self.rate * 1000 if self.queue else 0
+                    send({"v":1,"event":"replay-ended","data":{"runId":self.run_id,"audioEndMs":self.end_ms,"peakQueueMs":peak_ms}})
                 if self.fault:
                     self.close_audio()
                     error = restart_error or self.fault
@@ -108,7 +119,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
                 if restart_error:
                     raise restart_error
                 result={}
-                if method=="devices":result={"devices":list_devices()}
+                if method=="devices":result={"devices":list_devices() if replay_path is None else []}
                 elif method=="load":
                     if active:raise AudioFailure("model-invalid","Stop capture before loading")
                     recognizer=None
@@ -142,8 +153,9 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--assets-dir",type=Path,required=True)
+    parser.add_argument("--replay",type=Path)
     args=parser.parse_args()
     from .models import create_recognizer
-    return run_worker(sys.stdin.buffer,sys.stdout,Microphone,create_recognizer,args.assets_dir)
+    return run_worker(sys.stdin.buffer,sys.stdout,Microphone,create_recognizer,args.assets_dir,args.replay)
 
 if __name__=="__main__":raise SystemExit(main())

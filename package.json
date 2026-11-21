@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "build": "electron-vite build",
     "probe:capture": "npm run build && electron out/main/capture.js",
+    "read:script": "tsx tools/read-script.ts",
     "verify:capture": "node tools/verify-capture.mjs docs/evidence/capture.json"
   },
   "devDependencies": {
@@ -15,6 +16,7 @@
     "@types/node": "24.10.1",
     "electron": "45.4.1",
     "electron-vite": "6.0.0",
+    "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1"
   }

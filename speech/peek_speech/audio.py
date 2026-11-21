@@ -11,11 +11,11 @@ class AudioFailure(Exception):
 
 class BoundedAudioQueue:
     def __init__(self,rate):
-        self.rate=rate;self.samples=0;self.items=deque();self.condition=threading.Condition()
+        self.rate=rate;self.samples=0;self.peak=0;self.items=deque();self.condition=threading.Condition()
     def put(self,samples,end_sample):
         with self.condition:
             if self.samples+len(samples)>self.rate:raise AudioFailure("overloaded","Queued audio exceeds one second")
-            self.items.append((samples,end_sample));self.samples+=len(samples);self.condition.notify()
+            self.items.append((samples,end_sample));self.samples+=len(samples);self.peak=max(self.peak,self.samples);self.condition.notify()
     def get(self,timeout=.05):
         with self.condition:
             if not self.items:self.condition.wait(timeout)
@@ -49,7 +49,7 @@ class Microphone:
         import sounddevice as sd
         self.stream=None
         try:
-            device=int(device_id);info=sd.query_devices(device,"input");rate=int(info["default_samplerate"])
+            device=None if device_id=="default" else int(device_id);info=sd.query_devices(device,"input");rate=int(info["default_samplerate"])
             def on_audio(indata,frames,time_info,status):
                 if status:callback(classify_audio_error(AudioFailure("overloaded",str(status))),rate)
                 else:callback(indata[:,0].copy(),rate)

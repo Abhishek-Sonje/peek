@@ -3,7 +3,8 @@ import { isAbsolute, relative } from 'node:path';
 import { realpathSync } from 'node:fs';
 import type { SpeechPort, SpeechUpdate, SpeechError, ModelRef, DeviceInfo } from '../../shared/speech';
 export type SpawnWorker=(executable:string,args:string[],options:{stdio:['pipe','pipe','pipe'];windowsHide:boolean})=>ChildProcessWithoutNullStreams;
-interface Options {executable:string;args:string[];assetDirectory:string;spawn?:SpawnWorker;requestTimeoutMs?:number}
+export type ReplayEnd = {runId:string;audioEndMs:number;peakQueueMs:number};
+interface Options {onReplayEnd?:(event:ReplayEnd)=>void;executable:string;args:string[];assetDirectory:string;spawn?:SpawnWorker;requestTimeoutMs?:number}
 const MAX_LINE=1024*1024;
 const error=(message:string):SpeechError=>({code:'worker-exited',message});
 export function createSpeechPort(options:Options):SpeechPort {
@@ -46,6 +47,13 @@ export function createSpeechPort(options:Options):SpeechPort {
    if(!prev&&revisions.size>=2048){fail(error('Too many speech segments in one run'));return;}
    revisions.set(u.segmentId,{revision:u.revision,final:u.isFinal});
    for(const fn of updates)fn(u);return;
+  }
+  if(row.event==='replay-ended') {
+   const event=row.data;
+   if(!event||typeof event.runId!=='string'||!Number.isFinite(event.audioEndMs)||event.audioEndMs<0||
+    !Number.isFinite(event.peakQueueMs)||event.peakQueueMs<0||event.peakQueueMs>1000){fail(error('Invalid replay end'));return;}
+   if(event.runId===active)options.onReplayEnd?.(event);
+   return;
   }
   if(row.event==='error') {
    const e=row.data as SpeechError;
