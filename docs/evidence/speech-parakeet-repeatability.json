@@ -1,0 +1,146 @@
+{
+  "date": "2026-11-21",
+  "model": "parakeet-unified-en-0.6b-Q4_K_M",
+  "runtime": "transcribe.cpp 0.4.1",
+  "provider": "NVIDIA GeForce GTX 1650 Ti Vulkan",
+  "configuration": {
+    "cpuThreads": 4,
+    "leftContextMs": 5600,
+    "chunkMs": 160,
+    "rightContextMs": 160,
+    "warmAudioSeconds": 6.4,
+    "gainDb": 0,
+    "queueLimitMs": 1000
+  },
+  "method": "Checksum-verified 62-second saved live microphone sample replayed in 20 ms input blocks through the bounded live harness. Three sequential processes on the same Windows laptop. NVIDIA telemetry sampled every 500 ms. No microphone or concurrent call or OBS workload was used.",
+  "sourceEvidence": "speech-parakeet-live.json",
+  "runs": [
+    {
+      "trial": 1,
+      "acBefore": true,
+      "acAfter": true,
+      "batterySaverBefore": false,
+      "batterySaverAfter": false,
+      "exitCode": 0,
+      "completed": true,
+      "sourceClosed": true,
+      "peakQueuedMs": 140,
+      "overflowInputMs": null,
+      "warmWallMs": 3358.4,
+      "decodeRtf": 0.6891625612903197,
+      "scriptEdits": 20,
+      "finalWords": 156,
+      "firstPartialMs": 2357.158100000561,
+      "cpuPercent": 3.114598917480171,
+      "sampledWorkerRssBytes": 188481536,
+      "slowestFeedMs": 134.9,
+      "gpu": {
+        "samplesTotal": 132,
+        "samplesDuringSource": 122,
+        "performanceStates": [
+          "P0"
+        ],
+        "gpuUtilMedianPct": 59,
+        "gpuUtilMaxPct": 77,
+        "gpuClockMedianMHz": 1890,
+        "gpuClockMinMHz": 1605,
+        "gpuClockMaxMHz": 1905,
+        "gpuMemoryPeakMiB": 1211,
+        "gpuTemperaturePeakC": 58
+      },
+      "draftDelay": {
+        "matchedWords": 74,
+        "verifiedWords": 0,
+        "medianMs": 473,
+        "p95Ms": 646,
+        "negativeEstimates": 0
+      }
+    },
+    {
+      "trial": 2,
+      "acBefore": true,
+      "acAfter": true,
+      "batterySaverBefore": false,
+      "batterySaverAfter": false,
+      "exitCode": 0,
+      "completed": true,
+      "sourceClosed": true,
+      "peakQueuedMs": 140,
+      "overflowInputMs": null,
+      "warmWallMs": 3374.8,
+      "decodeRtf": 0.6826303758062133,
+      "scriptEdits": 20,
+      "finalWords": 156,
+      "firstPartialMs": 2352.1351999997933,
+      "cpuPercent": 3.056175510275219,
+      "sampledWorkerRssBytes": 194260992,
+      "slowestFeedMs": 154.2,
+      "gpu": {
+        "samplesTotal": 131,
+        "samplesDuringSource": 121,
+        "performanceStates": [
+          "P0"
+        ],
+        "gpuUtilMedianPct": 59,
+        "gpuUtilMaxPct": 71,
+        "gpuClockMedianMHz": 1890,
+        "gpuClockMinMHz": 1575,
+        "gpuClockMaxMHz": 1890,
+        "gpuMemoryPeakMiB": 1211,
+        "gpuTemperaturePeakC": 59
+      },
+      "draftDelay": {
+        "matchedWords": 74,
+        "verifiedWords": 0,
+        "medianMs": 472,
+        "p95Ms": 641,
+        "negativeEstimates": 0
+      }
+    },
+    {
+      "trial": 3,
+      "acBefore": true,
+      "acAfter": true,
+      "batterySaverBefore": false,
+      "batterySaverAfter": false,
+      "exitCode": 0,
+      "completed": true,
+      "sourceClosed": true,
+      "peakQueuedMs": 160,
+      "overflowInputMs": null,
+      "warmWallMs": 3253.6,
+      "decodeRtf": 0.6856517580642592,
+      "scriptEdits": 20,
+      "finalWords": 156,
+      "firstPartialMs": 2350.2014000005147,
+      "cpuPercent": 3.0376366211734105,
+      "sampledWorkerRssBytes": 187363328,
+      "slowestFeedMs": 171,
+      "gpu": {
+        "samplesTotal": 131,
+        "samplesDuringSource": 122,
+        "performanceStates": [
+          "P0"
+        ],
+        "gpuUtilMedianPct": 59,
+        "gpuUtilMaxPct": 76,
+        "gpuClockMedianMHz": 1890,
+        "gpuClockMinMHz": 1680,
+        "gpuClockMaxMHz": 1890,
+        "gpuMemoryPeakMiB": 1211,
+        "gpuTemperaturePeakC": 61
+      },
+      "draftDelay": {
+        "matchedWords": 74,
+        "verifiedWords": 0,
+        "medianMs": 478,
+        "p95Ms": 645,
+        "negativeEstimates": 0
+      }
+    }
+  ],
+  "queueDecision": "Three of three passed in the monitored AC-powered condition. The earlier overloaded run had no comparable telemetry, so this does not establish its cause.",
+  "timingLimit": "All replay estimates are from independent model-drafted word boundaries to stable decoder output for matching words. The live microphone epoch and word boundaries remain unverified. Accepted tracker timing is outside the measurement.",
+  "telemetryLimit": "The NVIDIA statistics describe the entire GPU, and polling can affect the device power state. Reported memory is the GPU total in use. No repeatability is claimed on battery or during a call or recording.",
+  "gateS": "not-tested"
+}

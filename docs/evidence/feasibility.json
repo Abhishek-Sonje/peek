@@ -20,7 +20,7 @@
   },
   "gateS": {
     "status": "not-tested",
-    "reason": "Warmed Parakeet passed one live queue check and came closer to the script than Vosk. Its later repeat replay overloaded. Verified following delay, repeatability and speech concurrency remain unqualified.",
+    "reason": "Warmed Parakeet passed one live queue check and all three monitored AC-powered replays. An earlier replay overloaded under conditions without comparable telemetry. Verified following delay and speech concurrency remain unqualified.",
     "evidence": "speech.json",
     "blockers": [
       "Verified word ends and actual speaking rates, plus remaining readings near 110 and 190 WPM",
@@ -30,6 +30,7 @@
     ]
   },
   "decisions": {
+    "blockA": "Independent implementation, benchmark evidence and handoff complete. Both feasibility gates still need qualification.",
     "blockB": "not-started per user instruction",
     "blockC": "blocked until both gates pass or user makes an explicit scope decision",
     "modelsRecommended": [],
@@ -44,5 +45,5 @@
     "onnxRuntime": "1.28.2",
     "obs": "32.0.4"
   },
-  "nextStep": "Use the saved Parakeet microphone baseline for repeatability and timing review before selecting an engine. Existing OBS capture verification remains accepted. Stop before Block B."
+  "nextStep": "When qualification resumes, validate word boundaries and operating conditions with Parakeet as the leading Windows candidate. Controlled speech workloads and Mac capture/build verification still need external test access. Existing OBS capture verification remains accepted. Stop before Block B."
 }
