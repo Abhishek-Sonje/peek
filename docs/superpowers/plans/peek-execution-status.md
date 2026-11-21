@@ -1,4 +1,6 @@
-# Peek Block A execution status
+# Peek execution status
+
+## Block A history
 
 Native execution. Scope stops before Block B. Latest preceding checkpoint: 7d8cb8384affc6ec37c5744d0476957df622eb60.
 
@@ -224,3 +226,13 @@ Preceding checkpoint: f905cfaf9c90a84d9e394d5b0644865c75e1f6a1.
 - A2 supplies a working local decoder and lifecycle evidence. B4 adds a real WAV source adapter and the matching script fixture, then measures accepted following delay and recovery with the actual tracker. Gate S is assessed from A2 and B4 evidence. The desktop stage still requires both gates or an expressly agreed scope change. B4 remains a plan only.
 - Final checks passed: 39 Python speech tests, 26 TypeScript tests, typecheck and the Electron build. The probe build retains the main-only renderer/preload warning. The Windows worker rebuilt with PyInstaller and loaded real Zipformer and shut down with exit 0 without acquiring a microphone. B4 source fixtures and the standing OBS acceptance were checked.
 - Direct capture validator returned exit 2 with all 27 artifact cases unqualified. The user-accepted Windows OBS result is preserved. Remaining qualification needs verified word timings and accepted tracker measurements, additional speaking paces, controlled call/recording workloads, and the other capture cases and native Mac access. No repeat video recording or microphone acquisition. Block B was not started.
+
+## Block B closeout
+
+Native execution on branch `block-b`, started at the clean Block A commit `52ec0c7`. Implementation checkpoint `4dd0e93`. Scope ends at Block B.
+
+- B1 prepared immutable source offsets, paragraph and sentence positions, and separate normalized match tokens. B2 added bounded alignment with deterministic tests for silence, fillers, substitution, repeats, paragraph skips, off-script recovery, partial rewrites and stale revisions. Warm matching on a 20,000-word script with 64 anchors took 0.676 ms median and 1.219 ms p95 across 1,000 calls, excluding indexing and normalization.
+- B3 implemented serialized session controls with a stop barrier and fresh run IDs. Tests cover double Play, seek while following, Pause, hide and reopen, restart, script replacement, model and device errors, stale events, and evidence-based completion. Independent whole-change review reproduced a false completion on a rewritten hypothesis, inconsistent normalization across sentence boundaries, a stale error after resume and missing first-word acceptance. Fixes and regression checks are committed.
+- B4 ran the licensed WAV and three checksum-verified approved recordings through the real Sherpa worker and tracker at source cadence. All five runs drained and exited normally. Queues peaked at 40–600 ms. Nemotron completed the licensed fixture. Zipformer completed one approved take, with only 9–12 directly accepted positions per longer take. See [tracking evidence](../../evidence/tracking.json) for each run and the qualification checks.
+- Final checks passed with 47 TypeScript tests, 42 Python tests (including the existing optional local Vosk test), typecheck, the Electron probe build and Git whitespace validation. The probe build retains the existing main-only renderer/preload warning.
+- Gate S remains unqualified. Verified word ends, a sample-zero clock mapping, real false-jump and rejoin labels, 110/150/190 WPM and live OBS/call workload runs, combined memory and native Mac tests remain outstanding. The existing user-accepted Windows OBS result and repeat-recording waiver stand. No new microphone acquisition or video recording occurred. Block C has not started.

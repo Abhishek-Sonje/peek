@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-21",
+  "execution": "Native",
+  "base": "52ec0c752e1ef2ade63249d87d9705dcc1359e4e",
+  "implementation": "4dd0e93525ca05766a9a71208cb3e93cfbcadceb",
+  "platform": "Windows 11 x64 reference laptop",
+  "gateS": "not-qualified",
+  "tests": {
+    "vitestPassed": 47,
+    "pytestPassed": 42,
+    "typecheck": "pass",
+    "probeBuild": "pass; existing main-only renderer/preload warning",
+    "fixtureTracking": "pass: pauses, repeats, ambiguous phrases, local skips, off-script recovery, revisions, stale runs, completion and device-loss controls"
+  },
+  "matcherCompute": {
+    "status": "pass",
+    "words": 20000,
+    "nearbyAnchors": 64,
+    "hypothesisTokens": 12,
+    "measuredCalls": 1000,
+    "warmupCalls": 100,
+    "medianMs": 0.676,
+    "p95Ms": 1.219,
+    "maxMs": 2.824,
+    "targetMs": 20,
+    "scope": "Warm matchSpeech calls with the index already built. Excludes audio, normalization, preparation and rendering."
+  },
+  "replay": {
+    "status": "pass",
+    "scope": "Local PCM16 WAV through the normal bounded worker queue, installed Sherpa CPU decoder (2 threads), SpeechPort, SessionController and tracker. All five runs drained at EOF and exited zero. No input device opened.",
+    "command": "npm run read:script -- --script tests/fixtures/speech/reading.txt --model zipformer-en-20m-int8 --replay tests/fixtures/speech/reading.wav",
+    "approvedRecordingScript": "docs/benchmarks/reading-150.txt",
+    "approvedRecordings": "Three local Block A WAVs matched the SHA-256 recorded in their live metadata. Raw audio and logs remain outside Git.",
+    "directPositionsExplanation": "Distinct zero-based script positions directly accepted in emitted speech events. Intervening words crossed by a cursor move are excluded. A final cursor index and a count of accepted positions do not establish correct word-level following.",
+    "runs": [
+      {
+        "source": "licensed fixture",
+        "model": "zipformer-en-20m-int8",
+        "scriptWords": 18,
+        "audioEndMs": 6625,
+        "peakQueueMs": 40,
+        "phase": "holding",
+        "finalWordIndex": 16,
+        "directlyAcceptedPositions": 10,
+        "largestCursorMovement": 4,
+        "backwardMovements": 0,
+        "exitCode": 0,
+        "drained": true
+      },
+      {
+        "source": "licensed fixture",
+        "model": "nemotron-en-160-int8",
+        "scriptWords": 18,
+        "audioEndMs": 6625,
+        "peakQueueMs": 600,
+        "phase": "completed",
+        "finalWordIndex": 17,
+        "directlyAcceptedPositions": 15,
+        "largestCursorMovement": 2,
+        "backwardMovements": 0,
+        "exitCode": 0,
+        "drained": true
+      },
+      {
+        "source": "Block A initial Zipformer take",
+        "model": "zipformer-en-20m-int8",
+        "scriptWords": 150,
+        "audioEndMs": 62000,
+        "peakQueueMs": 60,
+        "phase": "completed",
+        "finalWordIndex": 149,
+        "directlyAcceptedPositions": 9,
+        "largestCursorMovement": 39,
+        "backwardMovements": 0,
+        "exitCode": 0,
+        "drained": true
+      },
+      {
+        "source": "Block A Vosk take",
+        "model": "zipformer-en-20m-int8",
+        "scriptWords": 150,
+        "audioEndMs": 62000,
+        "peakQueueMs": 60,
+        "phase": "holding",
+        "finalWordIndex": 110,
+        "directlyAcceptedPositions": 12,
+        "largestCursorMovement": 43,
+        "backwardMovements": 0,
+        "exitCode": 0,
+        "drained": true
+      },
+      {
+        "source": "Block A Parakeet take",
+        "model": "zipformer-en-20m-int8",
+        "scriptWords": 150,
+        "audioEndMs": 62000,
+        "peakQueueMs": 40,
+        "phase": "holding",
+        "finalWordIndex": 110,
+        "directlyAcceptedPositions": 11,
+        "largestCursorMovement": 53,
+        "backwardMovements": 0,
+        "exitCode": 0,
+        "drained": true
+      }
+    ]
+  },
+  "qualification": {
+    "pacedReplayQueue": {
+      "status": "pass",
+      "targetMs": 1000,
+      "observedPeakMs": 600,
+      "scope": "Five smoke replays. Prior Nemotron live overload and intermittent Parakeet replay overload remain documented in Block A."
+    },
+    "realFollowCoverage": {
+      "status": "insufficient",
+      "detail": "Zipformer directly accepted only 9, 12 and 11 positions on the three longer recordings and moved as many as 53 positions at once. Two takes held at word 110. No model is qualified or selected as the product default."
+    },
+    "followingDelay": {
+      "status": "not-tested",
+      "medianTargetMs": 500,
+      "p95TargetMs": 1000,
+      "verifiedWordEnds": 0,
+      "detail": "The licensed fixture has no word-end annotations. The approved takes have unverified drafts. receivedAtMs is Node-monotonic receipt of accepted evidence. audioEndMs is the decoder input boundary, so these values cannot establish word delay without verified sample positions and a sample-zero clock mapping."
+    },
+    "realFalseJumpsAndRejoin": {
+      "status": "not-tested",
+      "rejoinTargetMs": 3000,
+      "detail": "The curated fixture checks passed. Real jumps, unmatched spoken words and rejoin times still need annotated speech with intended script positions."
+    },
+    "warmPacesAndWorkloads": {
+      "status": "not-tested",
+      "pacesWpm": [
+        110,
+        150,
+        190
+      ],
+      "detail": "Verified speaking rates and controlled 1080p OBS and separate call workloads, including microphone concurrency, still need measurement. No new microphone acquisition or video recording."
+    },
+    "combinedRssAndVisualSettling": {
+      "status": "not-tested",
+      "rssTargetGiB": 3,
+      "detail": "Block A has decoder resource samples. Combined desktop RSS and visual settling were not measured."
+    },
+    "macNativeHardware": {
+      "status": "not-tested",
+      "detail": "Native macOS arm64 and x64 builds and runtime/capture qualification require hardware access."
+    }
+  },
+  "capture": {
+    "windowsObs": "Existing user-accepted Windows OBS setup and waiver preserved",
+    "formalGateC": "Unqualified per the Block A ledger",
+    "captureTestsRepeated": false
+  }
+}
