@@ -1,0 +1,27 @@
+import type {ModelRef, SpeechError, SpeechUpdate} from '../../shared/speech';
+import type {PreparedScript} from '../script/types';
+
+export type SessionSnapshot = {
+  sessionId: string | null;
+  scriptId: string | null;
+  phase: 'idle' | 'selecting' | 'preparing' | 'ready' | 'following' | 'holding' | 'paused' | 'hidden' | 'completed' | 'error';
+  wordIndex: number;
+  runId: string | null;
+  error: SpeechError | null;
+};
+
+export interface SessionController {
+  select(script: PreparedScript): Promise<SessionSnapshot>;
+  prepare(model: ModelRef): Promise<SessionSnapshot>;
+  play(deviceId: string): Promise<SessionSnapshot>;
+  pause(): Promise<SessionSnapshot>;
+  seekParagraph(delta: -1 | 1): Promise<SessionSnapshot>;
+  restart(): Promise<SessionSnapshot>;
+  summon(): Promise<SessionSnapshot>;
+  close(): Promise<SessionSnapshot>;
+  snapshot(): SessionSnapshot;
+  tick(): void;
+  subscribe(listener: (snapshot: SessionSnapshot) => void): () => void;
+}
+
+export type AcceptedSpeech = {wordIndex: number; receivedAtMs: number; update: SpeechUpdate};
