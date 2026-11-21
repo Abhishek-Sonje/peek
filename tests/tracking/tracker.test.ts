@@ -66,3 +66,11 @@ test('ignores an exact phrase beyond the backward search window', () => {
   expect(tracker.push(u('r', 'b', 1, 'silver birds circle', true), 1).wordIndex).toBe(18);
   expect(tracker.push(u('r', 'c', 1, 'carry the lantern slowly', true), 2).wordIndex).toBe(18);
 });
+
+test('rejoins within the same segment after an off-script explanation', () => {
+  const {tracker} = setup();
+  expect(tracker.push(u('r', 'a', 1, 'today we open the red door'), 0).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 2, 'today we open the red door and before i forget to mention this'), 500).mode).toBe('holding');
+  expect(tracker.push(u('r', 'a', 3, 'today we open the red door and before i forget to mention this carry the lantern'), 1000))
+    .toMatchObject({wordIndex: 8, mode: 'following'});
+});

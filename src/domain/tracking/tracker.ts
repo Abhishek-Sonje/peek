@@ -42,7 +42,10 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
       const heard = normalizeSpeech(update.text).filter(token => !fillers.has(token));
       const sameSegment = segmentId === update.segmentId;
       const prefix = sameSegment ? hypothesis : [];
-      const unchanged = prefix.length === heard.length && prefix.every((token, index) => heard[index] === token);
+      // Changes earlier in a cumulative partial must not reconsume confirmed tail evidence.
+      const tail = heard.slice(-3);
+      const unchanged = prefix.length === heard.length &&
+        prefix.slice(-3).every((token, index) => tail[index] === token);
       const shrinking = sameSegment && heard.length < prefix.length;
       hypothesis = heard;
       segmentId = update.segmentId;
@@ -57,7 +60,14 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
       if (!heard.length) return {...result};
 
       const tokens = !sameSegment && heard.length === 1 && context ? [context, ...heard] : heard;
-      const decision = matchSpeech(script, result.wordIndex, tokens, config);
+      let decision = matchSpeech(script, result.wordIndex, tokens, config);
+      if (decision.kind === 'hold' && result.mode === 'holding' && heard.length > config.jumpMatches) {
+        // Rejoin inside a long ASR segment once its newest phrase is unambiguous.
+        const recovery = matchSpeech(script, result.wordIndex, heard.slice(-config.jumpMatches), config);
+        if (recovery.score === 1 && recovery.matched >= config.jumpMatches && recovery.margin >= config.jumpMargin) {
+          decision = recovery;
+        }
+      }
       if (decision.kind === 'hold' || (tokens !== heard && (decision.wordIndex <= result.wordIndex || decision.wordIndex > result.wordIndex + 3))) {
         context = undefined;
         return set(result.wordIndex, 'holding', 'uncertain');
