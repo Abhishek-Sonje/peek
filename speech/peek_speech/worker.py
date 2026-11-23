@@ -1,5 +1,6 @@
 """One capture at a time; acknowledgments form the stop barrier."""
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import sys
@@ -156,6 +157,21 @@ def main():
     parser.add_argument("--replay",type=Path)
     args=parser.parse_args()
     from .models import create_recognizer
-    return run_worker(sys.stdin.buffer,sys.stdout,Microphone,create_recognizer,args.assets_dir,args.replay)
+
+    with ExitStack() as resources:
+        def load_recognizer(model, assets):
+            resources.close()
+            if model.get("runtime") != "parakeet-vulkan-replay":
+                return create_recognizer(model, assets)
+            from .parakeet_reading import MODEL_ID, ParakeetReadingRecognizer
+
+            if args.replay is None or model.get("id") != MODEL_ID:
+                raise ValueError("Parakeet requires an explicit WAV replay and the verified benchmark model")
+            with ExitStack() as loading:
+                recognizer = ParakeetReadingRecognizer(Path(model["modelFile"]), model["deviceName"], loading)
+                resources.enter_context(loading.pop_all())
+                return recognizer
+
+        return run_worker(sys.stdin.buffer, sys.stdout, Microphone, load_recognizer, args.assets_dir, args.replay)
 
 if __name__=="__main__":raise SystemExit(main())

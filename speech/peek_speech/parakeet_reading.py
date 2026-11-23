@@ -1,5 +1,6 @@
 """Parakeet on the reference laptop's Vulkan device for the live benchmark."""
 from array import array
+from contextlib import ExitStack
 
 from .models import verify_file
 
@@ -29,7 +30,14 @@ class ParakeetReadingRecognizer:
             for _ in range(40):
                 warm.feed(warm_chunk)
             warm.finalize()
-        self.stream = resources.enter_context(session.stream(language="en", family=options))
+        self.session = session
+        self.options = options
+        self.stream_resources = resources.enter_context(ExitStack())
+        self.reset()
+
+    def reset(self):
+        self.stream_resources.close()
+        self.stream = self.stream_resources.enter_context(self.session.stream(language="en", family=self.options))
         self.revision = 0
         self.previous = ""
 
@@ -49,6 +57,8 @@ class ParakeetReadingRecognizer:
     def feed(self, samples, end_ms):
         if not len(samples):
             return []
+        if self.stream is None:
+            self.reset()
         pcm = array("f")
         pcm.frombytes(samples.astype("float32", copy=False).tobytes())
         change = self.stream.feed(pcm)
@@ -57,5 +67,11 @@ class ParakeetReadingRecognizer:
         return []
 
     def finish(self, end_ms):
-        self.stream.finalize()
-        return self._update(self.stream.text().committed, True, end_ms)
+        if self.stream is None:
+            return []
+        try:
+            self.stream.finalize()
+            return self._update(self.stream.text().committed, True, end_ms)
+        finally:
+            self.stream_resources.close()
+            self.stream = None

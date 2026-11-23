@@ -8,13 +8,14 @@ import {passage} from '../fixtures/tracking/cases';
 const worker = fileURLToPath(new URL('../fixtures/replay-worker.mjs', import.meta.url));
 const root = dirname(worker);
 
-async function run(mode: 'eof' | 'abort') {
+async function run(mode: 'eof' | 'abort' | 'early' | 'drain-error', drainReplay = false) {
   const rows: Array<{phase?: string; wordIndex?: number; audioEndMs?: number; receivedAtMs?: number}> = [];
   const abort = new AbortController();
   let writes = '';
   let time = 0;
   const code = await readScript({
-    source: passage, signal: abort.signal, device: 'test', now: () => ++time,
+    source: mode === 'early' || mode === 'drain-error' ? 'Today we open the red door.' : passage,
+    drainReplay, signal: abort.signal, device: 'test', now: () => ++time,
     model: {id: 'fake', root, runtime: 'sherpa-online-transducer', files: {encoder: worker, decoder: worker, joiner: worker, tokens: worker}},
     worker: {executable: process.execPath, args: [worker, mode], assetDirectory: root, spawn: (file, args, options) => {
       const child = spawn(file, args, options);
@@ -48,4 +49,25 @@ test('CLI cancels capture and ignores the event flushed during stop', async () =
   expect(code).toBe(0);
   expect(methods).toEqual(['load', 'start', 'stop', 'shutdown']);
   expect(rows.filter(row => row.audioEndMs).map(row => row.wordIndex)).toEqual([1, 5]);
+});
+
+test('benchmark waits for WAV EOF after the tracker reaches the last word', async () => {
+  const {code, rows, methods} = await run('early', true);
+  expect(code).toBe(0);
+  expect(methods).toEqual(['load', 'start', 'stop', 'shutdown']);
+  expect(rows).toContainEqual({event: 'replay-ended', audioEndMs: 800, peakQueueMs: 40});
+  expect(rows.at(-1)).toMatchObject({phase: 'completed', wordIndex: 5});
+});
+
+test('benchmark releases the stop barrier on cancellation', async () => {
+  const {code, methods} = await run('abort', true);
+  expect(code).toBe(0);
+  expect(methods).toEqual(['load', 'start', 'stop', 'shutdown']);
+});
+
+test('benchmark fails if replay overloads after the tracker reaches the last word', async () => {
+  const {code, rows, methods} = await run('drain-error', true);
+  expect(code).toBe(1);
+  expect(methods).toEqual(['load', 'start', 'stop', 'shutdown']);
+  expect(rows).toContainEqual({event: 'replay-error', error: 'overloaded'});
 });

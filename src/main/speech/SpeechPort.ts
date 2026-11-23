@@ -84,11 +84,16 @@ export function createSpeechPort(options:Options):SpeechPort {
   async listDevices(){const result=await request('devices',{});if(!Array.isArray(result.devices)||!result.devices.every((d:DeviceInfo)=>typeof d.id==='string'&&typeof d.name==='string'&&Number.isFinite(d.defaultSampleRate)&&d.defaultSampleRate>0))throw error('Invalid devices');return result.devices;},
   async loadModel(model:ModelRef){
    try {
-    if(model.runtime!=='sherpa-online-transducer'||!isAbsolute(model.root))throw Error('Absolute model root required');
-    const root=realpathSync(model.root);
-    for(const key of ['encoder','decoder','joiner','tokens'] as const){
-     const path=model.files[key];if(!isAbsolute(path))throw Error('Absolute model files required');
-     const rel=relative(root,realpathSync(path));if(rel.startsWith('..')||isAbsolute(rel))throw Error('Model file escapes root');
+    if (model.runtime === 'parakeet-vulkan-replay') {
+     if (!isAbsolute(model.modelFile) || !model.deviceName.trim()) throw Error('Parakeet requires an absolute model file and Vulkan device');
+     realpathSync(model.modelFile);
+    } else {
+     if(model.runtime!=='sherpa-online-transducer'||!isAbsolute(model.root))throw Error('Absolute model root required');
+     const root=realpathSync(model.root);
+     for(const key of ['encoder','decoder','joiner','tokens'] as const){
+      const path=model.files[key];if(!isAbsolute(path))throw Error('Absolute model files required');
+      const rel=relative(root,realpathSync(path));if(rel.startsWith('..')||isAbsolute(rel))throw Error('Model file escapes root');
+     }
     }
    }catch(e){throw {code:'model-invalid',message:String(e)} satisfies SpeechError;}
    await request('load',{model});
