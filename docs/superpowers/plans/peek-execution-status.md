@@ -252,3 +252,17 @@ The takes measured about −43 to −45 dBFS RMS. With the same audio and recogn
 The gaps use decoder input time from sample zero to EOF. Draft word ends suggest continued speech during the longest remaining holds on all three takes. None followed throughout. The first take lost completion when the boosted final hypothesis lacked sufficient context around the last word. All three comparison replays drained. One additional attempt reported overload after a long host timing interruption and succeeded on an isolated rerun. [Tracking evidence](../../evidence/tracking.json)
 
 Passed 47 TypeScript tests, 43 Python tests, typecheck and whitespace validation over the full diff from `52ec0c7`. Gate S still needs reliable continuous following, verified timing and rejoin/false-jump assessment, the target speaking paces, controlled live OBS and call loads, memory and native Mac results. This work used the existing audio only and stopped before Block C.
+
+## Block B follow-up — full Parakeet WAV replay
+
+Checkpoint `7ae7465`, integration `26dfff2`. Parakeet Unified Q4 used the existing 6.4-second warmup on the GTX 1650 Ti Vulkan backend. All approved 62-second WAVs matched their recorded checksums. The CLI benchmark held the worker open through EOF after session completion to measure the queue over the whole WAV. The controller retired the run when the tracker completed. Boosted Zipformer results come from the prior checkpoint using the same WAVs and tracker rules. The Parakeet runs were on battery.
+
+| Approved take | Direct accepts | Longest gap to EOF | Largest jump | Peak queue | Completion |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Initial Zipformer take | 25 → 128 | 13.58 → 3.08 s | 34 → 7 words | 80 → 220 ms | Held at 144 → completed at 149 |
+| Vosk take | 21 → 129 | 10.12 → 7.38 s | 32 → 4 words | 60 → 260 ms | Held at 143 → completed at 149 |
+| Parakeet take | 32 → 128 | 13.90 → 8.54 s | 35 → 4 words | 220 → 240 ms | Held at 144 → completed at 149 |
+
+Arrows show boosted Zipformer to Parakeet. For Parakeet, the longest gaps through the last accepted word were 3.08, 2.28 and 2.44 seconds. The 7.38 and 8.54 seconds in the table were after the final word. Parakeet advanced in every paragraph with zero backward moves. The repeat of the Parakeet take matched all 128 accepted indices and their decoder input times, with the same 240 ms peak queue. The first Vosk-take attempt hit the one-second queue limit before EOF. It overlapped TypeScript tests, and its cause remains unverified. The 260 ms figure is from the successful isolated retry. [Tracking evidence](../../evidence/tracking.json)
+
+Passed 50 TypeScript tests, 43 Python tests, typecheck and whitespace validation from `52ec0c7`. The results measure offline tracker behavior. Gate S remains unqualified pending verified word boundaries and end-to-end timing, annotated false jumps and rejoin times, controlled pacing and live OBS/call loads, queue reliability under representative power and workloads, combined memory, visual settling and native Mac results. The comparison used existing audio. Block C has not started.
