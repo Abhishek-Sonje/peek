@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-27",
+  "baseline": "fb1272e",
+  "saved175WpmTake": {
+    "lastAcceptedPosition": 111,
+    "nextAcceptedPosition": 116,
+    "noInterveningAccepts": true,
+    "holdInputMs": [
+      39720,
+      42280
+    ],
+    "batchDraftWordEndsMs": [
+      40480,
+      40800,
+      41120,
+      41360,
+      41920
+    ],
+    "slowerVoskDraftEndMs": 41970,
+    "slowerBatchParakeetDraftEndMs": 41920,
+    "listeningVerifiedCount": 0,
+    "interpretation": "The five words fall inside the hold in the batch draft. The destination word end agrees within 50 ms across the two models. This supports delayed catch-up, pending listening verification."
+  },
+  "nativeWasapiProbe": {
+    "durationSeconds": 3,
+    "audioSaved": false,
+    "result": {
+      "packets": 300,
+      "timestampErrorFlags": 0,
+      "discontinuitiesAfterFirstPacket": 0,
+      "missingOrRepeatedDeviceFrames": 0,
+      "nonIncreasingTimestamps": 0,
+      "cadenceResidualAbsP95Ms": 0.0153,
+      "cadenceResidualAbsMaxMs": 0.0193,
+      "lastFrameDeliveryMs": {
+        "min": 0.28,
+        "median": 1.104,
+        "p95": 1.899,
+        "max": 3.982
+      },
+      "nativeReadBeforeLastFramePackets": 0,
+      "negativePipeTransitPackets": 0,
+      "passed": true
+    },
+    "qpcOffsetMs": {
+      "lowerOffsetMs": -0.0145,
+      "upperOffsetMs": 0.0253
+    },
+    "observedClockSensitivityMs": 0.0392,
+    "method": "Use native WASAPI GetBuffer first-frame QPC and the frame offset within the packet.",
+    "uncertainty": "The observed packet cadence and clock pairing characterize endpoint timing consistency. Analog microphone and driver bias and word-end uncertainty are separate."
+  },
+  "native150WpmTake": {
+    "status": "prepared, pending user start and evidence"
+  },
+  "gateS": "unqualified"
+}
