@@ -51,7 +51,191 @@
     "uncertainty": "The observed packet cadence and clock pairing characterize endpoint timing consistency. Analog microphone and driver bias and word-end uncertainty are separate."
   },
   "native150WpmTake": {
-    "status": "prepared, pending user start and evidence"
+    "wordCount": 150,
+    "acceptedPositions": 112,
+    "completed": true,
+    "captureSeconds": 66.0,
+    "approximateReadingSpanSeconds": 54.64,
+    "approximateScriptWpm": 164.7,
+    "peakQueueMs": 230.0,
+    "failure": null,
+    "powerEnd": "AC",
+    "inputCheck": {
+      "device": "Default Windows WASAPI capture endpoint",
+      "rmsDbfs": -43.7,
+      "peakDbfs": -24.6,
+      "clippedSamples": 0,
+      "overflow": false,
+      "timingProbe": {
+        "packets": 300,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0153,
+        "cadenceResidualAbsMaxMs": 0.0203,
+        "lastFrameDeliveryMs": {
+          "min": 0.25,
+          "median": 0.967,
+          "p95": 2.034,
+          "max": 2.466
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      }
+    },
+    "device": "Default Windows WASAPI capture endpoint",
+    "nativeRate": 48000,
+    "clock": {
+      "validForProvisionalMeasurement": true,
+      "packetValidation": {
+        "packets": 6600,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0162,
+        "cadenceResidualAbsMaxMs": 0.0209,
+        "lastFrameDeliveryMs": {
+          "min": 0.208,
+          "median": 1.141,
+          "p95": 2.024,
+          "max": 3.749
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "qpcOffsetLowerMs": -0.0145,
+      "qpcOffsetUpperMs": 0.0245,
+      "observedClockSensitivityMs": 0.0404,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual and half the observed QPC offset range. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    },
+    "coverage": {
+      "draftWordEnds": 134,
+      "crossModelCorroborated": 20,
+      "listeningVerified": 0,
+      "acceptedDraftedWords": 112
+    },
+    "delayTargetsMs": {
+      "median": 500,
+      "p95": 1000
+    },
+    "verifiedFollowingDelayMs": null,
+    "provisionalVoskTrackingDelayMs": {
+      "scoredWords": 55,
+      "medianMs": 452.0,
+      "p95Ms": 610.3,
+      "negativeCount": 1
+    },
+    "corroboratedSubsetTrackingDelayMs": {
+      "scoredWords": 20,
+      "medianMs": 341.4,
+      "p95Ms": 472.5,
+      "negativeCount": 0
+    },
+    "firstAcceptedInputMs": 2430,
+    "lastAcceptedInputMs": 56830,
+    "largestForwardJumpWords": 16,
+    "backwardMoves": 0,
+    "gapsAtLeast1Second": [
+      {
+        "fromInputMs": 5300,
+        "toInputMs": 6430,
+        "gapMs": 1130,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 12340,
+        "toInputMs": 15240,
+        "gapMs": 2900,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 22920,
+        "toInputMs": 24020,
+        "gapMs": 1100,
+        "newDraftedWordsDuringGap": 3
+      },
+      {
+        "fromInputMs": 25150,
+        "toInputMs": 27230,
+        "gapMs": 2080,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 29950,
+        "toInputMs": 34600,
+        "gapMs": 4650,
+        "newDraftedWordsDuringGap": 8
+      },
+      {
+        "fromInputMs": 35210,
+        "toInputMs": 36990,
+        "gapMs": 1780,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 44020,
+        "toInputMs": 45300,
+        "gapMs": 1280,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 47720,
+        "toInputMs": 49460,
+        "gapMs": 1740,
+        "newDraftedWordsDuringGap": 2
+      },
+      {
+        "fromInputMs": 54110,
+        "toInputMs": 56830,
+        "gapMs": 2720,
+        "newDraftedWordsDuringGap": 3
+      }
+    ],
+    "jumpCandidates": [
+      {
+        "fromPosition": 74,
+        "toPosition": 90,
+        "jump": 16,
+        "inputThroughMs": 34600,
+        "listeningVerified": false,
+        "destinationDraftEndMs": 34400,
+        "interpretation": "The batch draft places the destination before the advance. The intervening words include unmatched drafts, so false jump or skip classification remains unverified."
+      },
+      {
+        "fromPosition": 144,
+        "toPosition": 150,
+        "jump": 6,
+        "inputThroughMs": 56830,
+        "listeningVerified": false,
+        "destinationDraftEndMs": 56560,
+        "interpretation": "The batch draft places the destination before the advance. The intervening words include unmatched drafts, so false jump or skip classification remains unverified."
+      }
+    ],
+    "corroboratedSubsetSensitivity": {
+      "earlierDelays": {
+        "scoredWords": 20,
+        "medianMs": 341.4,
+        "p95Ms": 445.7,
+        "negativeCount": 0
+      },
+      "laterDelays": {
+        "scoredWords": 20,
+        "medianMs": 371.4,
+        "p95Ms": 472.7,
+        "negativeCount": 0
+      },
+      "scope": "Sensitivity to using the earliest versus latest available model boundary plus observed clock sensitivity. Neither a confidence interval nor proof of annotation accuracy."
+    },
+    "followingDelayMethod": "First live tracker acceptance on Node QPC minus the native WASAPI GetBuffer QPC at the packet first frame plus the sample offset to the drafted word end. Same-model-only drafts are excluded from primary estimates.",
+    "powerStart": "AC",
+    "status": "Completed user-started reading. Acoustic word boundaries remain provisional.",
+    "targetPaceWpm": 150,
+    "captureSampleRoundingHalfStepMs": 0.01042,
+    "draftDelayAssessment": "Provisional median and p95 are below their respective 500 and 1,000 ms targets. Zero listening-verified boundaries and a faster pace leave the qualified result open."
   },
   "gateS": "unqualified"
 }
