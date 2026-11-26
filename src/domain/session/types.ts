@@ -1,5 +1,6 @@
 import type {ModelRef, SpeechError, SpeechUpdate} from '../../shared/speech';
 import type {PreparedScript} from '../script/types';
+import type {TrackingResult} from '../tracking/types';
 
 export type SessionSnapshot = {
   sessionId: string | null;
@@ -25,3 +26,11 @@ export interface SessionController {
 }
 
 export type AcceptedSpeech = {wordIndex: number; receivedAtMs: number; update: SpeechUpdate};
+
+export type SpeechDecision = {
+  update: SpeechUpdate;
+  receivedAtMs: number;
+  previous: TrackingResult;
+  result: TrackingResult;
+  accepted: boolean;
+};

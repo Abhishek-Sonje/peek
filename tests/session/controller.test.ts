@@ -1,6 +1,6 @@
 import {expect, test, vi} from 'vitest';
 import {createSessionController} from '../../src/domain/session/controller';
-import type {AcceptedSpeech} from '../../src/domain/session/types';
+import type {AcceptedSpeech, SpeechDecision} from '../../src/domain/session/types';
 import {prepareScript} from '../../src/domain/script/prepare';
 import type {ModelRef, SpeechError, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
 import {passage, u} from '../fixtures/tracking/cases';
@@ -9,7 +9,7 @@ const model: ModelRef = {
   id: 'fake', root: '', files: {encoder: '', decoder: '', joiner: '', tokens: ''}, runtime: 'sherpa-online-transducer',
 };
 
-function fixture(onAccepted?: (event: AcceptedSpeech) => void) {
+function fixture(onAccepted?: (event: AcceptedSpeech) => void, onDecision?: (event: SpeechDecision) => void) {
   let update: (event: SpeechUpdate) => void;
   let error: (event: SpeechError) => void;
   let now = 0;
@@ -23,7 +23,7 @@ function fixture(onAccepted?: (event: AcceptedSpeech) => void) {
     onUpdate(fn: (event: SpeechUpdate) => void) {update = fn; return () => {};},
     onError(fn: (event: SpeechError) => void) {error = fn; return () => {};},
   } satisfies SpeechPort;
-  const controller = createSessionController({speech, now: () => now, newId: () => String(++id), onAccepted});
+  const controller = createSessionController({speech, now: () => now, newId: () => String(++id), onAccepted, onDecision});
   return {speech, controller, send: (event: SpeechUpdate) => update(event), fault: (event: SpeechError) => error(event), clock: (ms: number) => { now = ms; }};
 }
 
@@ -126,4 +126,23 @@ test('timestamps first confirmation even if it lands on the initial display word
   send(u(runId!, 'a', 1, 'we are'));
   send(u(runId!, 'a', 2, 'we are'));
   expect(accepted).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({wordIndex: 0, receivedAtMs: 314}));
+});
+
+test('decision observer receives the accepted update and subsequent hold on the same clock', async () => {
+  const onDecision = vi.fn();
+  const {controller, send, clock} = fixture(undefined, onDecision);
+  await controller.select(prepareScript('s', passage, 1));
+  await controller.prepare(model);
+  const {runId} = await controller.play('test');
+  clock(101);
+  send(u(runId!, 'a', 1, 'today we open'));
+  clock(202);
+  send(u(runId!, 'a', 2, 'unrelated words go elsewhere'));
+  expect(onDecision).toHaveBeenNthCalledWith(1, expect.objectContaining({
+    receivedAtMs: 101, accepted: true, result: expect.objectContaining({wordIndex: 2, reason: 'matched'}),
+  }));
+  expect(onDecision).toHaveBeenNthCalledWith(2, expect.objectContaining({
+    receivedAtMs: 202, accepted: false, previous: expect.objectContaining({wordIndex: 2}),
+    result: expect.objectContaining({wordIndex: 2, mode: 'holding', reason: 'uncertain'}),
+  }));
 });

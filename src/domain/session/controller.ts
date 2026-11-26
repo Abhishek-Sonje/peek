@@ -1,7 +1,7 @@
 import type {SpeechError, SpeechPort} from '../../shared/speech';
 import {createTracker} from '../tracking/tracker';
 import type {Tracker, TrackingResult} from '../tracking/types';
-import type {AcceptedSpeech, SessionController, SessionSnapshot} from './types';
+import type {AcceptedSpeech, SessionController, SessionSnapshot, SpeechDecision} from './types';
 
 const idle: SessionSnapshot = {sessionId: null, scriptId: null, phase: 'idle', wordIndex: 0, runId: null, error: null};
 const errorCodes = new Set(['model-invalid', 'device-unavailable', 'permission-denied', 'overloaded', 'worker-exited']);
@@ -11,6 +11,7 @@ export function createSessionController(deps: {
   now: () => number;
   newId: () => string;
   onAccepted?: (event: AcceptedSpeech) => void;
+  onDecision?: (event: SpeechDecision) => void;
 }): SessionController {
   const {speech, now, newId} = deps;
   let state = idle;
@@ -101,6 +102,7 @@ export function createSessionController(deps: {
   speech.onUpdate(update => {
     if (!run || update.runId !== run || !tracker) return;
     const receivedAtMs = now();
+    const previous = deps.onDecision && tracker.snapshot();
     const result = tracker.push(update, receivedAtMs);
     const accepted = (result.reason === 'matched' || result.reason === 'final-phrase') &&
       (result.wordIndex !== state.wordIndex || !acceptedPositions.has(result.wordIndex));
@@ -108,6 +110,7 @@ export function createSessionController(deps: {
       acceptedPositions.add(result.wordIndex);
       deps.onAccepted?.({update, receivedAtMs, wordIndex: result.wordIndex});
     }
+    if (previous) deps.onDecision?.({update, receivedAtMs, previous, result: {...result}, accepted});
     apply(result, accepted);
   });
 
