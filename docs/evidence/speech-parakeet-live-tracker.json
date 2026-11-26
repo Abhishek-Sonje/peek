@@ -1,0 +1,134 @@
+{
+  "wordCount": 150,
+  "acceptedPositions": 127,
+  "completed": true,
+  "captureSeconds": 66.0,
+  "approximateReadingSpanSeconds": 51.36,
+  "approximateScriptWpm": 175.2,
+  "peakQueueMs": 200.0,
+  "failure": null,
+  "powerEnd": "AC",
+  "inputCheck": {
+    "device": "Microphone Array (Realtek(R) Audio)",
+    "rmsDbfs": -44.2,
+    "peakDbfs": -22.8,
+    "clippedSamples": 0,
+    "overflow": false
+  },
+  "nativeRate": 48000,
+  "clock": {
+    "validForProvisionalMeasurement": false,
+    "adcAndCallbackClocksAreDistinct": false,
+    "adcAgeP5Ms": 0.0,
+    "adcAgeP95Ms": 0.0,
+    "sampleZeroSpreadP5P95Ms": 2.979,
+    "adcStepP95ErrorMs": 2.411
+  },
+  "coverage": {
+    "draftWordEnds": 146,
+    "crossModelCorroborated": 22,
+    "listeningVerified": 0,
+    "acceptedDraftedWords": 127
+  },
+  "delayTargetsMs": {
+    "median": 500,
+    "p95": 1000
+  },
+  "verifiedFollowingDelayMs": null,
+  "voskDraftCallbackDelayLowerBounds": {
+    "scoredWords": 66,
+    "medianMs": 456.4,
+    "p95Ms": 593.2,
+    "negativeCount": 0
+  },
+  "corroboratedSubsetCallbackDelayLowerBounds": {
+    "scoredWords": 21,
+    "medianMs": 355.7,
+    "p95Ms": 455.0,
+    "negativeCount": 0
+  },
+  "firstAcceptedInputMs": 2580,
+  "lastAcceptedInputMs": 53620,
+  "largestForwardJumpWords": 5,
+  "backwardMoves": 0,
+  "gapsAtLeast1Second": [
+    {
+      "fromInputMs": 5000,
+      "toInputMs": 6100,
+      "gapMs": 1100,
+      "newDraftedWordsDuringGap": 3
+    },
+    {
+      "fromInputMs": 11240,
+      "toInputMs": 12340,
+      "gapMs": 1100,
+      "newDraftedWordsDuringGap": 1
+    },
+    {
+      "fromInputMs": 12340,
+      "toInputMs": 13480,
+      "gapMs": 1140,
+      "newDraftedWordsDuringGap": 3
+    },
+    {
+      "fromInputMs": 22740,
+      "toInputMs": 23880,
+      "gapMs": 1140,
+      "newDraftedWordsDuringGap": 2
+    },
+    {
+      "fromInputMs": 28520,
+      "toInputMs": 29620,
+      "gapMs": 1100,
+      "newDraftedWordsDuringGap": 2
+    },
+    {
+      "fromInputMs": 37940,
+      "toInputMs": 39380,
+      "gapMs": 1440,
+      "newDraftedWordsDuringGap": 3
+    },
+    {
+      "fromInputMs": 39720,
+      "toInputMs": 42280,
+      "gapMs": 2560,
+      "newDraftedWordsDuringGap": 5
+    },
+    {
+      "fromInputMs": 45800,
+      "toInputMs": 47080,
+      "gapMs": 1280,
+      "newDraftedWordsDuringGap": 3
+    }
+  ],
+  "jumpCandidates": [
+    {
+      "fromPosition": 111,
+      "toPosition": 116,
+      "jump": 5,
+      "inputThroughMs": 42280,
+      "listeningVerified": false,
+      "modelDraftTargetEndsMs": {
+        "originalVosk": 41970.0,
+        "boostedVosk": 41970.0,
+        "batchParakeet": 41920
+      },
+      "assessment": "Both models put the target word end before the jump. This is consistent with catch-up after the gap. Listening verification is pending."
+    }
+  ],
+  "followingDelayMethod": "First live tracker acceptance at Node QPC minus QPC at delivery of the block containing the drafted word end. This is an optimistic lower bound conditional on the draft boundary. WASAPI reported equal inputBufferAdcTime and currentTime. Capture-to-delivery audio delay is unknown. Same-model-only drafts are excluded from the primary estimates.",
+  "baseline": "d65c9dbf93f4994e4cb3fc13549572f0c88c5786",
+  "powerStart": "AC",
+  "qpcProbeAfterTakeOffsetMs": {
+    "lower": -0.0304,
+    "upper": 0.0382
+  },
+  "gateS": "unqualified",
+  "measuredOn": "2026-11-26",
+  "model": "parakeet-unified-en-0.6b-Q4_K_M",
+  "runtime": "transcribe.cpp 0.4.1, GTX 1650 Ti Vulkan, 6.4-second warmup",
+  "workload": "single plugged-in Windows microphone baseline; OBS and call concurrency were not part of this run",
+  "input": "Realtek microphone array over WASAPI, PCM16 local WAV",
+  "delayTargetAssessment": "The callback-based 456.4 ms median and 593.2 ms p95 are below the thresholds. The true live word-end-to-acceptance values and any target pass remain undetermined.",
+  "provenance": "User started the level check and then explicitly started the accepted-tracking benchmark. It used the Block B worker, speech port and session controller with a local benchmark microphone adapter. The capture and per-word annotations remain local."
+}
