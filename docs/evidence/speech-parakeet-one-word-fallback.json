@@ -216,7 +216,184 @@
     "savedTraceLargestJumpDidNotIncrease": true
   },
   "qualificationRun": {
-    "status": "User-started AC run prepared after tests and trace validation"
+    "wordCount": 150,
+    "acceptedPositions": 130,
+    "completed": true,
+    "captureSeconds": 66.0,
+    "approximateReadingSpanSeconds": 52.16,
+    "approximateScriptWpm": 172.5,
+    "peakQueueMs": 300.0,
+    "failure": null,
+    "powerEnd": "AC",
+    "inputCheck": {
+      "device": "Default Windows WASAPI capture endpoint",
+      "rmsDbfs": -41.4,
+      "peakDbfs": -22.9,
+      "clippedSamples": 0,
+      "overflow": false,
+      "timingProbe": {
+        "packets": 300,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0165,
+        "cadenceResidualAbsMaxMs": 0.0189,
+        "lastFrameDeliveryMs": {
+          "min": 0.245,
+          "median": 0.922,
+          "p95": 1.811,
+          "max": 2.2
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      }
+    },
+    "device": "Default Windows WASAPI capture endpoint",
+    "nativeRate": 48000,
+    "clock": {
+      "validForProvisionalMeasurement": true,
+      "packetValidation": {
+        "packets": 6600,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0165,
+        "cadenceResidualAbsMaxMs": 0.0212,
+        "lastFrameDeliveryMs": {
+          "min": 0.213,
+          "median": 1.081,
+          "p95": 1.784,
+          "max": 6.729
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "qpcOffsetLowerMs": -0.0183,
+      "qpcOffsetUpperMs": 0.0334,
+      "observedClockSensitivityMs": 0.047,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual and half the observed QPC offset range. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    },
+    "coverage": {
+      "draftWordEnds": 145,
+      "crossModelCorroborated": 24,
+      "listeningVerified": 0,
+      "acceptedDraftedWords": 129
+    },
+    "delayTargetsMs": {
+      "median": 500,
+      "p95": 1000
+    },
+    "verifiedFollowingDelayMs": null,
+    "provisionalVoskTrackingDelayMs": {
+      "scoredWords": 73,
+      "medianMs": 474.6,
+      "p95Ms": 628.8,
+      "negativeCount": 0
+    },
+    "corroboratedSubsetTrackingDelayMs": {
+      "scoredWords": 23,
+      "medianMs": 367.2,
+      "p95Ms": 476.0,
+      "negativeCount": 0
+    },
+    "firstAcceptedInputMs": 2580,
+    "lastAcceptedInputMs": 54420,
+    "largestForwardJumpWords": 3,
+    "backwardMoves": 0,
+    "gapsAtLeast1Second": [
+      {
+        "fromInputMs": 11880,
+        "toInputMs": 13130,
+        "gapMs": 1250,
+        "newDraftedWordsDuringGap": 3,
+        "lastPosition": 33,
+        "nextPosition": 35,
+        "firstExplicitHoldInputMs": null
+      },
+      {
+        "fromInputMs": 23070,
+        "toInputMs": 24510,
+        "gapMs": 1440,
+        "newDraftedWordsDuringGap": 2,
+        "lastPosition": 63,
+        "nextPosition": 64,
+        "firstExplicitHoldInputMs": null
+      },
+      {
+        "fromInputMs": 29160,
+        "toInputMs": 30440,
+        "gapMs": 1280,
+        "newDraftedWordsDuringGap": 2,
+        "lastPosition": 79,
+        "nextPosition": 80,
+        "firstExplicitHoldInputMs": null
+      },
+      {
+        "fromInputMs": 33780,
+        "toInputMs": 35060,
+        "gapMs": 1280,
+        "newDraftedWordsDuringGap": 2,
+        "lastPosition": 93,
+        "nextPosition": 94,
+        "firstExplicitHoldInputMs": null
+      },
+      {
+        "fromInputMs": 45460,
+        "toInputMs": 46740,
+        "gapMs": 1280,
+        "newDraftedWordsDuringGap": 2,
+        "lastPosition": 124,
+        "nextPosition": 125,
+        "firstExplicitHoldInputMs": null
+      }
+    ],
+    "jumpCandidates": [],
+    "corroboratedSubsetSensitivity": {
+      "earlierDelays": {
+        "scoredWords": 23,
+        "medianMs": 317.2,
+        "p95Ms": 387.5,
+        "negativeCount": 0
+      },
+      "laterDelays": {
+        "scoredWords": 23,
+        "medianMs": 385.9,
+        "p95Ms": 476.0,
+        "negativeCount": 0
+      },
+      "scope": "Sensitivity to using the earliest versus latest available model boundary plus observed clock sensitivity. Neither a confidence interval nor proof of annotation accuracy."
+    },
+    "followingDelayMethod": "First live tracker acceptance on Node QPC minus the native WASAPI GetBuffer QPC at the packet first frame plus the sample offset to the drafted word end. Same-model-only drafts are excluded from primary estimates.",
+    "traceIntegrity": {
+      "pcmHashAndFrameContinuityVerified": true,
+      "decisionsJoinedToDecoderUpdates": true,
+      "pcmFrames": 1056000,
+      "feedCalls": 2158,
+      "partialUpdates": 164,
+      "finalUpdates": 1,
+      "trackerDecisions": 164,
+      "acceptedPositions": 130,
+      "peakQueueMs": 300.0
+    },
+    "attemptTargetWpm": 150,
+    "targetPaceVerified": false,
+    "powerStart": "AC",
+    "status": "Completed live attempt; did not meet planned pace; delay statistics rely on draft boundaries.",
+    "measuredOn": "2026-11-27",
+    "longestInteriorHold": {
+      "fromInputMs": 23070,
+      "toInputMs": 24510,
+      "gapMs": 1440,
+      "newDraftedWordsDuringGap": 2,
+      "lastPosition": 63,
+      "nextPosition": 64,
+      "firstExplicitHoldInputMs": null
+    },
+    "delayTargetAssessment": "The 474.6 ms median and 628.8 ms p95 are below target on 73 independently drafted events. Qualification remains open because these word ends are not listening-verified and the measured pace was 172.5 WPM."
   },
   "gateS": "unqualified"
 }
