@@ -1,0 +1,222 @@
+{
+  "measuredOn": "2026-11-27",
+  "baseline": "395825100ae95b6cf8cee93e00e4fede694c0c93",
+  "fallback": "When the full matcher holds while following, consider a unique exact three-token ending only if the current segment adds one normalized token and retains its preceding two tokens. Allow one displayed word of forward movement. Existing holding recovery and full-hypothesis matching still apply.",
+  "traceReplayMethod": "Replayed recorded word hypotheses and their original update times through createTracker before and after the patch. No model re-decode or microphone. Positions are one-based.",
+  "observedCase": {
+    "originalLastAcceptedPosition": 115,
+    "originalNextAcceptedPosition": 120,
+    "previousAcceptInputMs": 42740,
+    "exactContinuationRevision": 134,
+    "exactContinuationInputMs": 43380,
+    "originalNextAcceptInputMs": 45300,
+    "originalGapMs": 2560,
+    "patchedFirstStepGapMs": 640,
+    "patchedRemainingGapMs": 1920
+  },
+  "results": [
+    {
+      "trace": "liveTrace",
+      "before": {
+        "numberOfUpdates": 179,
+        "distinctAcceptedPositions": 120,
+        "endPosition": 150,
+        "completed": true,
+        "biggestInteriorGap": {
+          "start": 42740,
+          "end": 45300,
+          "from": 115,
+          "to": 120,
+          "gapMs": 2560
+        },
+        "largestJumpWords": 6,
+        "backwardMoves": 0
+      },
+      "after": {
+        "numberOfUpdates": 179,
+        "distinctAcceptedPositions": 122,
+        "endPosition": 150,
+        "completed": true,
+        "biggestInteriorGap": {
+          "start": 38910,
+          "end": 41300,
+          "from": 106,
+          "to": 112,
+          "gapMs": 2390
+        },
+        "largestJumpWords": 6,
+        "backwardMoves": 0
+      },
+      "addedPositions": [
+        114,
+        116
+      ],
+      "removedPositions": []
+    },
+    {
+      "trace": "savedReplay",
+      "before": {
+        "numberOfUpdates": 170,
+        "distinctAcceptedPositions": 118,
+        "endPosition": 150,
+        "completed": true,
+        "biggestInteriorGap": {
+          "start": 12340,
+          "end": 15240,
+          "from": 33,
+          "to": 34,
+          "gapMs": 2900
+        },
+        "largestJumpWords": 8,
+        "backwardMoves": 0
+      },
+      "after": {
+        "numberOfUpdates": 170,
+        "distinctAcceptedPositions": 120,
+        "endPosition": 150,
+        "completed": true,
+        "biggestInteriorGap": {
+          "start": 12340,
+          "end": 15240,
+          "from": 33,
+          "to": 34,
+          "gapMs": 2900
+        },
+        "largestJumpWords": 8,
+        "backwardMoves": 0
+      },
+      "addedPositions": [
+        91,
+        93
+      ],
+      "removedPositions": []
+    },
+    {
+      "trace": "zipformerTrace1",
+      "before": {
+        "numberOfUpdates": 104,
+        "distinctAcceptedPositions": 25,
+        "endPosition": 145,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 46200,
+          "end": 59780,
+          "from": 111,
+          "to": 145,
+          "gapMs": 13580
+        },
+        "largestJumpWords": 34,
+        "backwardMoves": 0
+      },
+      "after": {
+        "numberOfUpdates": 104,
+        "distinctAcceptedPositions": 26,
+        "endPosition": 146,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 46200,
+          "end": 59780,
+          "from": 111,
+          "to": 145,
+          "gapMs": 13580
+        },
+        "largestJumpWords": 34,
+        "backwardMoves": 0
+      },
+      "addedPositions": [
+        146
+      ],
+      "removedPositions": []
+    },
+    {
+      "trace": "zipformerTrace2",
+      "before": {
+        "numberOfUpdates": 125,
+        "distinctAcceptedPositions": 21,
+        "endPosition": 144,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 29100,
+          "end": 39220,
+          "from": 75,
+          "to": 107,
+          "gapMs": 10120
+        },
+        "largestJumpWords": 32,
+        "backwardMoves": 0
+      },
+      "after": {
+        "numberOfUpdates": 125,
+        "distinctAcceptedPositions": 25,
+        "endPosition": 144,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 40340,
+          "end": 50180,
+          "from": 111,
+          "to": 136,
+          "gapMs": 9840
+        },
+        "largestJumpWords": 31,
+        "backwardMoves": 0
+      },
+      "addedPositions": [
+        27,
+        63,
+        76,
+        108
+      ],
+      "removedPositions": []
+    },
+    {
+      "trace": "zipformerTrace3",
+      "before": {
+        "numberOfUpdates": 114,
+        "distinctAcceptedPositions": 32,
+        "endPosition": 145,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 37980,
+          "end": 51880,
+          "from": 110,
+          "to": 145,
+          "gapMs": 13900
+        },
+        "largestJumpWords": 35,
+        "backwardMoves": 0
+      },
+      "after": {
+        "numberOfUpdates": 114,
+        "distinctAcceptedPositions": 35,
+        "endPosition": 145,
+        "completed": false,
+        "biggestInteriorGap": {
+          "start": 38240,
+          "end": 51880,
+          "from": 111,
+          "to": 145,
+          "gapMs": 13640
+        },
+        "largestJumpWords": 34,
+        "backwardMoves": 0
+      },
+      "addedPositions": [
+        12,
+        109,
+        111
+      ],
+      "removedPositions": []
+    }
+  ],
+  "validation": {
+    "testCount": 54,
+    "typecheckPassed": true,
+    "fullDiffWhitespacePassed": true,
+    "savedTracePreviouslyAcceptedPositionsRetained": true,
+    "savedTraceLargestJumpDidNotIncrease": true
+  },
+  "qualificationRun": {
+    "status": "User-started AC run prepared after tests and trace validation"
+  },
+  "gateS": "unqualified"
+}

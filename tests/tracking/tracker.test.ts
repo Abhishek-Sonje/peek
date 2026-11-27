@@ -82,3 +82,28 @@ test('a rewrite retaining an unsupported tail cannot confirm completion', () => 
   expect(tracker.push(u('r', 'a', 2, rewritten, true), 200).mode).toBe('holding');
   expect(tracker.tick(900).mode).toBe('holding');
 });
+const slowerPassage = 'We finish the passage in about one minute. Later tests can explore slower speech and pauses.';
+const explore = 'finish the passage in about one minute later tests can explore';
+const noisy = 'finish the passage somewhere elsewhere near sunrise later tests can explore';
+
+test('uses a fresh exact three-token ending for the one-step explore to slower continuation', () => {
+  const {tracker} = setup(slowerPassage);
+  expect(tracker.push(u('r', 'a', 1, explore), 0)).toMatchObject({wordIndex: 11, mode: 'following'});
+  expect(tracker.push(u('r', 'a', 2, noisy + ' slower'), 640)).toMatchObject({wordIndex: 12, mode: 'following'});
+});
+
+test('the one-step fallback holds when the exact ending occurs twice nearby', () => {
+  const {tracker} = setup(slowerPassage + ' New readers can explore slower trails outdoors.');
+  expect(tracker.push(u('r', 'a', 1, explore), 0)).toMatchObject({wordIndex: 11, mode: 'following'});
+  expect(tracker.push(u('r', 'a', 2, noisy + ' slower'), 640)).toMatchObject({wordIndex: 11, mode: 'holding'});
+});
+
+test('the one-step fallback does not advance on off-script speech or a two-word skip', () => {
+  const offScript = setup(slowerPassage).tracker;
+  offScript.push(u('r', 'a', 1, explore), 0);
+  expect(offScript.push(u('r', 'a', 2, noisy + ' outdoors'), 640)).toMatchObject({wordIndex: 11, mode: 'holding'});
+
+  const skip = setup(slowerPassage).tracker;
+  skip.push(u('r', 'a', 1, explore), 0);
+  expect(skip.push(u('r', 'a', 2, noisy + ' slower speech'), 640)).toMatchObject({wordIndex: 11, mode: 'holding'});
+});
