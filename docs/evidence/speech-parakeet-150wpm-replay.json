@@ -1,0 +1,293 @@
+{
+  "measuredOn": "2026-11-29",
+  "baseline": "6555490",
+  "evidenceType": "offline paced replay of a tempo-adjusted saved microphone take",
+  "source": {
+    "captureSha256Verified": true,
+    "estimatedSpokenWords": 148,
+    "scriptWords": 150,
+    "originalSpeechSpanSeconds": 52.16,
+    "sharedDisagreementSpans": [
+      [
+        29,
+        29
+      ],
+      [
+        96,
+        96
+      ],
+      [
+        134,
+        135
+      ],
+      [
+        145,
+        145
+      ]
+    ],
+    "batchDisagreementSpans": [
+      {
+        "operation": "delete",
+        "from": 29,
+        "to": 29,
+        "wordCount": 0
+      },
+      {
+        "operation": "replace",
+        "from": 96,
+        "to": 96,
+        "wordCount": 1
+      },
+      {
+        "operation": "replace",
+        "from": 134,
+        "to": 135,
+        "wordCount": 1
+      },
+      {
+        "operation": "replace",
+        "from": 145,
+        "to": 145,
+        "wordCount": 1
+      }
+    ],
+    "transcriptAssessment": "Local batch Parakeet and Vosk at original and boosted level were compared against the script. Disagreements need playback review. Spoken word count is a model estimate."
+  },
+  "rateAdjustment": {
+    "filter": "FFmpeg 8.1.1 atempo",
+    "factor": 0.881081081081,
+    "sampleRate": 48000,
+    "adjustedDurationSeconds": 74.895146,
+    "adjustedSpeechSpanSeconds": 59.2,
+    "spokenWpmEstimate": 150.0,
+    "scriptWpmOverSameSpan": 152.03,
+    "sharedDisagreementSpans": [
+      [
+        29,
+        29
+      ],
+      [
+        96,
+        96
+      ],
+      [
+        134,
+        135
+      ],
+      [
+        145,
+        145
+      ]
+    ],
+    "batchDisagreementSpans": [
+      {
+        "operation": "delete",
+        "from": 29,
+        "to": 29,
+        "wordCount": 0
+      },
+      {
+        "operation": "replace",
+        "from": 96,
+        "to": 96,
+        "wordCount": 1
+      },
+      {
+        "operation": "replace",
+        "from": 115,
+        "to": 115,
+        "wordCount": 1
+      },
+      {
+        "operation": "replace",
+        "from": 134,
+        "to": 135,
+        "wordCount": 1
+      },
+      {
+        "operation": "replace",
+        "from": 145,
+        "to": 145,
+        "wordCount": 1
+      }
+    ],
+    "batchEndRecheck": {
+      "matchedWords": 144,
+      "medianAbsoluteDifferenceFromTempoProjectionMs": 41.5,
+      "p95AbsoluteDifferenceFromTempoProjectionMs": 98.3
+    }
+  },
+  "replay": {
+    "completed": true,
+    "powerState": "AC before and after",
+    "peakQueueMs": 140,
+    "acceptedPositions": 132,
+    "trackerScriptCoveragePercent": 88.0,
+    "longestInteriorNoAdvanceGapMs": 2080,
+    "longestInteriorGap": {
+      "fromAudioInputMs": 47540,
+      "toAudioInputMs": 49620,
+      "gapMs": 2080,
+      "fromPosition": 116,
+      "toPosition": 120,
+      "fromWord": "slower",
+      "toWord": "repeated"
+    },
+    "interiorGapsAtLeastOneSecond": [
+      {
+        "fromAudioInputMs": 13480,
+        "toAudioInputMs": 14760,
+        "gapMs": 1280,
+        "fromPosition": 33,
+        "toPosition": 34,
+        "fromWord": "local.",
+        "toWord": "I"
+      },
+      {
+        "fromAudioInputMs": 20360,
+        "toAudioInputMs": 21480,
+        "gapMs": 1120,
+        "fromPosition": 47,
+        "toPosition": 48,
+        "fromWord": "presenter.",
+        "toWord": "If"
+      },
+      {
+        "fromAudioInputMs": 26100,
+        "toAudioInputMs": 27720,
+        "gapMs": 1620,
+        "fromPosition": 63,
+        "toPosition": 64,
+        "fromWord": "sentence.",
+        "toWord": "The"
+      },
+      {
+        "fromAudioInputMs": 33140,
+        "toAudioInputMs": 34420,
+        "gapMs": 1280,
+        "fromPosition": 79,
+        "toPosition": 80,
+        "fromWord": "idea.",
+        "toWord": "It"
+      },
+      {
+        "fromAudioInputMs": 38280,
+        "toAudioInputMs": 39720,
+        "gapMs": 1440,
+        "fromPosition": 93,
+        "toPosition": 94,
+        "fromWord": "speaking.",
+        "toWord": "For"
+      },
+      {
+        "fromAudioInputMs": 44820,
+        "toAudioInputMs": 45960,
+        "gapMs": 1140,
+        "fromPosition": 111,
+        "toPosition": 112,
+        "fromWord": "minute.",
+        "toWord": "Later"
+      },
+      {
+        "fromAudioInputMs": 47540,
+        "toAudioInputMs": 49620,
+        "gapMs": 2080,
+        "fromPosition": 116,
+        "toPosition": 120,
+        "fromWord": "slower",
+        "toWord": "repeated"
+      },
+      {
+        "fromAudioInputMs": 51400,
+        "toAudioInputMs": 52980,
+        "gapMs": 1580,
+        "fromPosition": 124,
+        "toPosition": 125,
+        "fromWord": "pauses.",
+        "toWord": "Now"
+      }
+    ],
+    "clockCalibrationHalfWidthMs": 0.0193,
+    "lastAcceptedInputMs": 61640
+  },
+  "wordEndCoverage": {
+    "draftedPositions": 144,
+    "stableVoskDraftPositions": 82,
+    "crossModelCorroboratedPositions": 19,
+    "listeningVerifiedPositions": 0
+  },
+  "followingDelay": {
+    "method": "First direct acceptance of a script position on the QPC-mapped playback timeline minus the Vosk word end directly aligned against the adjusted WAV. Vosk at both input levels had to match in context, score at least 0.8 and agree within 100 ms. Batch-only ends are excluded from these delay statistics.",
+    "primaryDraft": {
+      "scoredWords": 77,
+      "medianMs": 477.6,
+      "p95Ms": 641.6,
+      "negativeCount": 2
+    },
+    "crossModelCorroboratedSubset": {
+      "scoredWords": 19,
+      "medianMs": 405.1,
+      "p95Ms": 475.1,
+      "negativeCount": 0
+    },
+    "corroboratedSubsetModelSensitivity": {
+      "shortestDelays": {
+        "scoredWords": 19,
+        "medianMs": 377.2,
+        "p95Ms": 467.3,
+        "negativeCount": 0
+      },
+      "longestDelays": {
+        "scoredWords": 19,
+        "medianMs": 409.9,
+        "p95Ms": 493.1,
+        "negativeCount": 0
+      }
+    },
+    "verifiedDelay": null,
+    "targetsMs": {
+      "median": 500,
+      "p95": 1000
+    },
+    "negativeDraftOffsetsToReview": [
+      {
+        "position": 63,
+        "word": "sentence.",
+        "draftEndMs": 26250.0,
+        "signedDelayMs": -22.274
+      },
+      {
+        "position": 150,
+        "word": "closed.",
+        "draftEndMs": 61830.0,
+        "signedDelayMs": -64.888
+      }
+    ]
+  },
+  "gateS": "unqualified; synthetic tempo adjustment and offline replay. Word ends have no listening verification.",
+  "repeat": {
+    "sameAcceptanceSequenceAndDecoderInputTimes": true,
+    "acceptedPositions": 132,
+    "completed": true,
+    "peakQueueMs": 200,
+    "longestInteriorNoAdvanceGapMs": 2080,
+    "delay": {
+      "scoredWords": 77,
+      "medianMs": 475.5,
+      "p95Ms": 634.6
+    },
+    "clockCalibrationHalfWidthMs": 0.0169
+  },
+  "reproduction": {
+    "generator": "ffmpeg 8.1.1 -af atempo=0.881081081081 -c:a pcm_s16le",
+    "script": "docs/benchmarks/reading-150.txt",
+    "model": "parakeet-unified-en-0.6b-Q4_K_M",
+    "runtime": "transcribe.cpp 0.4.1, NVIDIA GTX 1650 Ti Vulkan, four CPU threads, 6.4-second warmup",
+    "replayConfig": {
+      "deliveryBlockMs": 20,
+      "power": "AC",
+      "finish": "drain to EOF"
+    },
+    "hashHandling": "Both input and adjusted SHA-256 digests are pinned in the local benchmark manifest."
+  }
+}
