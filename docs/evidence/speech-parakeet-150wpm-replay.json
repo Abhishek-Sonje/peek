@@ -252,7 +252,7 @@
     "draftedPositions": 144,
     "stableVoskDraftPositions": 82,
     "crossModelCorroboratedPositions": 19,
-    "listeningVerifiedPositions": 0
+    "listeningVerifiedPositions": 12
   },
   "followingDelay": {
     "method": "First direct acceptance of a script position on the QPC-mapped playback timeline minus the Vosk word end directly aligned against the adjusted WAV. Vosk at both input levels had to match in context, score at least 0.8 and agree within 100 ms. Batch-only ends are excluded from these delay statistics.",
@@ -282,7 +282,31 @@
         "negativeCount": 0
       }
     },
-    "verifiedDelay": null,
+    "verifiedDelay": {
+      "reviewedOn": "2026-12-02",
+      "sampleId": "3dee8b2070539a3802e5",
+      "selection": "12 midpoints of equal-count bins ordered by script position, from 77 directly accepted positions with stable independent Vosk draft times.",
+      "sampleSize": 12,
+      "confirmedWordEnds": 12,
+      "uncertainWordEnds": 0,
+      "confirmedAtProposedBoundary": 12,
+      "primary": {
+        "medianMs": 527.3,
+        "p95Ms": 630.8,
+        "negativeCount": 0
+      },
+      "repeat": {
+        "medianMs": 521.6,
+        "p95Ms": 622.7,
+        "negativeCount": 0
+      },
+      "targetsMs": {
+        "median": 500,
+        "p95": 1000
+      },
+      "targetAssessment": "Both offline replays exceed the median target and meet the p95 target on this reviewed sample.",
+      "limitations": "Twelve evenly sampled, eligible, directly accepted words. The speaker confirmed the proposed boundaries without edits. The result does not qualify live speech or establish a population percentile."
+    },
     "targetsMs": {
       "median": 500,
       "p95": 1000
@@ -302,7 +326,7 @@
       }
     ]
   },
-  "gateS": "unqualified; synthetic tempo adjustment and offline replay. Word ends have no listening verification.",
+  "gateS": "unqualified; synthetic tempo adjustment and offline replay. Both reviewed replay medians exceed 500 ms.",
   "repeat": {
     "sameAcceptanceSequenceAndDecoderInputTimes": true,
     "acceptedPositions": 132,
