@@ -51,7 +51,45 @@
         "wordCount": 1
       }
     ],
-    "transcriptAssessment": "Local batch Parakeet and Vosk at original and boosted level were compared against the script. Disagreements need playback review. Spoken word count is a model estimate."
+    "transcriptAssessment": "Local batch Parakeet and two Vosk input levels were compared against the script. Speaker review confirmed three script differences, resolved one adjusted-decoder disagreement, and left one substitution tentative. Exact acoustic word ends remain unverified.",
+    "speakerReview": {
+      "reviewedOn": "2026-12-01",
+      "speakerConfirmedDiscrepancies": [
+        {
+          "scriptPositions": [
+            29
+          ],
+          "type": "omission",
+          "changeInSpokenWordCount": -1
+        },
+        {
+          "scriptPositions": [
+            96
+          ],
+          "type": "one-word substitution",
+          "changeInSpokenWordCount": 0
+        },
+        {
+          "scriptPositions": [
+            134,
+            135
+          ],
+          "type": "two script words spoken as one contraction",
+          "changeInSpokenWordCount": -1
+        }
+      ],
+      "adjustedDecoderDifferenceResolved": {
+        "position": 115,
+        "type": "speaker confirms the script word was spoken"
+      },
+      "tentativeDiscrepancy": {
+        "position": 145,
+        "type": "possible one-word substitution"
+      },
+      "paceAssessment": "The checked differences support the 148-word basis assuming the rest of the passage matches. The full spoken count was not listening-verified.",
+      "listeningVerifiedWordEndsAdded": 0,
+      "timingAssessment": "The marks were approximate, missing, referred to an onset or a neighboring word, or disagreed with draft boundaries. None was promoted to a verified word end and the replay delay statistics were not changed."
+    }
   },
   "rateAdjustment": {
     "filter": "FFmpeg 8.1.1 atempo",
