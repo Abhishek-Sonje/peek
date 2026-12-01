@@ -1,0 +1,229 @@
+{
+  "measuredOn": "2026-12-02",
+  "baselineCommit": "7ccf1ac",
+  "evidenceType": "Paced offline replay of tempo-adjusted waveform",
+  "model": "Parakeet Unified Q4 via warmed transcribe.cpp 0.4.1 Vulkan, GTX 1650 Ti, four CPU threads",
+  "wavSha256": "fc24dfe0ac80705359eded6e130df8b8f3bf52c1de4cdcad5c94ef5dc0a7a0f5",
+  "listeningSampleId": "3dee8b2070539a3802e5",
+  "verifiedWordEnds": 12,
+  "thresholdsMs": {
+    "median": 500,
+    "p95": 1000
+  },
+  "method": "Matched Parakeet partial revision, decoder input end, Python QPC emission stamp, Node receipt, tracker decision and session cursor publication on the waveform playback timeline. A usable partial had a uniquely placeable ending at the word or was accepted there by the actual tracker. Earlier partials were screened for an exact contextual occurrence inside a longer hypothesis.",
+  "cursorDefinition": "The session's accepted cursor publication. Native renderer settling was outside the measurement.",
+  "baselineAcceptancesAndInputTimesEqualSavedRuns": true,
+  "power": "AC before and after every completed comparison",
+  "replays": {
+    "trace160-ac": {
+      "rightContextMs": 160,
+      "directVerifiedWordEndsAccepted": 12,
+      "acceptedOnFirstUsablePartial": 12,
+      "earlierExactContextInsidePartial": 0,
+      "directAcceptedScriptPositions": 132,
+      "completed": true,
+      "longestHoldInputMs": 2080,
+      "longestHoldStartInputMs": 47540,
+      "longestHoldFromPosition": 116,
+      "longestHoldToPosition": 120,
+      "holdsOfAtLeast1000Ms": 8,
+      "largestJumpWords": 4,
+      "backwardMoves": 0,
+      "peakAudioQueueMs": 160,
+      "clockCalibrationHalfWidthMs": 0.0184,
+      "cursorDelayMs": {
+        "median": 531.3,
+        "p95": 637.4,
+        "max": 651.6
+      },
+      "wordEndToDecoderInputEndMs": {
+        "median": 405,
+        "p95": 509,
+        "max": 520
+      },
+      "scheduledInputEndToDecoderStartMs": {
+        "median": 5.3,
+        "p95": 14.2,
+        "max": 15.3
+      },
+      "emittingDecoderCallMs": {
+        "median": 116.3,
+        "p95": 125.6,
+        "max": 129.0
+      },
+      "decoderEmissionToCursorMs": {
+        "median": 0.6,
+        "p95": 0.7,
+        "max": 0.8
+      },
+      "verifiedPositionsAcceptedBeforeMarkedEnd": [],
+      "acceptedKnownOmission": false,
+      "acceptedOver100MsBeforeBothVoskDraftEnds": [],
+      "positionsLostVersusInstrumentedBaseline": [],
+      "positionsGainedVersusInstrumentedBaseline": [],
+      "commonPostBoundarySampleMedianMs": {
+        "wordCount": 12,
+        "baseline": 531.3,
+        "comparison": 531.3
+      }
+    },
+    "trace80-ac": {
+      "rightContextMs": 80,
+      "directVerifiedWordEndsAccepted": 11,
+      "acceptedOnFirstUsablePartial": 11,
+      "earlierExactContextInsidePartial": 0,
+      "directAcceptedScriptPositions": 127,
+      "completed": true,
+      "longestHoldInputMs": 2080,
+      "longestHoldStartInputMs": 47480,
+      "longestHoldFromPosition": 116,
+      "longestHoldToPosition": 120,
+      "holdsOfAtLeast1000Ms": 8,
+      "largestJumpWords": 4,
+      "backwardMoves": 0,
+      "peakAudioQueueMs": 200,
+      "clockCalibrationHalfWidthMs": 0.0275,
+      "cursorDelayMs": {
+        "median": 490.5,
+        "p95": 574.9,
+        "max": 600.3
+      },
+      "wordEndToDecoderInputEndMs": {
+        "median": 305,
+        "p95": 438.0,
+        "max": 460
+      },
+      "scheduledInputEndToDecoderStartMs": {
+        "median": 7.6,
+        "p95": 12.2,
+        "max": 12.6
+      },
+      "emittingDecoderCallMs": {
+        "median": 118.5,
+        "p95": 133.3,
+        "max": 137.1
+      },
+      "decoderEmissionToCursorMs": {
+        "median": 0.7,
+        "p95": 1.4,
+        "max": 1.8
+      },
+      "verifiedPositionsAcceptedBeforeMarkedEnd": [
+        12
+      ],
+      "acceptedKnownOmission": false,
+      "acceptedOver100MsBeforeBothVoskDraftEnds": [
+        {
+          "position": 150,
+          "earlyByAtLeastMs": 159.3
+        }
+      ],
+      "positionsLostVersusInstrumentedBaseline": [
+        64,
+        137,
+        142,
+        143,
+        146,
+        147
+      ],
+      "positionsGainedVersusInstrumentedBaseline": [
+        61
+      ],
+      "commonPostBoundarySampleMedianMs": {
+        "wordCount": 10,
+        "baseline": 591.1,
+        "comparison": 505.9
+      }
+    },
+    "trace80-ac-repeat": {
+      "rightContextMs": 80,
+      "directVerifiedWordEndsAccepted": 11,
+      "acceptedOnFirstUsablePartial": 11,
+      "earlierExactContextInsidePartial": 0,
+      "directAcceptedScriptPositions": 127,
+      "completed": true,
+      "longestHoldInputMs": 2080,
+      "longestHoldStartInputMs": 47480,
+      "longestHoldFromPosition": 116,
+      "longestHoldToPosition": 120,
+      "holdsOfAtLeast1000Ms": 8,
+      "largestJumpWords": 4,
+      "backwardMoves": 0,
+      "peakAudioQueueMs": 160,
+      "clockCalibrationHalfWidthMs": 0.01785,
+      "cursorDelayMs": {
+        "median": 506.2,
+        "p95": 583.8,
+        "max": 586.9
+      },
+      "wordEndToDecoderInputEndMs": {
+        "median": 305,
+        "p95": 438.0,
+        "max": 460
+      },
+      "scheduledInputEndToDecoderStartMs": {
+        "median": 11.8,
+        "p95": 14.9,
+        "max": 15.1
+      },
+      "emittingDecoderCallMs": {
+        "median": 121.6,
+        "p95": 134.9,
+        "max": 142.3
+      },
+      "decoderEmissionToCursorMs": {
+        "median": 0.7,
+        "p95": 2.2,
+        "max": 3.2
+      },
+      "verifiedPositionsAcceptedBeforeMarkedEnd": [
+        12
+      ],
+      "acceptedKnownOmission": false,
+      "acceptedOver100MsBeforeBothVoskDraftEnds": [
+        {
+          "position": 150,
+          "earlyByAtLeastMs": 163.1
+        }
+      ],
+      "positionsLostVersusInstrumentedBaseline": [
+        64,
+        137,
+        142,
+        143,
+        146,
+        147
+      ],
+      "positionsGainedVersusInstrumentedBaseline": [
+        61
+      ],
+      "commonPostBoundarySampleMedianMs": {
+        "wordCount": 10,
+        "baseline": 591.1,
+        "comparison": 511.2
+      }
+    }
+  },
+  "otherProbes": [
+    {
+      "chunkMs": 80,
+      "rightContextMs": 160,
+      "result": "Audio queue overload",
+      "lastCursorPosition": 14,
+      "overloadAfterPlaybackStartMs": 8158.9
+    },
+    {
+      "leftContextMs": 4000,
+      "rightContextMs": 160,
+      "result": "Native stream initialization returned invalid argument"
+    },
+    {
+      "leftContextMs": 5600,
+      "rightContextMs": 120,
+      "result": "Native stream initialization returned invalid argument"
+    }
+  ],
+  "right80AcceptanceSequenceAndInputTimesRepeated": true,
+  "decision": "Retain the existing decoder and tracker configuration. Shorter lookahead reduced delay with reduced direct coverage and earlier cursor placement. The other settings failed replay or initialization.",
+  "limitations": "Timing is descriptive for the 12 listened-to marks. Listening-boundary uncertainty is unquantified. Early acceptance flags are a timing screen. Both draft Vosk ends were used to flag cases outside the verified sample. Full real-speech false-jump labels, native visual settling, and live workload qualification remain open."
+}
