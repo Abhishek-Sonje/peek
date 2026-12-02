@@ -1,0 +1,74 @@
+{
+  "measuredOn": "2026-12-02",
+  "baselineCommit": "c28d8dc",
+  "model": {
+    "id": "parakeet-unified-en-0.6b-Q4_K_M",
+    "runtime": "transcribe.cpp 0.4.1",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "rightContextMs": 160
+  },
+  "obs": {
+    "version": "32.0.4",
+    "workload": "Isolated looping synthetic 1080p30 motion source. No desktop, camera, or microphone source.",
+    "encoder": "x264, veryfast, CRF 23",
+    "container": "Matroska"
+  },
+  "preflight": {
+    "code": 0,
+    "completed": true,
+    "directAccepted": 132,
+    "peakQueueMs": 140,
+    "audioDurationMs": 59138.5625,
+    "clockCovered": true,
+    "obsVideo": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "codec": "h264",
+      "durationSeconds": 64.621,
+      "bytes": 36482328,
+      "audioStreams": 1
+    },
+    "renderSkippedFrames": 0,
+    "outputSkippedFrames": 0,
+    "recordStatusSamples": 66,
+    "allSamplesActive": true,
+    "input": "Existing 150 WPM benchmark WAV accelerated by 19/15 and replayed with its matching script",
+    "qualification": "Saved audio exercise of the full decoder and tracker under OBS load"
+  },
+  "livePlan": {
+    "scriptWords": 190,
+    "paragraphEndCuesSeconds": [
+      12,
+      24,
+      36,
+      48,
+      60
+    ],
+    "preselectedPositions": [
+      12,
+      21,
+      30,
+      46,
+      57,
+      68,
+      85,
+      96,
+      107,
+      123,
+      134,
+      142,
+      162,
+      174,
+      181
+    ],
+    "selection": "Three fixed words per paragraph, selected before the capture. Tracker misses and uncertain boundaries are retained without substitution."
+  },
+  "targetsMs": {
+    "median": 500,
+    "p95": 1000
+  },
+  "live": null,
+  "gateS": "Open. Saved-audio preflight passed. The user-started OBS workload and verified listening measurements are outstanding."
+}
