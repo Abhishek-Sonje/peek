@@ -109,8 +109,29 @@
   },
   "listeningVerification": {
     "boundariesSelected": 3,
-    "confirmed": 0,
-    "status": "pending"
+    "confirmed": 3,
+    "adjustedOnsets": 2,
+    "uncertain": 0,
+    "status": "verified",
+    "referenceEnd": "End of word 37, clearly",
+    "uncertainty": "The listening page uses a 5 ms marker grid. QPC offset and sample rounding are measured. The listener's boundary placement and visual settling are unquantified."
   },
-  "gateS": "Open. The timing draft meets the rejoin target. Listening confirmation and remaining paces and live workloads are pending."
+  "gateS": "Open. The annotated detour hold and three-second rejoin passed on this live take. The remaining speaking paces and representative live workloads still require qualification.",
+  "verifiedMeasurement": {
+    "confirmed": 3,
+    "uncertain": 0,
+    "cursorAtDetourOnset": 33,
+    "detourDurationMs": 3630.0,
+    "partialsEvaluatedDuringDetour": 13,
+    "explicitHoldDecisionsDuringDetour": 12,
+    "cursorChangesDuringDetour": [],
+    "firstAcceptedAfterReturnPosition": 36,
+    "firstAcceptedAfterReturnOnsetMs": 1120.7,
+    "firstAcceptedRelativeToReferenceEndMs": -734.3,
+    "firstAcceptanceAtOrBeyondReferenceAfterItsEndMs": 58.5,
+    "continuedAfterMark": true,
+    "rejoinTargetMs": 3000,
+    "holdPass": true,
+    "rejoinPass": true
+  }
 }
