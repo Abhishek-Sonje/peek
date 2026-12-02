@@ -1,6 +1,8 @@
-# Peek - Block A
+# Peek
 
-Local feasibility code for a Windows/macOS speech-following teleprompter. This is a protected-window probe and real local speech worker; the library, tracker and product island are later blocks. **Gate C and Gate S remain unqualified. The user reports the tool-window change resolved the Alt+Tab entry; the corrected H toggle is also user-confirmed. The user accepts their Windows OBS recording result and explicitly skips further video-recording testing and agent file review. Other app/platform qualification and live speech evidence remain separate.**
+Peek is an offline English teleprompter for Windows and macOS. It will let a speaker save scripts, choose a local speech model, and follow their words in a small window near the camera. Capture exclusion is a release requirement for the supported setups.
+
+**Resume work from the [current execution handoff](docs/superpowers/plans/peek-execution-status.md).** The repository has the Block A feasibility probe and speech worker and the Block B tracker and CLI. Speech and capture qualification are in progress. The desktop library, reading island, settings, and packaging are planned for Block C. See the [approved design](docs/superpowers/specs/2026-11-19-peek-design.md) and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md).
 
 ## Run on this Windows laptop
 
@@ -48,12 +50,12 @@ Build the worker natively per OS/architecture:
 
 Windows x64 build and packaged devices/shutdown smoke passed. Package full ASR/microphone use and both Mac architectures still need native qualification. Pass --assets-dir pointing to the verified VAD directory beside the future bundle; product packaging is Block C.
 
-## Evidence and stopping point
+## Feasibility tools and evidence
 
-The Windows benchmark launcher warms the selected model with input off, displays a 150-word passage, and waits for Enter. After the countdown, read when READ NOW appears. Capture stops after 62 seconds. Audio and transcript evidence are saved for these explicit benchmarks under D:/PeekCache/recordings, outside Git. See the [benchmark instructions and results](docs/benchmarks/live-reading.md).
+The original Block A Windows benchmark launcher warms the selected model with input off, displays a 150-word passage, and waits for Enter. After the countdown, read when READ NOW appears. Capture stops after 62 seconds. Audio and transcript evidence for explicit benchmarks is stored under `D:/PeekCache/recordings`, outside Git. See the [Block A benchmark instructions](docs/benchmarks/live-reading.md) and the [current handoff](docs/superpowers/plans/peek-execution-status.md) for the newer Block B harness.
 
-The user confirmed the H toggle and Alt+Tab fix, accepted the current Windows OBS entire-display result, and waived repeat recording tests and file review. The remaining app, capture mode, and Mac cases require qualification.
+The user confirmed the H toggle and Alt+Tab fix and accepted their Windows OBS entire-display result, waiving repeat recording and file review for that setup. The remaining app, mode, and Mac cases require qualification.
 
 node tools/verify-capture.mjs docs/evidence/capture.json exits 0 for passed, 1 for reproduced failure, and 2 for missing/unproven evidence. On this Windows npm version the npm run verify:capture wrapper returns 1 for the direct validator's exit 2. Qualification requires concrete tested versions and evidenceType video-recording, an existing video checksum, ffprobe-decoded geometry/frame count matching the reviewer's frame count, and explicit all-frame/scenario observations. ffprobe must be on PATH; missing media tooling or proof stays not-tested. A recording of the user-controlled receiving view is acceptable; a still image cannot prove the first-frame condition. The matrix covers 27 OS/architecture/app/mode cases: all cases remain unqualified pending recorded proof. The initial user-reported Alt+Tab thumbnail failure is retained in manual-report history; the user reports the Windows tool-window mitigation works. An invalid baseline is recorded separately, not labelled exposure or success.
 
-See [the feasibility decision](docs/evidence/feasibility.json), [capture evidence](docs/evidence/capture.json), [speech evidence](docs/evidence/speech.json), and [the execution record](docs/superpowers/plans/peek-execution-status.md) for completed checks and blockers. Warmed Parakeet passed the live queue check and all three monitored AC-powered replays. Verified word timings and controlled microphone workloads remain open. Block B has not begun.
+The [Block A feasibility decision](docs/evidence/feasibility.json) and [Block A speech evidence](docs/evidence/speech.json) record the original checkpoint. The [execution handoff](docs/superpowers/plans/peek-execution-status.md) links to the newer Block B results.
