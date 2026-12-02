@@ -161,7 +161,7 @@
         "jumpWords": 3,
         "audioEndMs": 45790,
         "msAfterModelDraftOnset": 904.5,
-        "verifiedFalseJump": null
+        "verifiedFalseJump": false
       },
       {
         "fromPosition": 116,
@@ -169,9 +169,16 @@
         "jumpWords": 4,
         "audioEndMs": 48970,
         "msAfterModelDraftOnset": 525.3,
-        "verifiedFalseJump": null
+        "verifiedFalseJump": false
       }
-    ]
+    ],
+    "largeJumpListeningReview": {
+      "scope": "Both forward advances of at least three words in this live take.",
+      "method": "The speaker confirmed hearing both destination words in clips ending at the corresponding cursor advance.",
+      "reviewedAdvances": 2,
+      "catchUpAdvances": 2,
+      "falseJumps": 0
+    }
   },
   "timing": {
     "method": "Native WASAPI capture QPC mapped at the annotated WAV sample, compared with first direct tracker acceptance on Node QPC.",
@@ -224,5 +231,5 @@
       "p95": 1000
     }
   },
-  "gateS": "Open. Live false-jump labels, rejoin and workload qualification remain outstanding."
+  "gateS": "Open. Annotated rejoin timing, the remaining speaking paces and live workload qualification remain outstanding."
 }
