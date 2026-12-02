@@ -193,9 +193,26 @@
       ],
       "selected": 12,
       "directAccepted": 12,
-      "listeningVerified": 0
+      "listeningVerified": 12
     },
-    "verified": null,
+    "verified": {
+      "selection": "Same 12 preselected script positions as the saved replay, including tracker misses",
+      "selected": 12,
+      "confirmed": 12,
+      "confirmedAtProposedEnd": 12,
+      "uncertain": 0,
+      "scored": 12,
+      "negativeDelays": 0,
+      "medianMs": 389.2,
+      "p95Ms": 572.6,
+      "targetsMs": {
+        "median": 500,
+        "p95": 1000
+      },
+      "clockOffsetHalfWidthMs": 0.0173,
+      "clockAndMarkerGridHalfWidthMs": 2.5277,
+      "uncertainty": "5 ms marker grid, capture sample rounding and observed QPC bracket. Human listening uncertainty, acoustic hardware/driver bias and visual settling are unquantified."
+    },
     "provisionalVosk": {
       "scoredWords": 91,
       "medianMs": 444.1,
@@ -207,5 +224,5 @@
       "p95": 1000
     }
   },
-  "gateS": "Open. The fixed listening sample, real false-jump labels, rejoin and live workload qualification remain outstanding."
+  "gateS": "Open. Live false-jump labels, rejoin and workload qualification remain outstanding."
 }
