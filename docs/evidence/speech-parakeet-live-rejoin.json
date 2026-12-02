@@ -1,0 +1,116 @@
+{
+  "measuredOn": "2026-12-02",
+  "baselineCommit": "0896c5e",
+  "evidenceType": "One user-started off-script recovery take on the Windows WASAPI clock",
+  "decoder": {
+    "model": "parakeet-unified-en-0.6b-Q4_K_M",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "rightContextMs": 160
+  },
+  "protocol": {
+    "detourText": "Purple lanterns glow above six copper kettles.",
+    "detourAfterPosition": 33,
+    "returnStartsAtPosition": 34,
+    "referenceWordPosition": 37,
+    "returnWindowEndsAtPosition": 39,
+    "stopAfterPosition": 63,
+    "rejoinTargetMs": 3000,
+    "captureSeconds": 45
+  },
+  "capture": {
+    "power": "AC at start and end",
+    "decoderInputFrames": 720000,
+    "partialDecisions": 87,
+    "packetValidation": {
+      "packets": 4500,
+      "timestampErrorFlags": 0,
+      "discontinuitiesAfterFirstPacket": 0,
+      "missingOrRepeatedDeviceFrames": 0,
+      "nonIncreasingTimestamps": 0,
+      "cadenceResidualAbsP95Ms": 0.0162,
+      "cadenceResidualAbsMaxMs": 0.0205,
+      "lastFrameDeliveryMs": {
+        "min": 0.226,
+        "median": 1.042,
+        "p95": 1.765,
+        "max": 2.661
+      },
+      "nativeReadBeforeLastFramePackets": 0,
+      "negativePipeTransitPackets": 0,
+      "passed": true
+    },
+    "inputCheckPassed": true,
+    "timestampPackets": 4500,
+    "qpcOffsetHalfWidthMs": 0.0187,
+    "observedCadenceMaxMs": 0.0205,
+    "lastFrameDeliveryMs": {
+      "min": 0.226,
+      "median": 1.042,
+      "p95": 1.765,
+      "max": 2.661
+    },
+    "peakQueueMs": 230.0
+  },
+  "draftBoundaries": {
+    "detourStart": {
+      "word": "Purple",
+      "edge": "startMs",
+      "draftsMs": {
+        "batchParakeet": 14880
+      },
+      "proposedMs": 14880
+    },
+    "resumeStart": {
+      "word": "I",
+      "edge": "startMs",
+      "draftsMs": {
+        "batchParakeet": 18560
+      },
+      "proposedMs": 18560
+    },
+    "referenceEnd": {
+      "word": "clearly",
+      "edge": "endMs",
+      "draftsMs": {
+        "voskOriginal": 20070.0,
+        "voskBoosted": 20070.0,
+        "batchParakeet": 19840
+      },
+      "proposedMs": 20070
+    }
+  },
+  "draftMeasurement": {
+    "cursorAtDetourOnset": 33,
+    "detourDurationMs": 3680.0,
+    "partialsEvaluatedDuringDetour": 13,
+    "explicitHoldDecisionsDuringDetour": 12,
+    "cursorChangesDuringDetour": [],
+    "firstAcceptedAfterReturnPosition": 36,
+    "firstAcceptedAfterReturnOnsetMs": 775.7,
+    "firstAcceptedRelativeToReferenceEndMs": -734.3,
+    "firstAcceptanceAtOrBeyondReferenceAfterItsEndMs": 58.5,
+    "continuedAfterMark": true,
+    "rejoinTargetMs": 3000,
+    "holdPass": true,
+    "rejoinPass": true
+  },
+  "draftSensitivity": {
+    "markerShiftMs": [
+      -250,
+      0,
+      250
+    ],
+    "combinations": 27,
+    "holdPasses": 27,
+    "rejoinPasses": 27,
+    "maxReturnOnsetToFirstAcceptanceMs": 1025.7,
+    "interpretation": "Independent stress shifts around the proposed boundaries. This is not a confidence interval or listening confirmation."
+  },
+  "listeningVerification": {
+    "boundariesSelected": 3,
+    "confirmed": 0,
+    "status": "pending"
+  },
+  "gateS": "Open. The timing draft meets the rejoin target. Listening confirmation and remaining paces and live workloads are pending."
+}
