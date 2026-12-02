@@ -69,6 +69,249 @@
     "median": 500,
     "p95": 1000
   },
-  "live": null,
-  "gateS": "Open. Saved-audio preflight passed. The user-started OBS workload and verified listening measurements are outstanding."
+  "live": {
+    "power": "AC at start and end",
+    "captureSeconds": 66.0,
+    "obsRecordingOverlap": {
+      "dimensions": [
+        1920,
+        1080
+      ],
+      "fps": 30,
+      "codec": "h264",
+      "videoDurationSeconds": 70.387,
+      "allSamplesActive": true,
+      "samples": 71,
+      "confirmedActiveBeforeFirstCaptureFrameMs": 3807.9,
+      "confirmedActiveAfterLastCaptureFrameMs": 409.4,
+      "renderSkippedFrames": 0
+    },
+    "pace": {
+      "estimatedSpokenWords": 44,
+      "estimatedSpeechSpanSeconds": 15.2,
+      "estimatedSpokenWpm": 173.7,
+      "estimatedScriptWpm": null,
+      "method": "Batch Parakeet first-to-last word span, separately reporting its recognized word count and the fixed script count."
+    },
+    "tracker": {
+      "completed": false,
+      "finalPosition": 42,
+      "directAccepted": 32,
+      "scriptCoveragePercent": 16.8,
+      "holdsAtLeastOneSecond": 3,
+      "longestHold": {
+        "fromPosition": 18,
+        "toPosition": 22,
+        "fromInputMs": 7230,
+        "toInputMs": 8670,
+        "gapMs": 1440,
+        "receiptGapMs": 1441.2,
+        "firstExplicitHoldAtInputMs": 7380,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      "holds": [
+        {
+          "fromPosition": 10,
+          "toPosition": 13,
+          "fromInputMs": 4350,
+          "toInputMs": 5640,
+          "gapMs": 1290,
+          "receiptGapMs": 1338.5,
+          "firstExplicitHoldAtInputMs": 4660,
+          "firstExplicitHoldReason": "uncertain"
+        },
+        {
+          "fromPosition": 18,
+          "toPosition": 22,
+          "fromInputMs": 7230,
+          "toInputMs": 8670,
+          "gapMs": 1440,
+          "receiptGapMs": 1441.2,
+          "firstExplicitHoldAtInputMs": 7380,
+          "firstExplicitHoldReason": "uncertain"
+        },
+        {
+          "fromPosition": 40,
+          "toPosition": 42,
+          "fromInputMs": 14420,
+          "toInputMs": 15850,
+          "gapMs": 1430,
+          "receiptGapMs": 1432.7,
+          "firstExplicitHoldAtInputMs": 14750,
+          "firstExplicitHoldReason": "uncertain"
+        }
+      ],
+      "largestJumpWords": 4,
+      "backwardMoves": 0,
+      "largeJumpScreen": [
+        {
+          "fromPosition": 10,
+          "toPosition": 13,
+          "jumpWords": 3,
+          "audioEndMs": 5640,
+          "msAfterModelDraftOnset": 560.5,
+          "verifiedFalseJump": null
+        },
+        {
+          "fromPosition": 18,
+          "toPosition": 22,
+          "jumpWords": 4,
+          "audioEndMs": 8670,
+          "msAfterModelDraftOnset": 473.5,
+          "verifiedFalseJump": null
+        },
+        {
+          "fromPosition": 27,
+          "toPosition": 30,
+          "jumpWords": 3,
+          "audioEndMs": 10900,
+          "msAfterModelDraftOnset": 643.3,
+          "verifiedFalseJump": null
+        }
+      ],
+      "peakQueueMs": 170.0
+    },
+    "trace": {
+      "pcmFrames": 1056000,
+      "decoderUpdates": 58,
+      "trackerDecisions": 57,
+      "packetValidation": {
+        "packets": 6600,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0164,
+        "cadenceResidualAbsMaxMs": 0.0209,
+        "lastFrameDeliveryMs": {
+          "min": 0.242,
+          "median": 0.913,
+          "p95": 1.829,
+          "max": 4.109
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "inputCheck": {
+        "peakDbfs": -21.7,
+        "rmsDbfs": -37.9,
+        "clippedSamples": 0,
+        "overflow": false
+      }
+    },
+    "timing": {
+      "selectedPositionsDirectlyAccepted": 1,
+      "draftVosk": {
+        "scoredWords": 14,
+        "medianMs": 447.1,
+        "p95Ms": 634.7,
+        "negativeCount": 0
+      },
+      "clock": {
+        "validForProvisionalMeasurement": true,
+        "packetValidation": {
+          "packets": 6600,
+          "timestampErrorFlags": 0,
+          "discontinuitiesAfterFirstPacket": 0,
+          "missingOrRepeatedDeviceFrames": 0,
+          "nonIncreasingTimestamps": 0,
+          "cadenceResidualAbsP95Ms": 0.0164,
+          "cadenceResidualAbsMaxMs": 0.0209,
+          "lastFrameDeliveryMs": {
+            "min": 0.242,
+            "median": 0.913,
+            "p95": 1.829,
+            "max": 4.109
+          },
+          "nativeReadBeforeLastFramePackets": 0,
+          "negativePipeTransitPackets": 0,
+          "passed": true
+        },
+        "qpcOffsetLowerMs": -0.014,
+        "qpcOffsetUpperMs": 0.0176,
+        "observedClockSensitivityMs": 0.0471,
+        "note": "Clock sensitivity combines the largest adjacent-packet cadence residual, half the observed QPC offset range and half a capture sample. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+      },
+      "verified": null,
+      "status": "Draft timing is for the excerpt. No listening-verified 190 WPM live result."
+    },
+    "status": "Partial passage. Excerpt pace and sustained OBS overlap were measured."
+  },
+  "gateS": "Open. The OBS live attempt stopped within the passage. The complete 189.2 WPM tempo-adjusted take supplies replay evidence. The warm live 190 WPM reading and representative call workloads are still unverified.",
+  "tempoAdjustedReplay": {
+    "source": "Earlier complete 150-word live take with listening-confirmed timings at b298def",
+    "power": "AC at start and end",
+    "tempo": {
+      "filter": "FFmpeg atempo, pitch preserved",
+      "factor": 1.2547651006711409,
+      "targetSpokenWpm": 190,
+      "sourceEstimatedSpokenWords": 149,
+      "sourceEstimatedSpeechSpanSeconds": 59.04,
+      "adjustedPace": {
+        "recognizedWords": 149,
+        "estimatedSpeechSpanSeconds": 47.25,
+        "estimatedSpokenWpm": 189.2,
+        "batchOnlySpanSeconds": 51.68,
+        "wordCountAndSpanMethod": "Batch Parakeet count and draft onset, plus final-word end from Vosk at two input levels. Batch-only final end extended to EOF through the quiet tail."
+      }
+    },
+    "obs": {
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 30,
+        "codec": "h264",
+        "durationSeconds": 58.587,
+        "bytes": 33092067,
+        "audioStreams": 1
+      },
+      "allSamplesActive": true,
+      "fullReplayOverlap": true,
+      "renderSkippedFrames": 0,
+      "statusSamples": 59
+    },
+    "trackerAndTiming": {
+      "accepted": 124,
+      "scriptWords": 150,
+      "completed": true,
+      "holdsAtLeast1000Ms": 3,
+      "longestHold": {
+        "fromWord": 116,
+        "toWord": 120,
+        "jump": 4,
+        "fromInputMs": 37640,
+        "toInputMs": 39080,
+        "inputGapMs": 1440,
+        "receiptGapMs": 1443.2
+      },
+      "largestJump": 4,
+      "backwardMoves": 0,
+      "peakQueueMs": 120,
+      "delay": {
+        "sourceListeningConfirmed": 12,
+        "waveformBracketAvailable": 9,
+        "scored": 9,
+        "directAcceptedWithinSample": 11,
+        "medianMs": {
+          "estimate": 406.3,
+          "rangeFromWaveformBrackets": [
+            390.0,
+            411.3
+          ]
+        },
+        "p95Ms": {
+          "estimate": 534.0,
+          "rangeFromWaveformBrackets": [
+            528.4,
+            541.0
+          ]
+        },
+        "clockCalibrationHalfWidthMs": 0.01725,
+        "freshAdjustedAudioListeningConfirmed": 0,
+        "method": "Bracket the originally listening-verified end using independently selected signal windows on either side. Use normalized waveform cross-correlation, minimum 0.85 correlation, and minimum 0.08 margin over offsets outside 6 ms.",
+        "scope": "Ranges reflect the observed acoustic correspondence and replay clock. Listening uncertainty on the source and the effects of the tempo filter are not characterized by these ranges."
+      }
+    }
+  }
 }
