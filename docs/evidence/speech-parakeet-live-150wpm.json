@@ -1,0 +1,211 @@
+{
+  "measuredOn": "2026-12-02",
+  "baselineCommit": "0c2c7d2",
+  "evidenceType": "User-started natural-paced Windows microphone take",
+  "model": {
+    "id": "parakeet-unified-en-0.6b-Q4_K_M",
+    "runtime": "transcribe.cpp 0.4.1",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "rightContextMs": 160,
+    "chunkMs": 160,
+    "leftContextMs": 5600,
+    "warmAudioSeconds": 6.4
+  },
+  "power": {
+    "start": "AC",
+    "end": "AC"
+  },
+  "paragraphEndCuesSeconds": [
+    13,
+    25,
+    37,
+    50,
+    60
+  ],
+  "pacing": {
+    "scriptWords": 150,
+    "estimatedSpokenWords": 149,
+    "estimatedSpeechSpanSeconds": 59.04,
+    "estimatedSpokenWpm": 151.4,
+    "estimatedScriptWpm": 152.4,
+    "method": "Batch Parakeet word count and draft first-to-last word span."
+  },
+  "capture": {
+    "durationSeconds": 66.0,
+    "nativeRateHz": 48000,
+    "peakQueueMs": 300.0,
+    "inputLevelCheck": {
+      "peakDbfs": -17.8,
+      "rmsDbfs": -39.5,
+      "clippedSamples": 0,
+      "overflow": false
+    },
+    "trace": {
+      "decoderPcmFrames": 1056000,
+      "loggedDecoderFeeds": 2158,
+      "partials": 181,
+      "finals": 1,
+      "trackerDecisions": 181,
+      "validated": "PCM digest, contiguous feed frames and recognizer revision linkage"
+    },
+    "clock": {
+      "validForProvisionalMeasurement": true,
+      "packetValidation": {
+        "packets": 6600,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0164,
+        "cadenceResidualAbsMaxMs": 0.5181,
+        "lastFrameDeliveryMs": {
+          "min": 0.237,
+          "median": 0.947,
+          "p95": 2.039,
+          "max": 2.762
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "qpcOffsetLowerMs": -0.0145,
+      "qpcOffsetUpperMs": 0.02,
+      "observedClockSensitivityMs": 0.5458,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual, half the observed QPC offset range and half a capture sample. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    }
+  },
+  "tracker": {
+    "completed": true,
+    "directAcceptedScriptPositions": 129,
+    "directCoveragePercent": 86.0,
+    "interiorHoldsAtLeastOneSecond": 6,
+    "longestInteriorHold": {
+      "fromPosition": 116,
+      "toPosition": 120,
+      "fromInputMs": 47080,
+      "toInputMs": 48970,
+      "gapMs": 1890,
+      "receiptGapMs": 1893.0,
+      "firstExplicitHoldAtInputMs": 47380,
+      "firstExplicitHoldReason": "uncertain"
+    },
+    "holds": [
+      {
+        "fromPosition": 63,
+        "toPosition": 65,
+        "fromInputMs": 25460,
+        "toInputMs": 26590,
+        "gapMs": 1130,
+        "receiptGapMs": 1131.1,
+        "firstExplicitHoldAtInputMs": 26440,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 79,
+        "toPosition": 81,
+        "fromInputMs": 31700,
+        "toInputMs": 32830,
+        "gapMs": 1130,
+        "receiptGapMs": 1132.2,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 93,
+        "toPosition": 94,
+        "fromInputMs": 37290,
+        "toInputMs": 38420,
+        "gapMs": 1130,
+        "receiptGapMs": 1127.3,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 105,
+        "toPosition": 106,
+        "fromInputMs": 41630,
+        "toInputMs": 42740,
+        "gapMs": 1110,
+        "receiptGapMs": 1107.6,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 111,
+        "toPosition": 114,
+        "fromInputMs": 44170,
+        "toInputMs": 45790,
+        "gapMs": 1620,
+        "receiptGapMs": 1617.8,
+        "firstExplicitHoldAtInputMs": 44660,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 116,
+        "toPosition": 120,
+        "fromInputMs": 47080,
+        "toInputMs": 48970,
+        "gapMs": 1890,
+        "receiptGapMs": 1893.0,
+        "firstExplicitHoldAtInputMs": 47380,
+        "firstExplicitHoldReason": "uncertain"
+      }
+    ],
+    "largestForwardJumpWords": 4,
+    "backwardMoves": 0,
+    "largeJumpDraftScreen": [
+      {
+        "fromPosition": 111,
+        "toPosition": 114,
+        "jumpWords": 3,
+        "audioEndMs": 45790,
+        "msAfterModelDraftOnset": 904.5,
+        "verifiedFalseJump": null
+      },
+      {
+        "fromPosition": 116,
+        "toPosition": 120,
+        "jumpWords": 4,
+        "audioEndMs": 48970,
+        "msAfterModelDraftOnset": 525.3,
+        "verifiedFalseJump": null
+      }
+    ]
+  },
+  "timing": {
+    "method": "Native WASAPI capture QPC mapped at the annotated WAV sample, compared with first direct tracker acceptance on Node QPC.",
+    "fixedSample": {
+      "definition": "Reuse the fixed replay sample for paired comparison. Review each position even when the tracker skips it. Preserve omissions and uncertain boundaries without replacement.",
+      "positions": [
+        12,
+        27,
+        35,
+        41,
+        51,
+        70,
+        76,
+        85,
+        97,
+        104,
+        129,
+        146
+      ],
+      "selected": 12,
+      "directAccepted": 12,
+      "listeningVerified": 0
+    },
+    "verified": null,
+    "provisionalVosk": {
+      "scoredWords": 91,
+      "medianMs": 444.1,
+      "p95Ms": 608.3,
+      "negativeCount": 0
+    },
+    "targetsMs": {
+      "median": 500,
+      "p95": 1000
+    }
+  },
+  "gateS": "Open. The fixed listening sample, real false-jump labels, rejoin and live workload qualification remain outstanding."
+}
