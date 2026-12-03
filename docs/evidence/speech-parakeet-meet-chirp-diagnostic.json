@@ -1,0 +1,215 @@
+{
+  "baseline": "557630d",
+  "createdUtc": "2026-12-03T19:08:28.248196+00:00",
+  "micSeconds": 3.0,
+  "loopbackSeconds": 2.9013333333333335,
+  "peakMarkerAmplitude": 0.045,
+  "referenceBudgetMs": 80.0,
+  "diagnosticSearchMs": 520,
+  "lowMatchAlgorithm": "48 kHz first-difference correlation, 0.34 / 0.08 with 6 ms exclusion and original energy gate",
+  "micMatchesEarlierAB": true,
+  "renderMatchesEarlierAB": true,
+  "renderMatchesLoopbackEndpoint": true,
+  "micPacketTiming": {
+    "packets": 300,
+    "timestampErrorFlags": 0,
+    "discontinuitiesAfterFirstPacket": 0,
+    "devicePositionGaps": 0,
+    "nominalLastToNativeReadMedianMs": 1.0087
+  },
+  "loopbackPacketTiming": {
+    "packets": 272,
+    "timestampErrorFlags": 0,
+    "discontinuitiesAfterFirstPacket": 0,
+    "devicePositionGaps": 0,
+    "nominalLastToNativeReadMedianMs": -2.8828
+  },
+  "renderBufferFrames": 1126,
+  "errors": [],
+  "chirps": [
+    {
+      "index": 0,
+      "band": "low",
+      "allBuffersReleased": true,
+      "renderLoopback": {
+        "bestCandidateNominalAfterSubmissionMs": 106.134,
+        "bestScore": 0.9723,
+        "runnerUpScore": 0.044,
+        "scoreMargin": 0.9283,
+        "minimumScore": 0.34,
+        "minimumMargin": 0.08,
+        "bestCandidateFrame": 22445,
+        "searchMs": 520,
+        "detected": true,
+        "matchedFrame": 22445,
+        "nominalArrivalAfterSubmissionMs": 106.134,
+        "nativeReadUpperAfterSubmissionMs": 153.311,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "microphone": {
+        "bestCandidateNominalAfterSubmissionMs": 215.014,
+        "bestScore": 0.6789,
+        "runnerUpScore": 0.4059,
+        "scoreMargin": 0.2729,
+        "minimumScore": 0.34,
+        "minimumMargin": 0.08,
+        "bestCandidateFrame": 31998,
+        "searchMs": 520,
+        "detected": true,
+        "matchedFrame": 31998,
+        "nominalArrivalAfterSubmissionMs": 215.014,
+        "nativeReadUpperAfterSubmissionMs": 258.577,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "reachedIntendedRenderEndpoint": true
+    },
+    {
+      "index": 1,
+      "band": "high",
+      "allBuffersReleased": true,
+      "renderLoopback": {
+        "bestCandidateNominalAfterSubmissionMs": 104.731,
+        "bestScore": 0.9816,
+        "runnerUpScore": 0.296,
+        "scoreMargin": 0.6856,
+        "minimumScore": 0.44,
+        "minimumMargin": 0.075,
+        "bestCandidateFrame": 53166,
+        "searchMs": 520,
+        "highBandHalfScores": [
+          0.9868,
+          0.9891
+        ],
+        "detected": true,
+        "matchedFrame": 53166,
+        "nominalArrivalAfterSubmissionMs": 104.731,
+        "nativeReadUpperAfterSubmissionMs": 109.614,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "microphone": {
+        "bestCandidateNominalAfterSubmissionMs": 215.659,
+        "bestScore": 0.0855,
+        "runnerUpScore": 0.078,
+        "scoreMargin": 0.0075,
+        "minimumScore": 0.44,
+        "minimumMargin": 0.075,
+        "bestCandidateFrame": 62814,
+        "searchMs": 520,
+        "highBandHalfScores": [
+          0.1238,
+          0.0157
+        ],
+        "detected": false,
+        "reason": "Candidate did not satisfy the existing match criteria"
+      },
+      "reachedIntendedRenderEndpoint": true
+    },
+    {
+      "index": 2,
+      "band": "high",
+      "allBuffersReleased": true,
+      "renderLoopback": {
+        "bestCandidateNominalAfterSubmissionMs": 119.595,
+        "bestScore": 0.9828,
+        "runnerUpScore": 0.5829,
+        "scoreMargin": 0.3999,
+        "minimumScore": 0.44,
+        "minimumMargin": 0.075,
+        "bestCandidateFrame": 83854,
+        "searchMs": 520,
+        "highBandHalfScores": [
+          0.9872,
+          0.9912
+        ],
+        "detected": true,
+        "matchedFrame": 83854,
+        "nominalArrivalAfterSubmissionMs": 119.595,
+        "nativeReadUpperAfterSubmissionMs": 122.867,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "microphone": {
+        "bestCandidateNominalAfterSubmissionMs": 231.808,
+        "bestScore": 0.0887,
+        "runnerUpScore": 0.0784,
+        "scoreMargin": 0.0102,
+        "minimumScore": 0.44,
+        "minimumMargin": 0.075,
+        "bestCandidateFrame": 93570,
+        "searchMs": 520,
+        "highBandHalfScores": [
+          0.1321,
+          0.0036
+        ],
+        "detected": false,
+        "reason": "Candidate did not satisfy the existing match criteria"
+      },
+      "reachedIntendedRenderEndpoint": true
+    },
+    {
+      "index": 3,
+      "band": "low",
+      "allBuffersReleased": true,
+      "renderLoopback": {
+        "bestCandidateNominalAfterSubmissionMs": 111.185,
+        "bestScore": 0.9003,
+        "runnerUpScore": 0.0735,
+        "scoreMargin": 0.8268,
+        "minimumScore": 0.34,
+        "minimumMargin": 0.08,
+        "bestCandidateFrame": 114637,
+        "searchMs": 520,
+        "detected": true,
+        "matchedFrame": 114637,
+        "nominalArrivalAfterSubmissionMs": 111.185,
+        "nativeReadUpperAfterSubmissionMs": 155.568,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "microphone": {
+        "bestCandidateNominalAfterSubmissionMs": 219.749,
+        "bestScore": 0.5104,
+        "runnerUpScore": 0.3863,
+        "scoreMargin": 0.124,
+        "minimumScore": 0.34,
+        "minimumMargin": 0.08,
+        "bestCandidateFrame": 124175,
+        "searchMs": 520,
+        "detected": true,
+        "matchedFrame": 124175,
+        "nominalArrivalAfterSubmissionMs": 219.749,
+        "nativeReadUpperAfterSubmissionMs": 263.096,
+        "within80MsWitnessBudget": false,
+        "arrivalTimestampFlagged": false
+      },
+      "reachedIntendedRenderEndpoint": true
+    }
+  ],
+  "measuredOnLocal": "2026-12-04",
+  "setup": "Outside Meet on the same default Windows speaker and microphone as the earlier A/B. Both waveform shapes were rendered at the same 0.045 digital peak.",
+  "firstAttempt": {
+    "allFourDetectedInRenderLoopback": true,
+    "scope": "The first attempt used a different lower-band matcher. The recorded comparison uses the corrected second attempt with the original thresholds."
+  },
+  "conclusion": {
+    "matchedInMic": {
+      "lower": 2,
+      "higher": 0
+    },
+    "renderedToIntendedEndpoint": 4,
+    "lowMicNominalArrivalMs": [
+      215.014,
+      219.749
+    ],
+    "lowMicNativeReadUpperMs": [
+      258.577,
+      263.096
+    ],
+    "within80Ms": false,
+    "newReadingScheduled": false,
+    "scope": "WASAPI loopback identifies the Windows render endpoint mix. The high-band mic path did not produce a qualifying match in the wider window. The exact reason for the lost correspondence is unresolved."
+  }
+}
