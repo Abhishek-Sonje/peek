@@ -1,0 +1,326 @@
+{
+  "setupCommit": "9f5a30b",
+  "measuredOnLocal": "2026-12-04",
+  "mode": "User-started Windows WASAPI baseline on AC with OBS closed",
+  "script": {
+    "reference": "docs/benchmarks/reading-110.txt",
+    "words": 110,
+    "sha256": "417f70706544047c5e8cf679d31f5844f974a8bb11d770b520510e29e3fe9707",
+    "paragraphEndCuesSeconds": [
+      12,
+      24,
+      36,
+      48,
+      60
+    ]
+  },
+  "model": {
+    "id": "Parakeet Unified Q4",
+    "runtime": "transcribe.cpp 0.4.1",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "chunkMs": 160,
+    "rightContextMs": 160,
+    "leftContextMs": 5600,
+    "warmAudioSeconds": 6.4
+  },
+  "capture": {
+    "durationSeconds": 75.0,
+    "nativeRateHz": 48000,
+    "peakAudioQueueMs": 240.0,
+    "failure": null,
+    "inputCheck": {
+      "device": "Default Windows WASAPI capture endpoint",
+      "rmsDbfs": -45.8,
+      "peakDbfs": -27.6,
+      "clippedSamples": 0,
+      "overflow": false,
+      "timingProbe": {
+        "packets": 300,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0168,
+        "cadenceResidualAbsMaxMs": 0.0201,
+        "lastFrameDeliveryMs": {
+          "min": 0.213,
+          "median": 0.888,
+          "p95": 1.943,
+          "max": 2.337
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      }
+    },
+    "clock": {
+      "validForProvisionalMeasurement": true,
+      "packetValidation": {
+        "packets": 7500,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0168,
+        "cadenceResidualAbsMaxMs": 0.0216,
+        "lastFrameDeliveryMs": {
+          "min": 0.243,
+          "median": 1.04,
+          "p95": 1.753,
+          "max": 2.462
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "qpcOffsetLowerMs": -0.0115,
+      "qpcOffsetUpperMs": 0.0149,
+      "observedClockSensitivityMs": 0.0452,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual, half the observed QPC offset range and half a capture sample. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    },
+    "powerStart": "AC",
+    "powerEnd": "AC",
+    "obsOffBefore": true,
+    "obsOffAfter": true,
+    "decodedPcmFrames": 1200000,
+    "loggedDecoderFeeds": 2453,
+    "partials": 142,
+    "finals": 1,
+    "trackerDecisions": 142
+  },
+  "pace": {
+    "estimatedSpokenWpm": 118.3,
+    "estimatedSpokenWords": 110,
+    "estimatedSpeechSpanSeconds": 55.8,
+    "method": "Batch Parakeet word count and first word onset. Final word end corroborated by Vosk at two input levels."
+  },
+  "reviewPrerequisites": {
+    "fullPassage": true,
+    "nativeClock": true,
+    "captureIntact": true,
+    "obsOffBeforeAndAfter": true,
+    "estimatedSpokenWpm": 118.3,
+    "paceBandWpm": [
+      100,
+      120
+    ],
+    "paceInBand": true,
+    "readyForListening": true
+  },
+  "tracker": {
+    "directlyAcceptedPositions": 97,
+    "directCoveragePercent": 88.2,
+    "paragraphCoverage": [
+      {
+        "paragraph": 1,
+        "scriptPositions": 22,
+        "modelAlignedPositions": 21,
+        "directlyAcceptedPositions": 19
+      },
+      {
+        "paragraph": 2,
+        "scriptPositions": 22,
+        "modelAlignedPositions": 20,
+        "directlyAcceptedPositions": 19
+      },
+      {
+        "paragraph": 3,
+        "scriptPositions": 22,
+        "modelAlignedPositions": 18,
+        "directlyAcceptedPositions": 18
+      },
+      {
+        "paragraph": 4,
+        "scriptPositions": 22,
+        "modelAlignedPositions": 22,
+        "directlyAcceptedPositions": 22
+      },
+      {
+        "paragraph": 5,
+        "scriptPositions": 22,
+        "modelAlignedPositions": 21,
+        "directlyAcceptedPositions": 19
+      }
+    ],
+    "completed": true,
+    "finalPosition": 110,
+    "firstWordAligned": true,
+    "lastWordAligned": true,
+    "holdsAtLeastOneSecond": 11,
+    "longestHold": {
+      "fromPosition": 66,
+      "toPosition": 67,
+      "fromInputMs": 37930,
+      "toInputMs": 40010,
+      "gapMs": 2080,
+      "receiptGapMs": 2080.7,
+      "firstExplicitHoldAtInputMs": null,
+      "firstExplicitHoldReason": null
+    },
+    "holds": [
+      {
+        "fromPosition": 15,
+        "toPosition": 18,
+        "fromInputMs": 9610,
+        "toInputMs": 11240,
+        "gapMs": 1630,
+        "receiptGapMs": 1627.4,
+        "firstExplicitHoldAtInputMs": 10590,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 19,
+        "toPosition": 20,
+        "fromInputMs": 11540,
+        "toInputMs": 12670,
+        "gapMs": 1130,
+        "receiptGapMs": 1129.0,
+        "firstExplicitHoldAtInputMs": 12520,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 22,
+        "toPosition": 23,
+        "fromInputMs": 13310,
+        "toInputMs": 15060,
+        "gapMs": 1750,
+        "receiptGapMs": 1746.1,
+        "firstExplicitHoldAtInputMs": 14910,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 24,
+        "toPosition": 26,
+        "fromInputMs": 15390,
+        "toInputMs": 16680,
+        "gapMs": 1290,
+        "receiptGapMs": 1287.4,
+        "firstExplicitHoldAtInputMs": 15700,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 44,
+        "toPosition": 45,
+        "fromInputMs": 25150,
+        "toInputMs": 27080,
+        "gapMs": 1930,
+        "receiptGapMs": 1929.1,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 50,
+        "toPosition": 53,
+        "fromInputMs": 29160,
+        "toInputMs": 30440,
+        "gapMs": 1280,
+        "receiptGapMs": 1280.1,
+        "firstExplicitHoldAtInputMs": 29800,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 53,
+        "toPosition": 55,
+        "fromInputMs": 30440,
+        "toInputMs": 31880,
+        "gapMs": 1440,
+        "receiptGapMs": 1440.7,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 63,
+        "toPosition": 64,
+        "fromInputMs": 36040,
+        "toInputMs": 37290,
+        "gapMs": 1250,
+        "receiptGapMs": 1250.7,
+        "firstExplicitHoldAtInputMs": 37140,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 66,
+        "toPosition": 67,
+        "fromInputMs": 37930,
+        "toInputMs": 40010,
+        "gapMs": 2080,
+        "receiptGapMs": 2080.7,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 88,
+        "toPosition": 89,
+        "fromInputMs": 48670,
+        "toInputMs": 50260,
+        "gapMs": 1590,
+        "receiptGapMs": 1589.8,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 100,
+        "toPosition": 103,
+        "fromInputMs": 54570,
+        "toInputMs": 56190,
+        "gapMs": 1620,
+        "receiptGapMs": 1618.2,
+        "firstExplicitHoldAtInputMs": 55210,
+        "firstExplicitHoldReason": "uncertain"
+      }
+    ],
+    "backwardMoves": 0,
+    "largestForwardJumpWords": 3,
+    "largeJumpDraftScreen": [
+      {
+        "fromPosition": 15,
+        "toPosition": 18,
+        "jumpWords": 3,
+        "audioEndMs": 11240,
+        "msAfterModelDraftOnset": 553.9,
+        "verifiedFalseJump": null
+      },
+      {
+        "fromPosition": 50,
+        "toPosition": 53,
+        "jumpWords": 3,
+        "audioEndMs": 30440,
+        "msAfterModelDraftOnset": 395.7,
+        "verifiedFalseJump": null
+      },
+      {
+        "fromPosition": 100,
+        "toPosition": 103,
+        "jumpWords": 3,
+        "audioEndMs": 56190,
+        "msAfterModelDraftOnset": 624.4,
+        "verifiedFalseJump": null
+      }
+    ]
+  },
+  "timing": {
+    "fixedSamplePositions": [
+      7,
+      18,
+      28,
+      39,
+      49,
+      61,
+      74,
+      85,
+      96,
+      107
+    ],
+    "directlyAcceptedInFixedSample": 9,
+    "draftVosk": {
+      "scoredWords": 39,
+      "medianMs": 424.7,
+      "p95Ms": 633.7,
+      "negativeCount": 0
+    },
+    "verified": null,
+    "comparisonToTargets": null
+  },
+  "gateS": "The 110 WPM following-delay targets remain open. Live 190 WPM, exact Meet delay, and remaining resource and platform checks remain open. The tested Windows OBS speech workload has passed."
+}
