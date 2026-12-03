@@ -1,6 +1,6 @@
 # Peek execution status
 
-## Current handoff (3 December 2026)
+## Current handoff (4 December 2026)
 
 Use the existing Windows checkout on branch `block-b`. This snapshot includes the Windows Meet microphone test. Check `git status --short --branch` and the latest commits on arrival. The sections below trace earlier checkpoints in order.
 
@@ -17,7 +17,7 @@ Use the existing Windows checkout on branch `block-b`. This snapshot includes th
 
 **Decoder decision.** Continue with the warmed Parakeet Unified Q4 benchmark on the GTX 1650 Ti Vulkan device, four CPU threads, 160 ms chunks and 160 ms lookahead, on AC. The verified 150 WPM offline replay missed the median target on 12 words. The instrumented replay pointed to partial output timing and decoder compute, with under 1 ms from emission to cursor publication. Cutting lookahead to 80 ms lost five accepted positions and missed the median target on repeat. An 80 ms chunk overloaded the queue; 120 ms right context and 4,000 ms left context were rejected at initialization. A single exploratory six-thread replay had about 521 ms median with the same accepted positions and about 116 ms median decoder-call time. The four-thread setup later met both targets on natural live speech. [Replay trace evidence](../../evidence/speech-parakeet-replay-delay-breakdown.json)
 
-**Next action.** Resolve the native capture clock discrepancy under Meet before using that workload to qualify following delay. The Meet dump already corroborates microphone overlap. Record any later receiving-view screen exclusion checks in the capture matrix.
+**Next action.** Keep Meet following-delay qualification open. The three-second A/B pair did not reproduce the original clock anomaly, and the reference markers apply to the new probes. A simultaneous calibrated reference is needed for an upper bound on a future Meet run. Record any later receiving-view screen exclusion checks in the capture matrix.
 
 **Where to resume on this laptop.** The models and private recordings live under `D:/PeekCache`, with the verified Parakeet model under `handy-reference`. The native WASAPI helper, 150 WPM launcher, and reading guide are local to the earlier Block B workspace at `C:/Users/HP/Documents/Codex/2026-11-21/implement-peek-block-b-using-native`. Look in `work/parakeet-trace` for the microphone helper, `work/parakeet-live-150` for the runner, and `outputs/start-peek-live-150wpm.cmd` and `outputs/peek-150wpm-reading-guide.html` for the user entry points. The OBS harness is under `work/parakeet-obs-190`. Use an explicit user start for real microphone tests. Keep audio, video, raw transcripts, and individual listening marks outside Git. The last recorded full code checks passed 54 TypeScript and 43 Python tests, typecheck, and whitespace checks at `0c2c7d2`.
 
@@ -383,3 +383,11 @@ The Meet-origin audio-source series covered Peek's entire monotonic recorder int
 Batch Parakeet estimated 150 words in 59.28 s, or 151.8 WPM. The tracker completed, directly accepted 130 of 150 positions, and reached a 240 ms peak queue. Five interior gaps were at least one second. The longest was 2.73 s from word 116 to 122 and produced the largest forward jump of six words. There were no backward moves. False-jump labels were outside this measurement.
 
 The native audio clock did not qualify for acoustic word-end delay. For 6,598 of 6,600 packets, the nominal last-frame timestamp was after the packet was already available to the native reader. The median signed last-frame-to-worker interval was −5.564 ms. The speaker confirmed all 12 preselected word ends, including one adjusted mark. Peek directly accepted 11 of the reviewed positions. Using the latest plausible native packet read as the latest word-end time gave a 384.9 ms lower bound for median following delay and a 585.0 ms lower bound for p95. Actual delay can be higher and the Meet timing targets remain unresolved. Audio and individual marks stay local. [Aggregate evidence](../../evidence/speech-parakeet-meet-150wpm.json)
+
+## Block B follow-up — WASAPI timestamp-only Meet A/B
+
+The historical median native read minus nominal last-frame timestamp was +0.8607 ms on the passing live baseline and −5.6526 ms on the confirmed Meet take. The short Meet level check flagged 300 of 300 reads. The saved Meet WebRTC counters verified microphone overlap for that earlier take. The 11 accepted listening marks still yield lower bounds of 384.9 ms median and 585.0 ms p95.
+
+The two user-started three-second probes ran on AC with the same default eConsole capture endpoint, 48 kHz stereo float mix format, and 480-frame shared engine period. Each delivered 300 contiguous packets of 480 frames. The read-minus-nominal-last-frame median was +0.9390 ms before Meet and +6.5532 ms in the user's Meet condition. Neither arm produced the original early-read anomaly. Core Audio snapshots enumerated zero active Edge capture sessions in both arms, so the second arm's microphone state relied on the user's procedure. This pair does not establish that the original anomaly follows Meet.
+
+The QPC-stamped playback submissions produced three distinct acoustic matches before Meet and two with Meet. Submission-to-acoustic buffering left the Meet marker upper bounds at approximately 222–224 ms at the matched frames. The earlier capture has no timed acoustic reference or attested engine state, so the probe gives no defensible upper bound for the saved Meet take. Its 11 marks were not rescored. Meet delay qualification remains open. The probe saved packet timing metadata and marker match results. Captured PCM was processed in memory. [Aggregate evidence](../../evidence/speech-parakeet-meet-timestamp-ab.json)
