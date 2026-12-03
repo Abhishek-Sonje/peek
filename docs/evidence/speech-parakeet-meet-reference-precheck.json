@@ -1,0 +1,37 @@
+{
+  "baselineCommit": "d86f0c5",
+  "measuredOnLocal": "2026-12-04",
+  "status": "Initial acoustic reference failed. Reading stopped before cue.",
+  "reference": {
+    "source": "Low-buffer WASAPI shared render, QPC taken before buffer release. Quiet high-band coded chirps.",
+    "sameMicrophoneStreamIntended": true,
+    "originalMedianTargetHeadroomMs": 115.1,
+    "maximumAllowedCausalIntervalMs": 80,
+    "readingCueIssued": false,
+    "fixtures": "A synthetic tight reference passed. A late reference and noise without markers were rejected."
+  },
+  "initialCheck": {
+    "passed": false,
+    "reason": "Could not keep an independent acoustic timing interval within 80 ms.",
+    "markerSubmissionsConsidered": 94,
+    "matchedMarkers": 0,
+    "lastPrecheckFrame": 144000,
+    "intervalsTested": 181,
+    "intervalsWithinBudget": 0,
+    "maxFiniteIntervalMs": null,
+    "medianFiniteIntervalMs": null,
+    "budgetMs": 80
+  },
+  "takeAcquired": false,
+  "audioFilesSaved": false,
+  "newMeetOverlapMeasured": false,
+  "interpretation": "Playback submissions were recorded, but the microphone stream yielded no distinguishable reference in the permitted search. The available evidence does not resolve attenuation, routing, timing outside the budget, or another cause.",
+  "originalMeet": {
+    "verifiedMicrophoneOverlap": true,
+    "scoredListeningMarks": 11,
+    "medianLowerBoundMs": 384.9,
+    "p95LowerBoundMs": 585.0,
+    "rescored": false,
+    "delayTargetsRemainOpen": true
+  }
+}
