@@ -1,0 +1,227 @@
+{
+  "measuredOn": "2026-12-03",
+  "requestedBaseline": "87a66b7",
+  "setupCheckpoint": "6161603",
+  "baseline": {
+    "model": "Parakeet Unified Q4",
+    "runtime": "transcribe.cpp 0.4.1",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "rightContextMs": 160,
+    "warmAudioSeconds": 6.4
+  },
+  "workload": "User-started private Google Meet in a Chromium browser plus Peek using the Windows default microphone. Meet recording was not part of the test.",
+  "status": "Meet and Peek microphone overlap confirmed. Listening verification pending.",
+  "concurrentMicrophoneEvidence": {
+    "windows": {
+      "browserFamily": "Edge",
+      "browserMicSamples": 266,
+      "browserMicActiveSamples": 0,
+      "singleActiveSessionThroughCapture": false,
+      "largestPollingGapMs": 251.63,
+      "clockOffsetSpreadMs": 0.799,
+      "confidence": false
+    },
+    "browser": {
+      "continuousAudioSamples": true,
+      "samples": 67,
+      "sampledDurationSeconds": 66.654,
+      "audioSecondsProduced": 66.66,
+      "longestSampleGapSeconds": 1.055,
+      "nonIncreasingIntervals": 0,
+      "energyIncreased": true,
+      "matchingOutboundAudioPacketsSent": 3044,
+      "bracketBeforeCaptureMs": 14.8,
+      "bracketAfterCaptureMs": 502.2,
+      "reportedGetUserMediaErrorsDuringTake": [],
+      "family": "Edge"
+    },
+    "confirmedMeetMicThroughout": true,
+    "overlapReference": "Recorder's monotonic start-to-close envelope",
+    "nativeCaptureClockPassed": false,
+    "peekMicErrors": {
+      "runError": null,
+      "packetTimestampErrors": 0,
+      "packetDiscontinuities": 0,
+      "packetsReadBeforeLastFrameStamp": 6598,
+      "missingOrRepeatedFrames": 0
+    }
+  },
+  "capture": {
+    "power": "AC at start and end",
+    "durationSeconds": 66.0,
+    "pcmFrames": 1056000,
+    "decoderUpdates": 181,
+    "trackerDecisions": 180,
+    "packetValidation": {
+      "packets": 6600,
+      "timestampErrorFlags": 0,
+      "discontinuitiesAfterFirstPacket": 0,
+      "missingOrRepeatedDeviceFrames": 0,
+      "nonIncreasingTimestamps": 0,
+      "cadenceResidualAbsP95Ms": 0.0166,
+      "cadenceResidualAbsMaxMs": 0.0214,
+      "lastFrameDeliveryMs": {
+        "min": -6.326,
+        "median": -5.564,
+        "p95": -4.47,
+        "max": 2.414
+      },
+      "nativeReadBeforeLastFramePackets": 6598,
+      "negativePipeTransitPackets": 0,
+      "passed": false
+    },
+    "inputCheck": {
+      "peakDbfs": -24,
+      "rmsDbfs": -44,
+      "clippedSamples": 0,
+      "captureClockPlausibilityPassed": false
+    }
+  },
+  "tracker": {
+    "completed": true,
+    "directAccepted": 130,
+    "scriptCoveragePercent": 86.7,
+    "holdsAtLeastOneSecond": 5,
+    "longestHold": {
+      "fromPosition": 116,
+      "toPosition": 122,
+      "fromInputMs": 47380,
+      "toInputMs": 50110,
+      "gapMs": 2730,
+      "receiptGapMs": 2729.0,
+      "firstExplicitHoldAtInputMs": 47540,
+      "firstExplicitHoldReason": "uncertain"
+    },
+    "holds": [
+      {
+        "fromPosition": 93,
+        "toPosition": 94,
+        "fromInputMs": 36990,
+        "toInputMs": 38270,
+        "gapMs": 1280,
+        "receiptGapMs": 1276.8,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 103,
+        "toPosition": 104,
+        "fromInputMs": 40840,
+        "toInputMs": 41940,
+        "gapMs": 1100,
+        "receiptGapMs": 1101.1,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 111,
+        "toPosition": 114,
+        "fromInputMs": 44510,
+        "toInputMs": 45950,
+        "gapMs": 1440,
+        "receiptGapMs": 1437.4,
+        "firstExplicitHoldAtInputMs": 45000,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 116,
+        "toPosition": 122,
+        "fromInputMs": 47380,
+        "toInputMs": 50110,
+        "gapMs": 2730,
+        "receiptGapMs": 2729.0,
+        "firstExplicitHoldAtInputMs": 47540,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 133,
+        "toPosition": 135,
+        "fromInputMs": 53470,
+        "toInputMs": 54570,
+        "gapMs": 1100,
+        "receiptGapMs": 1099.3,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      }
+    ],
+    "largestJump": 6,
+    "backwardMoves": 0,
+    "largeJumpScreen": [
+      {
+        "fromPosition": 83,
+        "toPosition": 86,
+        "jumpWords": 3,
+        "audioEndMs": 34420,
+        "msAfterModelDraftOnset": null,
+        "verifiedFalseJump": null
+      },
+      {
+        "fromPosition": 111,
+        "toPosition": 114,
+        "jumpWords": 3,
+        "audioEndMs": 45950,
+        "msAfterModelDraftOnset": null,
+        "verifiedFalseJump": null
+      },
+      {
+        "fromPosition": 116,
+        "toPosition": 122,
+        "jumpWords": 6,
+        "audioEndMs": 50110,
+        "msAfterModelDraftOnset": null,
+        "verifiedFalseJump": null
+      }
+    ],
+    "peakQueueMs": 240.0
+  },
+  "pace": {
+    "estimatedSpokenWords": 150,
+    "estimatedSpeechSpanSeconds": 59.28,
+    "estimatedSpokenWpm": 151.8,
+    "estimatedScriptWpm": 151.8,
+    "method": "Batch Parakeet word count and first-to-last speech model span."
+  },
+  "timing": {
+    "fixedSampleSize": 12,
+    "fixedSampleDirectAccepted": 11,
+    "verified": null,
+    "draftVosk": {
+      "scoredWords": 0,
+      "medianMs": null,
+      "p95Ms": null,
+      "negativeCount": 0
+    },
+    "clock": {
+      "validForProvisionalMeasurement": false,
+      "packetValidation": {
+        "packets": 6600,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0166,
+        "cadenceResidualAbsMaxMs": 0.0214,
+        "lastFrameDeliveryMs": {
+          "min": -6.326,
+          "median": -5.564,
+          "p95": -4.47,
+          "max": 2.414
+        },
+        "nativeReadBeforeLastFramePackets": 6598,
+        "negativePipeTransitPackets": 0,
+        "passed": false
+      },
+      "qpcOffsetLowerMs": -0.0143,
+      "qpcOffsetUpperMs": 0.0191,
+      "observedClockSensitivityMs": 0.0485,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual, half the observed QPC offset range and half a capture sample. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    },
+    "targetsMs": {
+      "median": 500,
+      "p95": 1000
+    },
+    "status": "Twelve word ends are ready for review. The native clock failed causality, so listening marks can support a lower bound based on native packet availability."
+  },
+  "gateS": "Open. Full mic overlap with Meet was corroborated. Verified capture-to-acceptance delay targets under Meet remain unresolved. Other paces and resource checks remain outstanding."
+}
