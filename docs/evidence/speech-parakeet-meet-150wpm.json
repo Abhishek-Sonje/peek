@@ -11,7 +11,7 @@
     "warmAudioSeconds": 6.4
   },
   "workload": "User-started private Google Meet in a Chromium browser plus Peek using the Windows default microphone. Meet recording was not part of the test.",
-  "status": "Meet and Peek microphone overlap confirmed. Listening verification pending.",
+  "status": "Full Meet microphone overlap and the fixed listening review are verified. Following-delay results are lower bounds.",
   "concurrentMicrophoneEvidence": {
     "windows": {
       "browserFamily": "Edge",
@@ -185,7 +185,27 @@
   "timing": {
     "fixedSampleSize": 12,
     "fixedSampleDirectAccepted": 11,
-    "verified": null,
+    "verified": {
+      "selection": "Same 12 preselected script positions as the saved replay, including tracker misses",
+      "selected": 12,
+      "confirmed": 12,
+      "confirmedAtProposedEnd": 11,
+      "uncertain": 0,
+      "scored": 11,
+      "negativeDelays": 0,
+      "measurementMode": "Causal lower bound from native packet read",
+      "medianMs": null,
+      "p95Ms": null,
+      "medianLowerBoundMs": 384.9,
+      "p95LowerBoundMs": 585.0,
+      "targetsMs": {
+        "median": 500,
+        "p95": 1000
+      },
+      "clockOffsetHalfWidthMs": 0.0167,
+      "clockAndMarkerGridHalfWidthMs": null,
+      "uncertainty": "The word's samples were already present when native GetBuffer returned. Subtracting the latest plausible read timestamp gives a lower bound, with no established upper bound. Listening uncertainty is unquantified."
+    },
     "draftVosk": {
       "scoredWords": 0,
       "medianMs": null,
@@ -221,7 +241,7 @@
       "median": 500,
       "p95": 1000
     },
-    "status": "Twelve word ends are ready for review. The native clock failed causality, so listening marks can support a lower bound based on native packet availability."
+    "status": "Twelve spoken word ends were confirmed. Eleven direct acceptances contributed lower-bound measurements from native packet availability. The exact delay targets remain open."
   },
-  "gateS": "Open. Full mic overlap with Meet was corroborated. Verified capture-to-acceptance delay targets under Meet remain unresolved. Other paces and resource checks remain outstanding."
+  "gateS": "Open. Full Meet microphone overlap was verified. Listening-based lower bounds leave the actual median and p95 under Meet unresolved. Other paces and resource checks remain outstanding."
 }
