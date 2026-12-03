@@ -272,7 +272,24 @@
       "p95Ms": 628.6,
       "negativeCount": 1
     },
-    "verified": null
+    "verified": {
+      "selection": "Same 12 preselected script positions as the saved replay, including tracker misses",
+      "selected": 12,
+      "confirmed": 12,
+      "confirmedAtProposedEnd": 8,
+      "uncertain": 0,
+      "scored": 12,
+      "negativeDelays": 0,
+      "medianMs": 493.9,
+      "p95Ms": 563.2,
+      "targetsMs": {
+        "median": 500,
+        "p95": 1000
+      },
+      "clockOffsetHalfWidthMs": 0.0231,
+      "clockAndMarkerGridHalfWidthMs": 2.5335,
+      "uncertainty": "5 ms marker grid, capture sample rounding and observed QPC bracket. Human listening uncertainty, acoustic hardware/driver bias and visual settling are unquantified."
+    }
   },
   "comparison": {
     "scope": "Different natural readings of the same passage using the same warmed decoder and tracker. The measured differences combine workload, pace and delivery.",
@@ -304,7 +321,18 @@
         "uncertainty": "5 ms marker grid, capture sample rounding and observed QPC bracket. Human listening uncertainty, acoustic hardware/driver bias and visual settling are unquantified."
       }
     },
-    "matchingWordTiming": null
+    "matchingWordTiming": {
+      "positionsScoredInBoth": 12,
+      "withoutOBS": {
+        "medianMs": 389.2,
+        "p95Ms": 572.6
+      },
+      "withOBS": {
+        "medianMs": 493.9,
+        "p95Ms": 563.2
+      },
+      "medianPairedDelayDifferenceMs": 22.2
+    }
   },
   "gateS": "Open. This is a natural-paced live OBS run using the established 150-word script. The 189.2 WPM OBS replay remains high-speed replay evidence. A complete live 190 WPM reading remains unverified."
 }
