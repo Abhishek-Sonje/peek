@@ -1,0 +1,310 @@
+{
+  "setupCommit": "44a0048",
+  "measuredOnLocal": "2026-12-04",
+  "mode": "User-started, natural-paced reading on AC with OBS recording an isolated moving 1080p30 scene",
+  "model": {
+    "id": "Parakeet Unified Q4",
+    "runtime": "transcribe.cpp 0.4.1",
+    "backend": "GTX 1650 Ti Vulkan",
+    "threads": 4,
+    "chunkMs": 160,
+    "rightContextMs": 160,
+    "leftContextMs": 5600,
+    "warmAudioSeconds": 6.4
+  },
+  "capture": {
+    "durationSeconds": 85.0,
+    "decodedPcmFrames": 1360000,
+    "loggedDecoderFeeds": 2780,
+    "partials": 187,
+    "finals": 1,
+    "trackerDecisions": 187,
+    "nativeRateHz": 48000,
+    "qpcCalibration": {
+      "validForProvisionalMeasurement": true,
+      "packetValidation": {
+        "packets": 8500,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0165,
+        "cadenceResidualAbsMaxMs": 0.0216,
+        "lastFrameDeliveryMs": {
+          "min": 0.245,
+          "median": 0.95,
+          "p95": 1.685,
+          "max": 2.509
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      },
+      "qpcOffsetLowerMs": -0.0229,
+      "qpcOffsetUpperMs": 0.0233,
+      "observedClockSensitivityMs": 0.0551,
+      "note": "Clock sensitivity combines the largest adjacent-packet cadence residual, half the observed QPC offset range and half a capture sample. It is observed consistency, not a physical microphone calibration or a statistical confidence interval."
+    },
+    "inputCheck": {
+      "device": "Default Windows WASAPI capture endpoint",
+      "rmsDbfs": -48.7,
+      "peakDbfs": -30.5,
+      "clippedSamples": 0,
+      "overflow": false,
+      "timingProbe": {
+        "packets": 300,
+        "timestampErrorFlags": 0,
+        "discontinuitiesAfterFirstPacket": 0,
+        "missingOrRepeatedDeviceFrames": 0,
+        "nonIncreasingTimestamps": 0,
+        "cadenceResidualAbsP95Ms": 0.0177,
+        "cadenceResidualAbsMaxMs": 0.0199,
+        "lastFrameDeliveryMs": {
+          "min": 0.24,
+          "median": 0.911,
+          "p95": 1.986,
+          "max": 2.344
+        },
+        "nativeReadBeforeLastFramePackets": 0,
+        "negativePipeTransitPackets": 0,
+        "passed": true
+      }
+    },
+    "powerStart": "AC",
+    "powerEnd": "AC"
+  },
+  "obsOverlap": {
+    "profile": {
+      "obsVersion": "32.0.4",
+      "websocketVersion": "5.6.3",
+      "baseHeight": 1080,
+      "baseWidth": 1920,
+      "fpsDenominator": 1,
+      "fpsNumerator": 30,
+      "outputHeight": 1080,
+      "outputWidth": 1920,
+      "sceneType": "One looping synthetic motion media input, with no desktop, camera or microphone source"
+    },
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "fps": 30,
+    "codec": "h264",
+    "videoDurationSeconds": 89.254,
+    "allSamplesActive": true,
+    "samples": 90,
+    "videoPackets": 2676,
+    "maxVideoPacketGapMs": 67.0,
+    "videoPacketGapsOver50Ms": [
+      {
+        "videoPositionMs": 89154.0,
+        "durationMs": 67.0
+      }
+    ],
+    "maxActiveStatusGapMs": 1015.8,
+    "confirmedActiveBeforeFirstCaptureFrameMs": 3762.0,
+    "confirmedActiveAfterLastCaptureFrameMs": 358.0,
+    "renderSkippedFrames": 0,
+    "outputSkippedFrames": 0
+  },
+  "reviewPrerequisites": {
+    "fullPassage": true,
+    "nativeClock": true,
+    "obsContinuous": true,
+    "readyForListening": true,
+    "completed": true,
+    "heardStartAndEnd": [
+      true,
+      true
+    ],
+    "finalPosition": 150
+  },
+  "pace": {
+    "estimatedSpokenWpm": 158.7,
+    "estimatedSpokenWords": 150,
+    "estimatedSpeechSpanSeconds": 56.72,
+    "method": "Batch Parakeet word count and draft first-to-last word span."
+  },
+  "tracker": {
+    "peakAudioQueueMs": 230.0,
+    "directScriptPositions": 136,
+    "coveragePercent": 90.7,
+    "completed": true,
+    "longestHold": {
+      "fromPosition": 111,
+      "toPosition": 113,
+      "fromInputMs": 44510,
+      "toInputMs": 45950,
+      "gapMs": 1440,
+      "receiptGapMs": 1437.7,
+      "firstExplicitHoldAtInputMs": 45460,
+      "firstExplicitHoldReason": "uncertain"
+    },
+    "holdsAtLeastOneSecond": 7,
+    "holds": [
+      {
+        "fromPosition": 12,
+        "toPosition": 14,
+        "fromInputMs": 6590,
+        "toInputMs": 8020,
+        "gapMs": 1430,
+        "receiptGapMs": 1430.5,
+        "firstExplicitHoldAtInputMs": 7870,
+        "firstExplicitHoldReason": "uncertain"
+      },
+      {
+        "fromPosition": 33,
+        "toPosition": 35,
+        "fromInputMs": 14420,
+        "toInputMs": 15550,
+        "gapMs": 1130,
+        "receiptGapMs": 1128.5,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 47,
+        "toPosition": 49,
+        "fromInputMs": 20650,
+        "toInputMs": 21790,
+        "gapMs": 1140,
+        "receiptGapMs": 1141.8,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 63,
+        "toPosition": 64,
+        "fromInputMs": 26100,
+        "toInputMs": 27230,
+        "gapMs": 1130,
+        "receiptGapMs": 1131.9,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 79,
+        "toPosition": 80,
+        "fromInputMs": 32520.0,
+        "toInputMs": 33620,
+        "gapMs": 1100.0,
+        "receiptGapMs": 1100.4,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 93,
+        "toPosition": 94,
+        "fromInputMs": 37930,
+        "toInputMs": 39070,
+        "gapMs": 1140,
+        "receiptGapMs": 1137.9,
+        "firstExplicitHoldAtInputMs": null,
+        "firstExplicitHoldReason": null
+      },
+      {
+        "fromPosition": 111,
+        "toPosition": 113,
+        "fromInputMs": 44510,
+        "toInputMs": 45950,
+        "gapMs": 1440,
+        "receiptGapMs": 1437.7,
+        "firstExplicitHoldAtInputMs": 45460,
+        "firstExplicitHoldReason": "uncertain"
+      }
+    ],
+    "largestForwardJumpWords": 2,
+    "backwardMoves": 0,
+    "paragraphCoverage": [
+      {
+        "paragraph": 1,
+        "scriptPositions": 33,
+        "modelAlignedPositions": 33,
+        "directlyAcceptedPositions": 28
+      },
+      {
+        "paragraph": 2,
+        "scriptPositions": 30,
+        "modelAlignedPositions": 30,
+        "directlyAcceptedPositions": 27
+      },
+      {
+        "paragraph": 3,
+        "scriptPositions": 30,
+        "modelAlignedPositions": 30,
+        "directlyAcceptedPositions": 29
+      },
+      {
+        "paragraph": 4,
+        "scriptPositions": 31,
+        "modelAlignedPositions": 30,
+        "directlyAcceptedPositions": 28
+      },
+      {
+        "paragraph": 5,
+        "scriptPositions": 26,
+        "modelAlignedPositions": 26,
+        "directlyAcceptedPositions": 24
+      }
+    ],
+    "largeJumpDraftScreen": []
+  },
+  "timing": {
+    "fixedSamplePositions": [
+      12,
+      27,
+      35,
+      41,
+      51,
+      70,
+      76,
+      85,
+      97,
+      104,
+      129,
+      146
+    ],
+    "directlyAcceptedInFixedSample": 12,
+    "draftVosk": {
+      "scoredWords": 63,
+      "medianMs": 488.7,
+      "p95Ms": 628.6,
+      "negativeCount": 1
+    },
+    "verified": null
+  },
+  "comparison": {
+    "scope": "Different natural readings of the same passage using the same warmed decoder and tracker. The measured differences combine workload, pace and delivery.",
+    "savedNoObs": {
+      "evidence": "speech-parakeet-live-150wpm.json",
+      "estimatedSpokenWpm": 151.4,
+      "peakAudioQueueMs": 300.0,
+      "directScriptPositions": 129,
+      "completed": true,
+      "longestHoldMs": 1890,
+      "largestForwardJumpWords": 4,
+      "holdsAtLeastOneSecond": 6,
+      "verifiedTiming": {
+        "selection": "Same 12 preselected script positions as the saved replay, including tracker misses",
+        "selected": 12,
+        "confirmed": 12,
+        "confirmedAtProposedEnd": 12,
+        "uncertain": 0,
+        "scored": 12,
+        "negativeDelays": 0,
+        "medianMs": 389.2,
+        "p95Ms": 572.6,
+        "targetsMs": {
+          "median": 500,
+          "p95": 1000
+        },
+        "clockOffsetHalfWidthMs": 0.0173,
+        "clockAndMarkerGridHalfWidthMs": 2.5277,
+        "uncertainty": "5 ms marker grid, capture sample rounding and observed QPC bracket. Human listening uncertainty, acoustic hardware/driver bias and visual settling are unquantified."
+      }
+    },
+    "matchingWordTiming": null
+  },
+  "gateS": "Open. This is a natural-paced live OBS run using the established 150-word script. The 189.2 WPM OBS replay remains high-speed replay evidence. A complete live 190 WPM reading remains unverified."
+}
