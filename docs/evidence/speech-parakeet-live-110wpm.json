@@ -272,6 +272,14 @@
     ],
     "backwardMoves": 0,
     "largestForwardJumpWords": 3,
+    "confirmedSpokenSubstitution": {
+      "scriptPosition": 49,
+      "decoderEmittedSubstitution": true,
+      "trackerAcceptedSubstitutedPosition": false,
+      "cursorHeldAtPosition": 48,
+      "cursorResumedAtPosition": 50,
+      "inputTimeBetweenAcceptancesMs": 650
+    },
     "largeJumpDraftScreen": [
       {
         "fromPosition": 15,
@@ -313,14 +321,45 @@
       107
     ],
     "directlyAcceptedInFixedSample": 9,
+    "confirmedBoundaryWasSpokenSubstitutionAtPosition": 49,
     "draftVosk": {
       "scoredWords": 39,
       "medianMs": 424.7,
       "p95Ms": 633.7,
       "negativeCount": 0
     },
-    "verified": null,
-    "comparisonToTargets": null
+    "verified": {
+      "selection": "Ten script positions preselected across the five paragraphs before capture, including tracker misses",
+      "selected": 10,
+      "confirmed": 10,
+      "confirmedAtProposedEnd": 7,
+      "uncertain": 0,
+      "scored": 9,
+      "negativeDelays": 0,
+      "medianMs": 393.9,
+      "p95Ms": 572.5,
+      "targetsMs": {
+        "median": 500,
+        "p95": 1000
+      },
+      "clockOffsetHalfWidthMs": 0.0132,
+      "clockAndMarkerGridHalfWidthMs": 2.5236,
+      "uncertainty": "5 ms marker grid, capture sample rounding and observed QPC bracket. Human listening uncertainty, acoustic hardware/driver bias and visual settling are unquantified."
+    },
+    "comparisonToTargets": {
+      "median": {
+        "measuredMs": 393.9,
+        "targetMs": 500,
+        "meetsTarget": true,
+        "headroomMs": 106.1
+      },
+      "p95": {
+        "measuredMs": 572.5,
+        "targetMs": 1000,
+        "meetsTarget": true,
+        "headroomMs": 427.5
+      }
+    }
   },
-  "gateS": "The 110 WPM following-delay targets remain open. Live 190 WPM, exact Meet delay, and remaining resource and platform checks remain open. The tested Windows OBS speech workload has passed."
+  "gateS": "Passed both measured 110 WPM following-delay targets on this take. Live 190 WPM, exact Meet delay, and remaining resource and platform checks remain open. The tested Windows OBS speech workload has passed."
 }
