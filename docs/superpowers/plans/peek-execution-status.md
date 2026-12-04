@@ -42,6 +42,8 @@ To reproduce on the Windows reference checkout, run `npm run build`, then use th
 
 **Next action.** Keep Meet following-delay qualification open. The diagnostic located both marker bands in the intended speaker loopback. The high band did not produce a qualifying mic match, and the low band could not supply intervals within 80 ms. A bounded reference is required before another Meet qualification reading.
 
+**Windows probe shortcut smoke.** On 4 December 2026, the user confirmed that F8 worked on their Windows 11 build 26300 x64 setup with the Electron 45.4.1 probe. The probe reserves F8 for show and hide while it is running. Restoring with F8 preserves focus in the active app.
+
 **Where to resume on this laptop.** The models and private recordings live under `D:/PeekCache`, with the verified Parakeet model under `handy-reference`. The native WASAPI helper, 150 WPM launcher, and reading guide are local to the earlier Block B workspace at `C:/Users/HP/Documents/Codex/2026-11-21/implement-peek-block-b-using-native`. Look in `work/parakeet-trace` for the microphone helper, `work/parakeet-live-150` for the runner, and `outputs/start-peek-live-150wpm.cmd` and `outputs/peek-150wpm-reading-guide.html` for the user entry points. The OBS harness is under `work/parakeet-obs-190`. Use an explicit user start for real microphone tests. Keep audio, video, raw transcripts, and individual listening marks outside Git. The last recorded full code checks passed 54 TypeScript and 43 Python tests, typecheck, and whitespace checks at `0c2c7d2`.
 
 ## Block A history

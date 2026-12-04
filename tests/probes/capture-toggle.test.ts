@@ -15,27 +15,34 @@ vi.mock('electron',()=>({
   visible=false;destroyed=false;events=new Map<string,(...args:any[])=>void>();
   webContents={setWindowOpenHandler:vi.fn(),on:(name:string,fn:(...args:any[])=>void)=>this.events.set(name,fn)};
   constructor(options:any){this.visible=options.show!==false;harness.windows.push(this);}
-  setContentProtection=vi.fn();loadFile=async()=>{};setPosition=vi.fn();
+  setContentProtection=vi.fn();loadFile=async()=>{};setPosition=vi.fn();setTitle=vi.fn();
+  showInactive=vi.fn(()=>{this.visible=true;});
   show(){this.visible=true;}hide(){this.visible=false;}isVisible(){return this.visible;}isDestroyed(){return this.destroyed;}
   on(name:string,fn:(...args:any[])=>void){this.events.set(name,fn);}
   destroy(){this.destroyed=true;this.events.get('closed')?.();}
  },
 }));
-beforeEach(async()=>{
- vi.useFakeTimers();vi.resetModules();harness.windows.length=0;harness.appEvents.clear();harness.shortcuts.clear();harness.ipc.clear();harness.registrationAllowed=true;
- vi.spyOn(console,'log').mockImplementation(()=>{});vi.spyOn(console,'error').mockImplementation(()=>{});
- delete process.env.PEEK_PROBE_AUTO_EXIT_MS;
+async function startProbe(registrationAllowed=true){
+ vi.resetModules();harness.windows.length=0;harness.appEvents.clear();harness.shortcuts.clear();harness.ipc.clear();harness.registrationAllowed=registrationAllowed;
  await import('../../src/probes/capture-main');
  for(let i=0;i<8;i++)await Promise.resolve();
  expect(harness.windows).toHaveLength(2);
+}
+beforeEach(async()=>{
+ vi.useFakeTimers();
+ vi.spyOn(console,'log').mockImplementation(()=>{});vi.spyOn(console,'error').mockImplementation(()=>{});
+ delete process.env.PEEK_PROBE_AUTO_EXIT_MS;
+ await startProbe();
 });
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
 const island=()=>harness.windows[1];
-const shortcut='Control+Alt+P';
-function pressShortcut(repeat=false){
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyDown',key:'p',control:true,alt:true,isAutoRepeat:repeat});
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'p'});
-}
+test('F8 toggles both ways with the slide focused',()=>{
+ const toggle=harness.shortcuts.get('F8');
+ expect(toggle).toBeTypeOf('function');
+ toggle!();expect(island().visible).toBe(false);
+ toggle!();expect(island().visible).toBe(true);
+ expect(island().showInactive).toHaveBeenCalledOnce();
+});
 test.each(['h','p'])('typing plain %s leaves the probe visible and the letter free',key=>{
  const input=island().events.get('before-input-event');
  const preventDefault=vi.fn();
@@ -45,37 +52,15 @@ test.each(['h','p'])('typing plain %s leaves the probe visible and the letter fr
  expect(preventDefault).not.toHaveBeenCalled();
  harness.ipc.get('peek-probe:hide')!({sender:island().webContents});
  expect(island().visible).toBe(false);
- expect([...harness.shortcuts.keys()]).toEqual([shortcut]);
+ expect([...harness.shortcuts.keys()]).toEqual(['F8']);
 });
 test('the probe stays hidden past the old auto-restore timer',()=>{
- pressShortcut();expect(island().visible).toBe(false);
+ harness.shortcuts.get('F8')!();expect(island().visible).toBe(false);
  vi.advanceTimersByTime(5000);
  expect(island().visible).toBe(false);
 });
-test('the next Ctrl+Alt+P restores a hidden probe and releases its temporary global shortcut',()=>{
- pressShortcut();expect(harness.shortcuts.has(shortcut)).toBe(true);
- harness.shortcuts.get(shortcut)!();
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'p'});
- expect(island().visible).toBe(true);expect(harness.shortcuts.has(shortcut)).toBe(false);
-});
-test('a shortcut conflict leaves the probe visible rather than hiding it without a restore key',()=>{
- harness.registrationAllowed=false;pressShortcut();
- expect(island().visible).toBe(true);expect(harness.shortcuts.size).toBe(0);
-});
-test('keyboard auto-repeat does not toggle visibility',()=>{
- pressShortcut(true);expect(island().visible).toBe(true);
-});
-test('losing focus cancels a pending hide on shortcut release',()=>{
- const input=island().events.get('before-input-event');
- const preventDefault=vi.fn();
- input({preventDefault},{type:'keyDown',key:'p',control:true,alt:true});
- island().events.get('blur')!();
- input({preventDefault},{type:'keyUp',key:'p'});
- expect(island().visible).toBe(true);
- expect(preventDefault).not.toHaveBeenCalled();
-});
-test.each(['will-quit','closed'])('%s releases the hidden-probe shortcut',event=>{
- pressShortcut();expect(harness.shortcuts.has(shortcut)).toBe(true);
+test.each(['will-quit','closed'])('%s releases F8',event=>{
+ expect(harness.shortcuts.has('F8')).toBe(true);
  if(event==='closed')island().destroy();else harness.appEvents.get(event)?.();
  expect(harness.shortcuts.size).toBe(0);
 });
@@ -85,17 +70,20 @@ test('probe Hide and slide Show requests control visibility through the restrict
  expect(typeof hide).toBe('function');expect(typeof show).toBe('function');
  hide!({sender:island().webContents});expect(island().visible).toBe(false);
  show!({sender:harness.windows[0].webContents});expect(island().visible).toBe(true);
- expect(harness.shortcuts.size).toBe(0);
+ expect(harness.shortcuts.has('F8')).toBe(true);
 });
 test('unrelated renderer requests cannot hide or show the protected probe',()=>{
  const hide=harness.ipc.get('peek-probe:hide');const show=harness.ipc.get('peek-probe:show');
  expect(typeof hide).toBe('function');expect(typeof show).toBe('function');
  hide!({sender:{}});expect(island().visible).toBe(true);
- pressShortcut();show!({sender:{}});expect(island().visible).toBe(false);
+ harness.shortcuts.get('F8')!();show!({sender:{}});expect(island().visible).toBe(false);
 });
 
-test('button fallback can hide and restore when the shortcut is unavailable',()=>{
- harness.registrationAllowed=false;const hide=harness.ipc.get('peek-probe:hide');const show=harness.ipc.get('peek-probe:show');
+test('F8 conflicts are visible and the buttons still work',async()=>{
+ await startProbe(false);
+ expect(harness.shortcuts.size).toBe(0);
+ expect(harness.windows[0].setTitle).toHaveBeenCalledWith('Peek controlled test slide (F8 unavailable)');
+ const hide=harness.ipc.get('peek-probe:hide');const show=harness.ipc.get('peek-probe:show');
  expect(typeof hide).toBe('function');expect(typeof show).toBe('function');
  hide!({sender:island().webContents});expect(island().visible).toBe(false);
  show!({sender:harness.windows[0].webContents});expect(island().visible).toBe(true);
