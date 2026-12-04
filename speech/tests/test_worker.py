@@ -49,6 +49,40 @@ def test_load_never_opens_microphone():
     rows,audios=execute([request("load","l",{"model":{}})])
     assert rows[0]["ok"] is True and audios==[]
 
+def test_pause_and_close_release_input_at_each_stop_acknowledgment():
+    captures = []
+    observed = []
+
+    def audio_factory(device, callback):
+        assert all(capture.closed for capture in captures)
+        capture = Audio(callback)
+        captures.append(capture)
+        return capture
+
+    class Output(io.StringIO):
+        def write(self, line):
+            row = json.loads(line)
+            if row.get("id") in {"load", "pause", "close", "shutdown"}:
+                observed.append((row["id"], row["ok"], tuple(capture.closed for capture in captures)))
+            return super().write(line)
+
+    commands = [
+        request("load", "load", {"model": {}}),
+        request("start", "start", {"runId": "first", "deviceId": "0"}),
+        request("stop", "pause", {"runId": "first"}),
+        request("start", "resume", {"runId": "second", "deviceId": "0"}),
+        request("stop", "close", {"runId": "second"}),
+        request("shutdown", "shutdown"),
+    ]
+    source = io.BytesIO("".join(json.dumps(command) + "\n" for command in commands).encode())
+    assert run_worker(source, Output(), audio_factory, lambda *_: Recognizer()) == 0
+    assert observed == [
+        ("load", True, ()),
+        ("pause", True, (True,)),
+        ("close", True, (True, True)),
+        ("shutdown", True, (True, True)),
+    ]
+
 @pytest.mark.parametrize("code",["device-unavailable","permission-denied","overloaded"])
 def test_microphone_error_is_structured(code):
     def fail(device,cb):raise AudioFailure(code,"test")

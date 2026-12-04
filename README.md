@@ -17,6 +17,12 @@ npm run probe:capture
 
 Node 24 LTS. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. Click the probe and press/release H to hide it; it stays hidden until H is pressed again. Escape exits while visible. Hide Peek on the probe and Show Peek on the test slide provide a mouse fallback. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps keyboard-triggered hiding visible; the Hide Peek / Show Peek buttons still work. The handler does not cancel key-down, because the actual Electron runtime otherwise omits its matching key-up. npm test includes a hidden real-Electron regression and verifies the sandboxed button bridge. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
 
+## Local Windows live reader
+
+On the reference Windows laptop, run `npm run read:live` from this checkout. Paste one English script into the Peek window and choose **Load script**. When the local Parakeet model is ready, choose **Start** and begin reading. **Pause** releases the microphone and keeps your place. **Resume** listens again from that position. **Close** releases the microphone and shuts down the worker. The script is held in memory for the open window.
+
+The launcher uses the existing speech virtual environment, the verified Parakeet Q4 model and transcribe.cpp under `D:/PeekCache/handy-reference`, the GTX 1650 Ti Vulkan backend, and the default microphone. Set `PEEK_MIC_DEVICE` to an enumerated input ID if needed. For different local asset locations, set `PEEK_PYTHON`, `PEEK_TRANSCRIBE_PYTHONPATH`, or `PEEK_PARAKEET_MODEL`. This development entry point requests Windows capture protection before displaying the reader.
+
 ## Speech development
 
 An isolated Python 3.12 environment and pinned packages are in speech/uv.lock. This run installed uv under D:/PeekCache/tools and managed Python under D:/PeekCache/python; it did not replace the default Python. Large caches/models use D:/PeekCache (about 254 GiB free at start).

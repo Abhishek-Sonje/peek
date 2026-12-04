@@ -9,6 +9,7 @@
     "build": "electron-vite build",
     "probe:capture": "npm run build && electron out/main/capture.js",
     "read:script": "tsx tools/read-script.ts",
+    "read:live": "npm run build && electron out/main/live-reading.js",
     "verify:capture": "node tools/verify-capture.mjs docs/evidence/capture.json"
   },
   "devDependencies": {

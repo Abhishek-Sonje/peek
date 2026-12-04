@@ -1,0 +1,11 @@
+const {contextBridge, ipcRenderer} = require('electron');
+
+contextBridge.exposeInMainWorld('peekLiveReading', {
+  load: source => ipcRenderer.invoke('live-reading:command', 'load', source),
+  start: () => ipcRenderer.invoke('live-reading:command', 'start'),
+  pause: () => ipcRenderer.invoke('live-reading:command', 'pause'),
+  close: () => ipcRenderer.invoke('live-reading:command', 'close'),
+  onState(callback) {
+    ipcRenderer.on('live-reading:state', (_event, state) => callback(state));
+  },
+});

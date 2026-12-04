@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>Peek Live Reader</title>
+  <link rel="stylesheet" href="./live-reading.css">
+  <script src="./reader-lines.js" defer></script>
+  <script src="./live-reading-renderer.js" defer></script>
+</head>
+<body>
+  <header>
+    <span>Peek</span>
+    <button id="close" type="button">Close</button>
+  </header>
+  <main>
+    <form>
+      <label for="script">Paste a script</label>
+      <textarea id="script" rows="4" autofocus></textarea>
+      <button type="submit">Load script</button>
+    </form>
+    <section id="reading" aria-label="Live reader" hidden>
+      <div id="reader">
+        <div class="line"></div>
+        <div class="line"></div>
+      </div>
+      <button id="toggle" type="button">Start</button>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

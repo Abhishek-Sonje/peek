@@ -154,19 +154,29 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--assets-dir",type=Path,required=True)
-    parser.add_argument("--replay",type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--replay", type=Path)
+    source.add_argument("--parakeet-live", action="store_true")
     args=parser.parse_args()
+    if args.parakeet_live and sys.platform != "win32":
+        parser.error("Parakeet live reading is available on the local Windows setup")
     from .models import create_recognizer
 
     with ExitStack() as resources:
         def load_recognizer(model, assets):
             resources.close()
-            if model.get("runtime") != "parakeet-vulkan-replay":
+            runtime = model.get("runtime")
+            if runtime not in ("parakeet-vulkan-replay", "parakeet-vulkan-live"):
                 return create_recognizer(model, assets)
             from .parakeet_reading import MODEL_ID, ParakeetReadingRecognizer
 
-            if args.replay is None or model.get("id") != MODEL_ID:
-                raise ValueError("Parakeet requires an explicit WAV replay and the verified benchmark model")
+            allowed_runtime = None
+            if args.replay is not None:
+                allowed_runtime = "parakeet-vulkan-replay"
+            elif args.parakeet_live:
+                allowed_runtime = "parakeet-vulkan-live"
+            if runtime != allowed_runtime or model.get("id") != MODEL_ID:
+                raise ValueError("Parakeet requires an explicit input mode and the verified model")
             with ExitStack() as loading:
                 recognizer = ParakeetReadingRecognizer(Path(model["modelFile"]), model["deviceName"], loading)
                 resources.enter_context(loading.pop_all())

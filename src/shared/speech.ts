@@ -1,6 +1,6 @@
 export interface SpeechUpdate {v:1;runId:string;segmentId:string;revision:number;text:string;isFinal:boolean;audioEndMs:number;producedAtMs:number}
-export type ModelRef = SherpaModelRef | ParakeetReplayModelRef;
-export interface ParakeetReplayModelRef {id:string;runtime:'parakeet-vulkan-replay';modelFile:string;deviceName:string}
+export type ModelRef = SherpaModelRef | ParakeetModelRef;
+export interface ParakeetModelRef {id:string;runtime:'parakeet-vulkan-replay' | 'parakeet-vulkan-live';modelFile:string;deviceName:string}
 export interface SherpaModelRef {id:string;root:string;files:{encoder:string;decoder:string;joiner:string;tokens:string};runtime:'sherpa-online-transducer'}
 export interface DeviceInfo {id:string;name:string;defaultSampleRate:number}
 export interface SpeechError {runId?:string;code:'device-unavailable'|'permission-denied'|'overloaded'|'model-invalid'|'worker-exited';message:string}

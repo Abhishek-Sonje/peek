@@ -1,0 +1,105 @@
+import {spawn} from 'node:child_process';
+import {delimiter, join} from 'node:path';
+import {app, BrowserWindow, ipcMain, screen} from 'electron';
+import {createLiveReading} from './liveReading';
+import {createProtectedWindow} from './platform/protectedWindow';
+import {createSpeechPort} from './speech/SpeechPort';
+
+let reading: ReturnType<typeof createLiveReading> | undefined;
+let closeTask: Promise<void> | undefined;
+let readerWindow: BrowserWindow | undefined;
+
+function close(exitCode = 0) {
+  closeTask ??= (async () => {
+    try { await reading?.close(); }
+    finally {
+      if (readerWindow && !readerWindow.isDestroyed()) readerWindow.destroy();
+      app.exit(exitCode);
+    }
+  })().catch(() => { /* The speech port terminates an unavailable worker. */ });
+  return closeTask;
+}
+
+async function open() {
+  if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
+  app.setName('Peek Live Reader');
+  app.setPath('userData', join(app.getPath('appData'), 'Peek Live Reader'));
+  await app.whenReady();
+
+  const root = process.cwd();
+  const assets = join(root, 'src/renderer');
+  const cache = 'D:/PeekCache/handy-reference';
+  const pythonPath = [process.env.PEEK_TRANSCRIBE_PYTHONPATH ?? join(cache, 'python'), process.env.PYTHONPATH]
+    .filter(Boolean).join(delimiter);
+  const port = createSpeechPort({
+    executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
+    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live'],
+    assetDirectory: join(root, 'tools/speech-assets'),
+    requestTimeoutMs: 25_000,
+    spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
+  });
+  reading = createLiveReading(port, {
+    id: 'parakeet-unified-en-0.6b-Q4_K_M',
+    runtime: 'parakeet-vulkan-live',
+    modelFile: process.env.PEEK_PARAKEET_MODEL ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
+    deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
+  }, process.env.PEEK_MIC_DEVICE ?? 'default', state => {
+    if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
+  });
+
+  ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
+    const window = readerWindow;
+    const contents = window?.webContents;
+    if (!reading || closeTask || !window || !contents || event.sender !== contents ||
+        event.senderFrame !== contents.mainFrame) return;
+    switch (command) {
+      case 'load': {
+        const result = await reading.load(source);
+        if (result.words && !closeTask && !window.isDestroyed()) {
+          const [width] = window.getContentSize();
+          window.setContentSize(width, 184);
+        }
+        return result;
+      }
+      case 'start': return reading.start();
+      case 'pause': return reading.pause();
+      case 'close': void close(); break;
+    }
+  });
+
+  const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
+  const width = Math.min(area.width, 620);
+  await createProtectedWindow(options => {
+    const window = new BrowserWindow({
+      ...options,
+      title: 'Peek Live Reader',
+      x: area.x + Math.floor((area.width - width) / 2),
+      y: area.y + 8,
+      width,
+      height: 270,
+      frame: false,
+      resizable: false,
+      webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
+    });
+    readerWindow = window;
+    const contents = window.webContents;
+    contents.on('will-navigate', event => event.preventDefault());
+    contents.once('did-finish-load', () => contents.once('did-start-navigation', () => void close()));
+    contents.on('render-process-gone', () => void close());
+    window.on('close', event => {
+      event.preventDefault();
+      void close();
+    });
+    window.once('closed', () => void close());
+    return window;
+  }, join(assets, 'live-reading.html'));
+}
+
+app.on('before-quit', event => {
+  event.preventDefault();
+  void close();
+});
+void open().catch(cause => {
+  console.error(cause instanceof Error ? cause.message : 'Peek could not open the live reader.');
+  void close(1);
+});
