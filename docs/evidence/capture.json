@@ -382,7 +382,8 @@
       "userVerification": {
         "status": "passed",
         "basis": "The user confirmed Peek exclusion in single-window capture",
-        "artifactReview": "not-reviewed",
+        "recordingSaved": false,
+        "artifactReview": "waived",
         "scope": "OpenScreen 1.5.0.0 single-window capture on Windows 11 build 26300 x64"
       }
     },
@@ -408,7 +409,8 @@
       "userVerification": {
         "status": "passed",
         "basis": "The user confirmed Peek exclusion in whole-display capture",
-        "artifactReview": "not-reviewed",
+        "recordingSaved": false,
+        "artifactReview": "waived",
         "scope": "OpenScreen 1.5.0.0 whole-display capture on Windows 11 build 26300 x64"
       }
     },
