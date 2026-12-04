@@ -47,6 +47,22 @@ def verify_file(path,entry):
     with path.open("rb") as file:digest=hashlib.file_digest(file,"sha256").hexdigest()
     if digest!=entry["sha256"]:raise ValueError(f"Asset checksum mismatch: {path.name}")
 
+def verified_vad_path(assets):
+    path = Path(assets) / "silero_vad.onnx"
+    lock = json.loads((Path(assets) / "vad.lock.json").read_text())
+    verify_file(path, lock)
+    return path
+
+def create_vad(path, silence_seconds=.032):
+    import sherpa_onnx
+    config = sherpa_onnx.VadModelConfig()
+    config.silero_vad.model = str(path)
+    config.silero_vad.min_speech_duration = .032
+    config.silero_vad.min_silence_duration = silence_seconds
+    config.silero_vad.window_size = 512
+    config.sample_rate = 16000
+    return sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=30)
+
 def model_ref(model_id,cache_root=None,lock_path=None):
     lock_path=Path(lock_path or Path(__file__).resolve().parents[2]/"tools/models.lock.json")
     lock=json.loads(lock_path.read_text())
@@ -65,19 +81,14 @@ class StreamingRecognizer:
             path=Path(model["files"][key])
             if not path.is_absolute() or not path.is_file() or not path.resolve().is_relative_to(root.resolve()):raise ValueError(f"Invalid model asset {key}")
             paths[key]=str(path)
-        vad_path=Path(assets)/"silero_vad.onnx"
-        vad_lock=json.loads((Path(assets)/"vad.lock.json").read_text())
-        verify_file(vad_path,vad_lock)
+        vad_path=verified_vad_path(assets)
         # VAD owns segment boundaries. Sherpa endpoints must not split or eat
         # a new onset while waiting for audio that the gate intentionally drops.
         self.recognizer=sherpa_onnx.OnlineRecognizer.from_transducer(**paths,num_threads=threads,sample_rate=16000,feature_dim=80,provider="cpu",enable_endpoint_detection=False)
-        config=sherpa_onnx.VadModelConfig()
-        config.silero_vad.model=str(vad_path);config.silero_vad.min_speech_duration=.032
-        config.silero_vad.min_silence_duration=.032;config.silero_vad.window_size=512;config.sample_rate=16000
         # The small English Zipformer loses much of quiet input at the original level.
         # Apply at most 12 dB before both VAD and recognition, with unity gain for loud input.
         max_gain = 10 ** (12 / 20) if model.get("id") == "zipformer-en-20m-int8" else 1.0
-        detector = sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=30)
+        detector = create_vad(vad_path)
         self.gate = VadGate(detector, max_gain=max_gain)
         self.reset()
         warm=self.recognizer.create_stream();warm.accept_waveform(16000,np.zeros(8000,dtype=np.float32))

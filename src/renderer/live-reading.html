@@ -24,7 +24,15 @@
         <div class="line"></div>
         <div class="line"></div>
       </div>
-      <button id="toggle" type="button">Start</button>
+      <div class="reading-controls">
+        <button id="toggle" type="button">Start</button>
+        <select id="cue-mode" aria-label="Read-ahead cue" hidden>
+          <option value="current">Current highlight</option>
+          <option value="one">Fixed cue · 1 word ahead</option>
+          <option value="two">Fixed cue · 2 words ahead</option>
+          <option value="pace">Pace cue · up to 1 word ahead</option>
+        </select>
+      </div>
     </section>
     <p id="status" role="status"></p>
   </main>

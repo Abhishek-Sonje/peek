@@ -31,7 +31,7 @@ textarea {
   font: inherit;
 }
 
-button {
+button, select {
   -webkit-app-region: no-drag;
   padding: 4px 11px;
   border: 1px solid #606570;
@@ -47,4 +47,10 @@ button:disabled { opacity: .6; cursor: default; }
 #reader { margin-bottom: 6px; color: #bdc2cd; font: 22px/1.4 system-ui, sans-serif; }
 .line { height: 1.4em; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 mark { background: #385873; border-radius: 3px; color: #fff; }
+.reading-controls { display: flex; align-items: center; gap: 10px; }
+.cue-word {
+  color: #ffd390;
+  text-decoration: underline dotted #ffd390;
+  text-underline-offset: .17em;
+}
 #status { min-height: 1.4em; margin: 5px 0 0; color: #c5c9d3; }

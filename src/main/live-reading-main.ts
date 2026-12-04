@@ -22,8 +22,10 @@ function close(exitCode = 0) {
 
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
-  app.setName('Peek Live Reader');
-  app.setPath('userData', join(app.getPath('appData'), 'Peek Live Reader'));
+  const cueExperiment = process.argv.includes('--cue-experiment');
+  const title = cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
+  app.setName(title);
+  app.setPath('userData', join(app.getPath('appData'), title));
   await app.whenReady();
 
   const root = process.cwd();
@@ -33,7 +35,7 @@ async function open() {
     .filter(Boolean).join(delimiter);
   const port = createSpeechPort({
     executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
-    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live'],
+    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...(cueExperiment ? ['--cue-activity'] : [])],
     assetDirectory: join(root, 'tools/speech-assets'),
     requestTimeoutMs: 25_000,
     spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
@@ -45,7 +47,7 @@ async function open() {
     deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
   }, process.env.PEEK_MIC_DEVICE ?? 'default', state => {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
-  });
+  }, {cueExperiment});
 
   ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
     const window = readerWindow;
@@ -55,7 +57,7 @@ async function open() {
     switch (command) {
       case 'load': {
         const result = await reading.load(source);
-        if (result.words && !closeTask && !window.isDestroyed()) {
+        if ('words' in result && !closeTask && !window.isDestroyed()) {
           const [width] = window.getContentSize();
           window.setContentSize(width, 184);
         }
@@ -63,6 +65,7 @@ async function open() {
       }
       case 'start': return reading.start();
       case 'pause': return reading.pause();
+      case 'set-cue': return reading.setCueMode(source);
       case 'close': void close(); break;
     }
   });
@@ -72,7 +75,7 @@ async function open() {
   await createProtectedWindow(options => {
     const window = new BrowserWindow({
       ...options,
-      title: 'Peek Live Reader',
+      title,
       x: area.x + Math.floor((area.width - width) / 2),
       y: area.y + 8,
       width,
@@ -82,6 +85,7 @@ async function open() {
       webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
     });
     readerWindow = window;
+    if (cueExperiment) window.on('page-title-updated', event => event.preventDefault());
     const contents = window.webContents;
     contents.on('will-navigate', event => event.preventDefault());
     contents.once('did-finish-load', () => contents.once('did-start-navigation', () => void close()));

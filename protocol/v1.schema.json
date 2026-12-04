@@ -16,6 +16,9 @@
     },
     {
       "$ref": "#/$defs/replayEndEvent"
+    },
+    {
+      "$ref": "#/$defs/speechActivityEvent"
     }
   ],
   "$defs": {
@@ -197,6 +200,25 @@
         },
         "data": {
           "$ref": "#/$defs/update"
+        }
+      },
+      "additionalProperties": false
+    },
+    "speechActivityEvent": {
+      "type": "object",
+      "required": ["v", "event", "data"],
+      "properties": {
+        "v": {"const": 1},
+        "event": {"const": "speech-activity"},
+        "data": {
+          "type": "object",
+          "required": ["runId", "speaking", "audioEndMs"],
+          "properties": {
+            "runId": {"type": "string", "minLength": 1, "maxLength": 128},
+            "speaking": {"type": "boolean"},
+            "audioEndMs": {"type": "number", "minimum": 0}
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

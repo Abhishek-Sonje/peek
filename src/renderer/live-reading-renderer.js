@@ -4,6 +4,7 @@ const scriptInput = document.querySelector('#script');
 const loadButton = pasteForm.querySelector('button');
 const readingPanel = document.querySelector('#reading');
 const toggleButton = document.querySelector('#toggle');
+const cueMode = document.querySelector('#cue-mode');
 const closeButton = document.querySelector('#close');
 const statusText = document.querySelector('#status');
 const reader = createReaderLines(document.querySelector('#reader'));
@@ -26,6 +27,7 @@ let state = {phase: 'idle', wordIndex: 0};
 let changing = false;
 let closing = false;
 let renderedWord;
+let renderedCue;
 
 function isListening() {
   return state.phase === 'following' || state.phase === 'holding';
@@ -33,9 +35,10 @@ function isListening() {
 
 function render() {
   if (readingPanel.hidden || closing) return;
-  if (renderedWord !== state.wordIndex) {
+  if (renderedWord !== state.wordIndex || renderedCue !== state.cueWordIndex) {
     renderedWord = state.wordIndex;
-    reader.show(renderedWord);
+    renderedCue = state.cueWordIndex;
+    reader.show(renderedWord, renderedCue);
   }
   toggleButton.textContent = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
   toggleButton.disabled = changing || state.phase === 'completed' ||
@@ -65,6 +68,7 @@ pasteForm.addEventListener('submit', async event => {
     scriptInput.value = '';
     pasteForm.hidden = true;
     readingPanel.hidden = false;
+    cueMode.hidden = !result.cueExperiment;
     reader.layout(result.words);
     render();
     (toggleButton.disabled ? closeButton : toggleButton).focus();
@@ -93,6 +97,10 @@ toggleButton.addEventListener('click', async () => {
   }
   if (failed && !closing) statusText.textContent = 'The reader could not reach the speech controls. Close and reopen Peek.';
   if (!closing && document.activeElement === document.body) (toggleButton.disabled ? closeButton : toggleButton).focus();
+});
+
+cueMode.addEventListener('change', () => {
+  void bridge.setCueMode(cueMode.value).catch(() => {});
 });
 
 closeButton.addEventListener('click', () => {

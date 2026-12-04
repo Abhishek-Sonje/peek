@@ -1,6 +1,6 @@
 import {expect, test, vi} from 'vitest';
 import {createLiveReading} from '../../src/main/liveReading';
-import type {ModelRef, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
+import type {ModelRef, SpeechActivity, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
 import {passage, u} from '../fixtures/tracking/cases';
 
 const model: ModelRef = {id: 'test', runtime: 'parakeet-vulkan-live', modelFile: '', deviceName: 'test'};
@@ -81,6 +81,53 @@ test('live reading starts explicitly, releases input on Pause and Close, and dis
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'following', wordIndex: 2}));
   } finally {
     permitRelease.release();
+    await reader.close();
+  }
+});
+
+test('Pause immediately clears the cue and resume waits for fresh speech and alignment', async () => {
+  let activity!: (event: SpeechActivity) => void;
+  let update!: (event: SpeechUpdate) => void;
+  let runId = '';
+  let at = 600;
+  const stopEntered = barrier();
+  const releaseStop = barrier();
+  const publish = vi.fn();
+  const speech: SpeechPort = {
+    async loadModel() {}, async listDevices() {return [];},
+    async start(input) {runId = input.runId;},
+    async stop() {stopEntered.release(); await releaseStop.reached;},
+    async close() {},
+    onUpdate(fn) {update = fn; return () => {};},
+    onError() {return () => {};},
+    onActivity(fn) {activity = fn; return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {cueExperiment: true, now: () => at});
+  try {
+    await reader.load(passage);
+    reader.setCueMode('two');
+    await reader.start();
+    const firstRun = runId;
+    activity({runId, speaking: true, audioEndMs: 0});
+    update(u(runId, 'a', 1, 'today we open'));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 2, cueWordIndex: 4}));
+    const pause = reader.pause();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 2, cueWordIndex: null}));
+    await stopEntered.reached;
+    activity({runId, speaking: true, audioEndMs: 150});
+    update(u(runId, 'a', 2, 'today we open the red door'));
+    releaseStop.release();
+    await pause;
+    await reader.start();
+    activity({runId: firstRun, speaking: true, audioEndMs: 0});
+    update(u(runId, 'a', 1, 'today we open the red'));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 4, cueWordIndex: null}));
+    activity({runId, speaking: true, audioEndMs: 100});
+    at = 1000;
+    update(u(runId, 'a', 2, 'today we open the red door'));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 5, cueWordIndex: 7}));
+  } finally {
+    releaseStop.release();
     await reader.close();
   }
 });

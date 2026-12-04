@@ -9,9 +9,10 @@ import time
 from .protocol import read_requests,failure,MAX_LINE
 from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,classify_audio_error,list_devices
 
-def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,replay_path=None):
+def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,replay_path=None,activity_factory=None):
     born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
     restart_error = None
+    activity = None
     def send(row):
         encoded=json.dumps(row,ensure_ascii=True,separators=(",",":"))
         if len(encoded.encode())>MAX_LINE:raise AudioFailure("overloaded","Output exceeds 1 MiB")
@@ -26,6 +27,8 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
             self.eof = False
             self.last_input=time.monotonic()
             recognizer.reset()
+            if activity is not None:
+                activity.reset()
             try:
                 if replay_path is None:
                     self.audio=audio_factory(device_id,self.callback)
@@ -65,7 +68,14 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                     if self.fault:break
                     if self.resampler is None:self.resampler=StreamResampler(self.rate)
                     self.end_ms=end_sample/self.rate*1000
-                    self.publish(recognizer.feed(self.resampler.process(samples),self.end_ms))
+                    converted = self.resampler.process(samples)
+                    if activity is not None:
+                        speaking = activity.observe(converted)
+                        if speaking is not None:
+                            send({"v":1,"event":"speech-activity","data":{
+                                "runId":self.run_id,"speaking":speaking,"audioEndMs":self.end_ms,
+                            }})
+                    self.publish(recognizer.feed(converted,self.end_ms))
                 if not self.fault and not restart_error and self.resampler:
                     tail = self.resampler.finish()
                     if len(tail):
@@ -124,7 +134,9 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                 elif method=="load":
                     if active:raise AudioFailure("model-invalid","Stop capture before loading")
                     recognizer=None
-                    try:recognizer=recognizer_factory(params["model"],assets_dir)
+                    try:
+                        activity = activity_factory(assets_dir) if activity_factory is not None else None
+                        recognizer=recognizer_factory(params["model"],assets_dir)
                     except Exception as exc:raise AudioFailure("model-invalid",str(exc)) from exc
                 elif method=="start":
                     if active:raise AudioFailure("device-unavailable","Capture already active")
@@ -157,6 +169,7 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--replay", type=Path)
     source.add_argument("--parakeet-live", action="store_true")
+    parser.add_argument("--cue-activity", action="store_true")
     args=parser.parse_args()
     if args.parakeet_live and sys.platform != "win32":
         parser.error("Parakeet live reading is available on the local Windows setup")
@@ -182,6 +195,11 @@ def main():
                 resources.enter_context(loading.pop_all())
                 return recognizer
 
-        return run_worker(sys.stdin.buffer, sys.stdout, Microphone, load_recognizer, args.assets_dir, args.replay)
+        activity_factory = None
+        if args.cue_activity:
+            from .cue_activity import CueActivity
+            activity_factory = CueActivity
+        return run_worker(sys.stdin.buffer, sys.stdout, Microphone, load_recognizer, args.assets_dir, args.replay,
+                          activity_factory)
 
 if __name__=="__main__":raise SystemExit(main())

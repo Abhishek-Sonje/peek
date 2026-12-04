@@ -21,7 +21,7 @@ function createReaderLines(reader) {
     }
   }
 
-  function render(line, words, activeIndex) {
+  function render(line, words, activeIndex, cueIndex) {
     const content = document.createDocumentFragment();
     for (const [position, word] of (words ?? []).entries()) {
       if (position) content.append(' ');
@@ -29,6 +29,11 @@ function createReaderLines(reader) {
         const highlight = document.createElement('mark');
         highlight.textContent = word.text;
         content.append(highlight);
+      } else if (word.index === cueIndex) {
+        const cue = document.createElement('span');
+        cue.className = 'cue-word';
+        cue.textContent = word.text;
+        content.append(cue);
       } else {
         content.append(word.text);
       }
@@ -38,10 +43,10 @@ function createReaderLines(reader) {
 
   return {
     layout,
-    show(wordIndex) {
+    show(wordIndex, cueIndex) {
       const line = lineByWord[wordIndex];
-      render(currentLine, lines[line], wordIndex);
-      render(nextLine, lines[line + 1], wordIndex);
+      render(currentLine, lines[line], wordIndex, cueIndex);
+      render(nextLine, lines[line + 1], wordIndex, cueIndex);
     },
   };
 }
