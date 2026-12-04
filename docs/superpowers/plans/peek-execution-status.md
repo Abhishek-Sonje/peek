@@ -29,6 +29,20 @@ Deterministic tests cover capture release at the worker acknowledgment and rejec
 
 **Post-fix manual observation.** The rebuilt reader highlighted `circle` while listening and held it in the Paused state. The log includes other highlighted words between `door.` and `circle`. The reader did not save audio or recognizer text, so the live three-word-only condition awaits user confirmation. The temporary test copy paused capture 30 seconds after Start, even during speech. The regular Windows reader has no elapsed-time cutoff.
 
+### Windows reader following profile (5 December 2026)
+
+The approved tempo-adjusted 150 WPM WAV and its 12 existing confirmed word ends were replayed through the current Windows tracker and live-reader renderer at `6a16a4c`. All 12 marked words were accepted on their first placeable Parakeet partial. The replay finished with 132 directly accepted script positions and a 120 ms peak audio queue. [Profile evidence](../../evidence/speech-desktop-following-profile.json)
+
+| Milestone from the saved word end | Median | p95 |
+| --- | ---: | ---: |
+| First placeable Parakeet partial | 519.9 ms | 631.3 ms |
+| Tracker acceptance | 520.3 ms | 631.8 ms |
+| First observed highlight frame | 526.3 ms | 645.6 ms |
+
+The emitting call consumed audio through 405 ms past the marked word end at the median and spent 113.1 ms in the decoder feed call. The median from usable partial to tracker acceptance was 0.38 ms. Acceptance to the observed highlight frame took 8.12 ms median and 13.79 ms p95. Seven frame timestamps came from the Electron subscription callback and five from targeted compositor snapshots. These are elapsed times through frame observation and exclude display scan-out.
+
+The dominant measured wait is before the first usable decoder output. The earlier 80 ms lookahead comparison on the same WAV lost five direct accepts, so this profile supplies no evidence of a coverage-preserving reduction from that setting. The timing instrumentation ran in a temporary copy with the regular reader layout. No new recording or listening review was needed.
+
 **Decoder decision.** Continue with the warmed Parakeet Unified Q4 benchmark on the GTX 1650 Ti Vulkan device, four CPU threads, 160 ms chunks and 160 ms lookahead, on AC. The verified 150 WPM offline replay missed the median target on 12 words. The instrumented replay pointed to partial output timing and decoder compute, with under 1 ms from emission to cursor publication. Cutting lookahead to 80 ms lost five accepted positions and missed the median target on repeat. An 80 ms chunk overloaded the queue; 120 ms right context and 4,000 ms left context were rejected at initialization. A single exploratory six-thread replay had about 521 ms median with the same accepted positions and about 116 ms median decoder-call time. The four-thread setup later met both targets on natural live speech. [Replay trace evidence](../../evidence/speech-parakeet-replay-delay-breakdown.json)
 
 ### Windows Parakeet resource audit

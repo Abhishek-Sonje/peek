@@ -1,0 +1,97 @@
+{
+  "baselineCommit": "6a16a4c",
+  "electron": "45.4.1",
+  "sampleId": "3dee8b2070539a3802e5",
+  "wavSha256": "fc24dfe0ac80705359eded6e130df8b8f3bf52c1de4cdcad5c94ef5dc0a7a0f5",
+  "audioEndMs": 74895.14583333333,
+  "peakQueueMs": 120,
+  "finalPhase": "completed",
+  "acceptedPositions": 132,
+  "clockCalibrationHalfWidthMs": 0.023600000888109207,
+  "coverage": {
+    "marked": 12,
+    "allStages": 12,
+    "acceptedOnFirstPlaceable": 12,
+    "domObservations": 132,
+    "compositorObservations": 133,
+    "frameMethods": {
+      "subscription": 7,
+      "snapshot": 5
+    }
+  },
+  "statsMs": {
+    "endToPlaceable": {
+      "median": 519.93,
+      "p95": 631.33,
+      "max": 640.69
+    },
+    "endToAccepted": {
+      "median": 520.29,
+      "p95": 631.81,
+      "max": 641.11
+    },
+    "endToHighlight": {
+      "median": 526.29,
+      "p95": 645.6,
+      "max": 655.18
+    },
+    "audioAfterWordEnd": {
+      "median": 405,
+      "p95": 509,
+      "max": 520
+    },
+    "queueAndResample": {
+      "median": 5.01,
+      "p95": 15.62,
+      "max": 15.69
+    },
+    "emittingDecodeCall": {
+      "median": 113.1,
+      "p95": 115.31,
+      "max": 116.01
+    },
+    "placeableToDecision": {
+      "median": 0.38,
+      "p95": 0.62,
+      "max": 0.75
+    },
+    "workerToReceipt": {
+      "median": 0.24,
+      "p95": 0.32,
+      "max": 0.32
+    },
+    "receiptToDecision": {
+      "median": 0.15,
+      "p95": 0.3,
+      "max": 0.43
+    },
+    "decisionToPublish": {
+      "median": 0,
+      "p95": 0,
+      "max": 0
+    },
+    "decisionToHighlight": {
+      "median": 8.12,
+      "p95": 13.79,
+      "max": 14.06
+    },
+    "decisionToRendererDom": {
+      "median": 0.48,
+      "p95": 0.56,
+      "max": 0.57
+    }
+  },
+  "measuredOn": "2026-12-05",
+  "platform": "Windows 11 x64 reference laptop",
+  "model": "Parakeet Unified Q4 with transcribe.cpp 0.4.1, GTX 1650 Ti Vulkan, four CPU threads, 160 ms chunk and lookahead",
+  "input": "Approved tempo-adjusted 150 WPM WAV and the 12 existing confirmed word ends",
+  "method": {
+    "timeZero": "The paced replay epoch plus the saved word-end offset. Python and Electron host clocks were bracketed before and after playback.",
+    "firstPlaceable": "The first partial with contextual placement for the marked word, screened for earlier unique endings or exact contextual occurrences inside a longer partial. A direct tracker acceptance also establishes placement.",
+    "acceptance": "Immediately after the current tracker evaluated the accepting update.",
+    "highlight": "Earliest observed Electron compositor callback or snapshot displaying the marker updated in the same renderer task as the highlight. Snapshot-assisted observations are measured upper bounds and include capture delivery. The marker was outside the layout in a temporary profiling copy.",
+    "dom": "Host receipt of the renderer notification immediately after the marked highlight DOM update.",
+    "decoder": "Time between the start and return of the emitting decoder feed call. Post-end audio is how much later WAV input this feed consumed.",
+    "limits": "Replay only. The compositor measurement excludes physical display scan-out. Listening-mark uncertainty and capture delivery overhead were not independently calibrated."
+  }
+}
