@@ -365,24 +365,52 @@
       "osVersion": "11 10.0.26300",
       "arch": "x64",
       "app": "OpenScreen",
-      "appVersion": "not-tested",
+      "appVersion": "1.5.0.0",
       "mode": "window",
       "scenario": "show-hide-switch-controls-fullscreen",
       "status": "not-tested",
-      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
-      "evidencePath": null
+      "observedOnLocal": "2026-12-04",
+      "probeElectronVersion": "45.4.1",
+      "observation": {
+        "source": "User verification on the Windows reference laptop",
+        "normalDesktopOverlayAbsent": true,
+        "reviewedAllFrames": false,
+        "detail": "The user confirmed that Peek was absent from the OpenScreen window capture and that the test script, probe controls and F8 worked."
+      },
+      "evidencePath": null,
+      "reportedSourceCommit": "7f786d3",
+      "userVerification": {
+        "status": "passed",
+        "basis": "The user confirmed Peek exclusion in single-window capture",
+        "artifactReview": "not-reviewed",
+        "scope": "OpenScreen 1.5.0.0 single-window capture on Windows 11 build 26300 x64"
+      }
     },
     {
       "os": "Windows",
       "osVersion": "11 10.0.26300",
       "arch": "x64",
       "app": "OpenScreen",
-      "appVersion": "not-tested",
+      "appVersion": "1.5.0.0",
       "mode": "display",
       "scenario": "show-hide-switch-controls-fullscreen",
       "status": "not-tested",
-      "observation": "No configured controlled recording/receiving setup used for this app in this run.",
-      "evidencePath": null
+      "observedOnLocal": "2026-12-04",
+      "probeElectronVersion": "45.4.1",
+      "observation": {
+        "source": "User verification on the Windows reference laptop",
+        "normalDesktopOverlayAbsent": true,
+        "reviewedAllFrames": false,
+        "detail": "The user confirmed that Peek was absent from the OpenScreen whole-display capture and that the test script, probe controls and F8 worked."
+      },
+      "evidencePath": null,
+      "reportedSourceCommit": "7f786d3",
+      "userVerification": {
+        "status": "passed",
+        "basis": "The user confirmed Peek exclusion in whole-display capture",
+        "artifactReview": "not-reviewed",
+        "scope": "OpenScreen 1.5.0.0 whole-display capture on Windows 11 build 26300 x64"
+      }
     },
     {
       "os": "macOS",
