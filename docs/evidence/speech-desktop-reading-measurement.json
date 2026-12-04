@@ -1,0 +1,83 @@
+{
+  "measuredAt": "2026-12-04T14:34:10+05:30",
+  "source": "checksum-verified saved WAV",
+  "status": "complete",
+  "failures": [],
+  "electronExitCode": 0,
+  "electronVersion": "45.4.1",
+  "protection": "requested",
+  "launchToReadyMs": 13577.61,
+  "replay": {
+    "audioEndMs": 62000,
+    "peakQueueMs": 120,
+    "lastWordIndex": 149,
+    "scriptWords": 150
+  },
+  "steadyStateRss": {
+    "status": "complete",
+    "failures": [],
+    "samples": 225,
+    "intervalMs": 250.0,
+    "windowSeconds": 56.86,
+    "maxSampleAcquisitionMs": 16.43,
+    "processes": [
+      {
+        "pid": 6208,
+        "role": "reading-renderer",
+        "samples": 225,
+        "peakRssBytes": 78180352
+      },
+      {
+        "pid": 9896,
+        "role": "utility",
+        "samples": 225,
+        "peakRssBytes": 48365568
+      },
+      {
+        "pid": 11112,
+        "role": "electron-main",
+        "samples": 225,
+        "peakRssBytes": 120958976
+      },
+      {
+        "pid": 11928,
+        "role": "gpu-process",
+        "samples": 225,
+        "peakRssBytes": 120651776
+      },
+      {
+        "pid": 20524,
+        "role": "other",
+        "samples": 225,
+        "peakRssBytes": 7929856
+      },
+      {
+        "pid": 21292,
+        "role": "speech-worker-launcher",
+        "samples": 225,
+        "peakRssBytes": 5476352
+      },
+      {
+        "pid": 22116,
+        "role": "speech-worker",
+        "samples": 225,
+        "peakRssBytes": 174538752
+      }
+    ],
+    "medianCombinedRssBytes": 537014272,
+    "peakCombinedRssBytes": 547209216,
+    "targetBytes": 3221225472,
+    "withinTarget": true
+  },
+  "visualSettling": {
+    "proposedFrames": 129,
+    "observedFrames": 129,
+    "supersededFrames": 0,
+    "unobservedFrames": 0,
+    "medianMs": 15.1,
+    "p95Ms": 29.96,
+    "maxMs": 36.46
+  },
+  "acBefore": true,
+  "acAfter": true
+}

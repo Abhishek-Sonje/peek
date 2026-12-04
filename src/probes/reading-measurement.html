@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+  <title>Peek reading measurement</title>
+  <style>
+    html { color-scheme: dark; background: #18191b; }
+    body { margin: 0; padding: 18px 24px; color: #b5b7bb; }
+    #reader { font: 22px/1.45 system-ui, sans-serif; }
+    .line { display: block; height: 1.45em; white-space: pre; overflow: hidden; }
+    mark { color: #fff; background: #385873; border-radius: 3px; }
+    #frame-marker { position: fixed; bottom: 0; left: 0; width: 12px; height: 12px; }
+  </style>
+  <script src="./reading-measurement-renderer.js" defer></script>
+</head>
+<body>
+  <main id="reader">
+    <div class="line">Preparing replay…</div>
+    <div class="line"></div>
+  </main>
+  <div id="frame-marker" aria-hidden="true"></div>
+</body>
+</html>
