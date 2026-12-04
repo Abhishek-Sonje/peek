@@ -283,18 +283,18 @@
       "observedOnLocal": "2026-12-04",
       "probeElectronVersion": "45.4.1",
       "observation": {
-        "source": "User report after the manual whole-display share test",
+        "source": "User verification from a separate receiving device during the manual whole-display share test",
         "normalDesktopOverlayAbsent": true,
         "reviewedAllFrames": false,
-        "detail": "The user reported that Hide Peek, Switch probe state, and Switch test script worked. Formal qualification requires receiving-view footage that covers share start and fullscreen and shows the slide without a black rectangle or first-frame flash."
+        "detail": "The user reported that Hide Peek, Switch probe state, and Switch test script worked. The user did not save a recording. Formal qualification requires receiving-view footage that covers share start and fullscreen and shows the slide without a black rectangle or first-frame flash."
       },
       "evidencePath": null,
       "reportedSourceCommit": "182a3c6",
       "userVerification": {
-        "status": "reported",
-        "basis": "The user did not see the Peek popup while sharing",
-        "artifactReview": "pending",
-        "scope": "This Windows and Chrome setup in the Google Meet whole-display test"
+        "status": "passed",
+        "basis": "The user verified that the Peek popup was absent from the Google Meet whole-display share on a separate receiving device",
+        "artifactReview": "unavailable",
+        "scope": "The Google Meet whole-display setup recorded in ebaef8f: Windows 11 build 26300 x64, Chrome 122.0.6261.129 and the Electron 45.4.1 probe from 182a3c6"
       }
     },
     {
