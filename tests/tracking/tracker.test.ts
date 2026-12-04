@@ -74,6 +74,40 @@ test('rejoins within the same segment after an off-script explanation', () => {
     .toMatchObject({wordIndex: 8, mode: 'following'});
 });
 
+const jumpOpening = 'today we open the red door';
+const jumpLanding = jumpOpening + ' silver birds circle';
+
+test('accepts the first nearby landing phrase appended while following', () => {
+  const {script, tracker} = setup();
+  expect(tracker.push(u('r', 'a', 1, jumpOpening), 0)).toMatchObject({wordIndex: 5, mode: 'following'});
+
+  const result = tracker.push(u('r', 'a', 2, jumpLanding), 500);
+  expect(result).toEqual({wordIndex: 18, mode: 'following', reason: 'matched'});
+  const {start, end} = script.words[result.wordIndex];
+  expect(script.source.slice(start, end)).toBe('circle');
+});
+
+test.each([
+  {case: 'repeated landing', source: passage.replace('gardens brighten.', 'gardens brighten. Silver birds circle here.'), text: jumpLanding},
+  {case: 'landing outside the search window', source: passage.replace('Silver birds', 'Distant clouds gather.\n\nSilver birds'), text: jumpLanding},
+  {case: 'off-script ending with a matching anchor', source: passage, text: jumpOpening + ' unfamiliar shapes circle'},
+  {case: 'two new words of the landing', source: passage, text: jumpOpening + ' birds circle'},
+])('keeps the confirmed word on $case', ({source, text}) => {
+  const {tracker} = setup(source);
+  tracker.push(u('r', 'a', 1, jumpOpening), 0);
+  expect(tracker.push(u('r', 'a', 2, text), 500)).toMatchObject({wordIndex: 5, mode: 'holding'});
+  expect(tracker.push(u('r', 'a', 3, text), 600)).toMatchObject({wordIndex: 5, mode: 'holding'});
+});
+
+test('a stale revision or run cannot land the jump', () => {
+  const {tracker} = setup();
+  tracker.push(u('r', 'a', 2, jumpOpening), 0);
+  expect(tracker.push(u('r', 'a', 1, jumpLanding), 100).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 2, jumpLanding), 200).wordIndex).toBe(5);
+  expect(tracker.push(u('stale-run', 'a', 3, jumpLanding), 300).wordIndex).toBe(5);
+  expect(tracker.push(u('r', 'a', 3, jumpLanding), 400).wordIndex).toBe(18);
+});
+
 test('a rewrite retaining an unsupported tail cannot confirm completion', () => {
   const {tracker} = setup('apple banana cherry date fig grape kiwi lemon mango orange peach pear');
   const near = 'apple banana cherry date fig grape kiwi lemon mango pumpkin tomato pear';

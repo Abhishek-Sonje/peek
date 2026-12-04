@@ -69,10 +69,13 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
         const continuing = result.mode === 'following' && sameSegment &&
           heard.length === prefix.length + 1 && heard.length > 3 &&
           heard.at(-3) === prefix.at(-2) && heard.at(-2) === prefix.at(-1);
+        const canRecover = result.mode === 'holding' ||
+          (sameSegment && heard.length - prefix.length >= config.jumpMatches &&
+            prefix.every((token, index) => token === heard[index]));
         const phraseLength = continuing ? 3 : config.jumpMatches;
-        if ((continuing || result.mode === 'holding') && heard.length > phraseLength) {
-          // Match only an unambiguous exact ending. While following, the new
-          // token may extend the cursor by one displayed word.
+        if ((continuing || canRecover) && heard.length > phraseLength) {
+          // A jump while following needs an entirely new exact ending.
+          // A one-token continuation can only extend the cursor by one displayed word.
           const recovery = matchSpeech(script, result.wordIndex, heard.slice(-phraseLength), config);
           if (recovery.kind === 'advance' && recovery.score === 1 && recovery.matched >= phraseLength &&
               (continuing ? recovery.wordIndex === result.wordIndex + 1 : recovery.margin >= config.jumpMargin)) {
