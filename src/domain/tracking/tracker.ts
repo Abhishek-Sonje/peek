@@ -69,9 +69,11 @@ export function createTracker(script: PreparedScript, config: TrackerConfig = de
         const continuing = result.mode === 'following' && sameSegment &&
           heard.length === prefix.length + 1 && heard.length > 3 &&
           heard.at(-3) === prefix.at(-2) && heard.at(-2) === prefix.at(-1);
-        const canRecover = result.mode === 'holding' ||
-          (sameSegment && heard.length - prefix.length >= config.jumpMatches &&
-            prefix.every((token, index) => token === heard[index]));
+        const jumpStart = heard.length - config.jumpMatches;
+        // Keep the earlier prefix and require each landing word to be appended or replaced.
+        const freshJumpEnding = sameSegment && jumpStart > 0 &&
+          prefix.every((token, index) => index < jumpStart ? token === heard[index] : token !== heard[index]);
+        const canRecover = result.mode === 'holding' || freshJumpEnding;
         const phraseLength = continuing ? 3 : config.jumpMatches;
         if ((continuing || canRecover) && heard.length > phraseLength) {
           // A jump while following needs an entirely new exact ending.

@@ -87,6 +87,15 @@ test('accepts the first nearby landing phrase appended while following', () => {
   expect(script.source.slice(start, end)).toBe('circle');
 });
 
+test('lands a nearby jump when a partial revises its last three words', () => {
+  const {tracker} = setup();
+  tracker.push(u('r', 'a', 1, jumpOpening), 0);
+  expect(tracker.push(u('r', 'a', 2, jumpOpening + ' carry the lantern'), 300))
+    .toMatchObject({wordIndex: 8, mode: 'following'});
+  expect(tracker.push(u('r', 'a', 3, jumpLanding), 600))
+    .toEqual({wordIndex: 18, mode: 'following', reason: 'matched'});
+});
+
 test.each([
   {case: 'repeated landing', source: passage.replace('gardens brighten.', 'gardens brighten. Silver birds circle here.'), text: jumpLanding},
   {case: 'landing outside the search window', source: passage.replace('Silver birds', 'Distant clouds gather.\n\nSilver birds'), text: jumpLanding},
