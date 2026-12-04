@@ -22,8 +22,10 @@ function close(exitCode = 0) {
 
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
-  const cueExperiment = process.argv.includes('--cue-experiment');
-  const title = cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
+  const slidingExperiment = process.argv.includes('--sliding-experiment');
+  const cueExperiment = !slidingExperiment && process.argv.includes('--cue-experiment');
+  const title = slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
+    : cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
   app.setName(title);
   app.setPath('userData', join(app.getPath('appData'), title));
   await app.whenReady();
@@ -33,9 +35,10 @@ async function open() {
   const cache = 'D:/PeekCache/handy-reference';
   const pythonPath = [process.env.PEEK_TRANSCRIBE_PYTHONPATH ?? join(cache, 'python'), process.env.PYTHONPATH]
     .filter(Boolean).join(delimiter);
+  const activityArg = slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
   const port = createSpeechPort({
     executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
-    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...(cueExperiment ? ['--cue-activity'] : [])],
+    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...activityArg],
     assetDirectory: join(root, 'tools/speech-assets'),
     requestTimeoutMs: 25_000,
     spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
@@ -47,7 +50,7 @@ async function open() {
     deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
   }, process.env.PEEK_MIC_DEVICE ?? 'default', state => {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
-  }, {cueExperiment});
+  }, {cueExperiment, slidingExperiment});
 
   ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
     const window = readerWindow;
@@ -85,7 +88,7 @@ async function open() {
       webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
     });
     readerWindow = window;
-    if (cueExperiment) window.on('page-title-updated', event => event.preventDefault());
+    if (cueExperiment || slidingExperiment) window.on('page-title-updated', event => event.preventDefault());
     const contents = window.webContents;
     contents.on('will-navigate', event => event.preventDefault());
     contents.once('did-finish-load', () => contents.once('did-start-navigation', () => void close()));

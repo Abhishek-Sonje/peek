@@ -97,3 +97,53 @@ def test_second_start_cannot_replace_live_microphone():
     rows,audios=execute([request("load","l",{"model":{}}),request("start","s",{"runId":"r","deviceId":"0"}),request("start","bad",{"runId":"r2","deviceId":"0"})])
     assert next(x for x in rows if x.get("id")=="bad")["ok"] is False
     assert len(audios)==1 and audios[0].closed
+
+
+def test_fast_activity_can_report_quiet_while_recognition_is_blocked():
+    quiet_sent = threading.Event()
+    received = []
+
+    class Output(io.StringIO):
+        def write(self, line):
+            row = json.loads(line)
+            if row.get("event") == "speech-activity" and not row["data"]["speaking"]:
+                quiet_sent.set()
+            return super().write(line)
+
+    class SpeechThenQuiet:
+        def __init__(self, callback):
+            self.callback = callback
+
+        def start(self):
+            self.callback(np.ones(320, dtype=np.float32), 16000)
+            self.callback(np.zeros(320, dtype=np.float32), 16000)
+
+        def close(self):
+            pass
+
+    class Detector:
+        def reset(self):
+            pass
+
+        def observe(self, samples):
+            return bool(samples[0])
+
+    class WaitingRecognizer(Recognizer):
+        def feed(self, samples, end_ms):
+            assert quiet_sent.wait(2)
+            received.append((bool(samples[0]), end_ms))
+            return super().feed(samples, end_ms)
+
+    output = Output()
+    commands = [
+        request("load", "load", {"model": {}}),
+        request("start", "start", {"runId": "first", "deviceId": "0"}),
+        request("stop", "pause", {"runId": "first"}),
+    ]
+    assert run_worker(Commands(commands, []), output, lambda _, callback: SpeechThenQuiet(callback),
+                      lambda *_: WaitingRecognizer(), activity_factory=lambda _: Detector(), fast_activity=True) == 0
+    events = [row for row in map(json.loads, output.getvalue().splitlines()) if "event" in row]
+    assert [(row["event"], row["data"]["audioEndMs"]) for row in events[:2]] == [
+        ("speech-activity", 20), ("speech-activity", 40),
+    ]
+    assert received == [(True, 20), (False, 40)]

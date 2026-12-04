@@ -23,6 +23,7 @@ export function createSessionController(deps: {
   let latestRun: string | null = null;
   const acceptedPositions = new Set<number>();
   let stopping: string | null = null;
+  let drainingPause: string | null = null;
   let tail: Promise<unknown> = Promise.resolve();
   const listeners = new Set<(snapshot: SessionSnapshot) => void>();
 
@@ -100,7 +101,8 @@ export function createSessionController(deps: {
   }
 
   speech.onUpdate(update => {
-    if (!run || update.runId !== run || !tracker) return;
+    const updateRun = run ?? drainingPause;
+    if (!updateRun || update.runId !== updateRun || !tracker) return;
     const receivedAtMs = now();
     const previous = deps.onDecision && tracker.snapshot();
     const result = tracker.push(update, receivedAtMs);
@@ -111,7 +113,9 @@ export function createSessionController(deps: {
       deps.onAccepted?.({update, receivedAtMs, wordIndex: result.wordIndex});
     }
     if (previous) deps.onDecision?.({update, receivedAtMs, previous, result: {...result}, accepted});
-    apply(result, accepted);
+    if (drainingPause) {
+      if (accepted) publish({wordIndex: result.wordIndex});
+    } else apply(result, accepted);
   });
 
   speech.onError(error => {
@@ -162,10 +166,12 @@ export function createSessionController(deps: {
       }, 'model-invalid');
     },
     play: device => command(() => start(device)),
-    pause() {
+    pause(options) {
       return command(async () => {
         if (!run && !stopping) return;
-        await stop();
+        drainingPause = options?.drain ? run : null;
+        try { await stop(); }
+        finally { drainingPause = null; }
         publish({phase: 'paused'});
       });
     },

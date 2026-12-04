@@ -4,46 +4,63 @@ import {createSessionController} from '../domain/session/controller';
 import type {SessionSnapshot} from '../domain/session/types';
 import type {ModelRef, SpeechPort} from '../shared/speech';
 import {createReaderCue, isCueMode, type CueMode} from './readerCue';
+import {createSlidingHighlight} from './slidingHighlight';
 
-type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {error?: string; cueWordIndex?: number | null};
+type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
+  error?: string;
+  cueWordIndex?: number | null;
+  displayWordIndex?: number;
+};
 
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
-  publish: (state: ReaderState) => void, options: {cueExperiment?: boolean; now?: () => number} = {}) {
+  publish: (state: ReaderState) => void, options: {cueExperiment?: boolean; slidingExperiment?: boolean; now?: () => number} = {}) {
   const now = options.now ?? (() => performance.now());
   const cue = options.cueExperiment ? createReaderCue() : undefined;
+  const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
+  let showSliding = Boolean(slider);
   let cueMode: CueMode = 'current';
   let wordCount = 0;
   let lastCue: number | null | undefined;
+  let lastDisplay: number | undefined;
   let pausing = false;
   const session = createSessionController({
     speech, now, newId: randomUUID,
-    onDecision: cue && (({result, accepted, update, receivedAtMs}) => {
-      if (result.mode !== 'following') cue.loseAlignment();
-      else if (accepted && !pausing) cue.confirm(result.wordIndex, update.audioEndMs, receivedAtMs);
-    }),
+    onDecision: cue || slider ? ({result, accepted, update, receivedAtMs}) => {
+      if (result.mode !== 'following') cue?.loseAlignment();
+      else if (accepted && !pausing) cue?.confirm(result.wordIndex, update.audioEndMs, receivedAtMs);
+      if (result.mode === 'holding') slider?.loseAlignment();
+      else if (accepted) slider?.confirm(result.wordIndex, update.audioEndMs, receivedAtMs);
+    } : undefined,
   });
   let snapshot: SessionSnapshot = session.snapshot();
   function send(force: boolean) {
     const {phase, wordIndex, error} = snapshot;
     const cueWordIndex = cue ? (!pausing && phase === 'following' ? cue.word(cueMode, wordCount, now()) : null) : undefined;
-    if (force || cueWordIndex !== lastCue) {
+    const displayWordIndex = slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex;
+    if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay)) {
       lastCue = cueWordIndex;
-      publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex})});
+      lastDisplay = displayWordIndex;
+      publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
+        ...(showSliding && {displayWordIndex})});
     }
   }
   const unsubscribe = session.subscribe(next => {
-    if (next.runId !== snapshot.runId) cue?.reset();
+    if (next.runId !== snapshot.runId) {
+      cue?.reset();
+      if (next.runId) slider?.reset(next.wordIndex);
+    }
     snapshot = next;
     send(true);
   });
-  const unsubscribeActivity = cue && speech.onActivity?.(event => {
+  const unsubscribeActivity = (cue || slider) && speech.onActivity?.(event => {
     if (event.runId !== snapshot.runId || pausing) return;
-    cue.activity(event.speaking, event.audioEndMs);
+    cue?.activity(event.speaking, event.audioEndMs);
+    slider?.activity(event.speaking, event.audioEndMs, now());
     send(false);
   });
   const timer = setInterval(() => {
     session.tick();
-    if (cue) send(false);
+    if (cue || slider) send(false);
   }, 25);
   let selected = false;
   let closing: Promise<void> | undefined;
@@ -64,12 +81,17 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       }));
       await session.select(script);
       if (!closing) await session.prepare(model);
-      return {words, ...(cue && {cueExperiment: true})};
+      return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true})};
     },
     setCueMode(mode: unknown) {
-      if (!cue || closing || !isCueMode(mode)) return;
-      cueMode = mode;
-      send(false);
+      if (closing) return;
+      if (slider && (mode === 'current' || mode === 'sliding')) {
+        showSliding = mode === 'sliding';
+        send(true);
+      } else if (cue && isCueMode(mode)) {
+        cueMode = mode;
+        send(false);
+      }
     },
     async start() {
       if (closing) return;
@@ -80,8 +102,9 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       if (closing) return;
       pausing = true;
       cue?.reset();
-      if (cue) send(false);
-      await session.pause();
+      slider?.freeze(now());
+      if (cue || slider) send(false);
+      await session.pause(showSliding ? {drain: true} : undefined);
     },
     close() {
       closing ??= (async () => {

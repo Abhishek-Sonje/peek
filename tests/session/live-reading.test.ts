@@ -131,3 +131,52 @@ test('Pause immediately clears the cue and resume waits for fresh speech and ali
     await reader.close();
   }
 });
+
+test('sliding Pause freezes immediately, accepts one draining correction, and ignores activity and later updates', async () => {
+  let activity!: (event: SpeechActivity) => void;
+  let update!: (event: SpeechUpdate) => void;
+  let runId = '';
+  let at = 0;
+  const stopEntered = barrier();
+  const releaseStop = barrier();
+  const publish = vi.fn();
+  const speech: SpeechPort = {
+    async loadModel() {}, async listDevices() {return [];},
+    async start(input) {runId = input.runId;},
+    async stop() {stopEntered.release(); await releaseStop.reached;},
+    async close() {},
+    onUpdate(fn) {update = fn; return () => {};},
+    onError() {return () => {};},
+    onActivity(fn) {activity = fn; return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {slidingExperiment: true, now: () => at});
+  const confirm = (revision: number, text: string) => {
+    at = 450 + revision * 200;
+    update({...u(runId, 'a', revision, text), audioEndMs: revision * 200});
+  };
+  try {
+    await reader.load(passage);
+    await reader.start();
+    activity({runId, speaking: true, audioEndMs: 0});
+    confirm(1, 'today we');
+    confirm(2, 'today we open');
+    confirm(3, 'today we open the');
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 3, displayWordIndex: 4}));
+    const pausing = reader.pause();
+    await stopEntered.reached;
+    activity({runId, speaking: true, audioEndMs: 660});
+    confirm(4, 'today we open the red door');
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 5, displayWordIndex: 5}));
+    confirm(5, 'today we open the red door carry');
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 6, displayWordIndex: 5}));
+    releaseStop.release();
+    await pausing;
+    confirm(6, 'today we open the red door carry the');
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'paused', wordIndex: 6, displayWordIndex: 5}));
+    reader.setCueMode('current');
+    expect(publish.mock.lastCall?.[0]).not.toHaveProperty('displayWordIndex');
+  } finally {
+    releaseStop.release();
+    await reader.close();
+  }
+});

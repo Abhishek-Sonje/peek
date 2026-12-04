@@ -35,8 +35,9 @@ function isListening() {
 
 function render() {
   if (readingPanel.hidden || closing) return;
-  if (renderedWord !== state.wordIndex || renderedCue !== state.cueWordIndex) {
-    renderedWord = state.wordIndex;
+  const word = state.displayWordIndex ?? state.wordIndex;
+  if (renderedWord !== word || renderedCue !== state.cueWordIndex) {
+    renderedWord = word;
     renderedCue = state.cueWordIndex;
     reader.show(renderedWord, renderedCue);
   }
@@ -68,7 +69,11 @@ pasteForm.addEventListener('submit', async event => {
     scriptInput.value = '';
     pasteForm.hidden = true;
     readingPanel.hidden = false;
-    cueMode.hidden = !result.cueExperiment;
+    if (result.slidingExperiment) {
+      cueMode.setAttribute('aria-label', 'Reading highlight');
+      cueMode.replaceChildren(new Option('Sliding highlight', 'sliding', true, true), new Option('Current highlight', 'current'));
+    }
+    cueMode.hidden = !result.cueExperiment && !result.slidingExperiment;
     reader.layout(result.words);
     render();
     (toggleButton.disabled ? closeButton : toggleButton).focus();

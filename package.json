@@ -11,6 +11,7 @@
     "read:script": "tsx tools/read-script.ts",
     "read:live": "npm run build && electron out/main/live-reading.js",
     "read:cue": "npm run build && electron out/main/live-reading.js --cue-experiment",
+    "read:slide": "npm run build && electron out/main/live-reading.js --sliding-experiment",
     "verify:capture": "node tools/verify-capture.mjs docs/evidence/capture.json"
   },
   "devDependencies": {
