@@ -31,30 +31,51 @@ beforeEach(async()=>{
 });
 afterEach(()=>{vi.useRealTimers();vi.restoreAllMocks();});
 const island=()=>harness.windows[1];
-function pressH(repeat=false){
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyDown',key:'h',isAutoRepeat:repeat});
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'h',isAutoRepeat:false});
+const shortcut='Control+Alt+P';
+function pressShortcut(repeat=false){
+ island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyDown',key:'p',control:true,alt:true,isAutoRepeat:repeat});
+ island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'p'});
 }
-test('H remains hidden past the old auto-restore timer',()=>{
- pressH();expect(island().visible).toBe(false);
+test.each(['h','p'])('typing plain %s leaves the probe visible and the letter free',key=>{
+ const input=island().events.get('before-input-event');
+ const preventDefault=vi.fn();
+ input({preventDefault},{type:'keyDown',key});
+ input({preventDefault},{type:'keyUp',key});
+ expect(island().visible).toBe(true);
+ expect(preventDefault).not.toHaveBeenCalled();
+ harness.ipc.get('peek-probe:hide')!({sender:island().webContents});
+ expect(island().visible).toBe(false);
+ expect([...harness.shortcuts.keys()]).toEqual([shortcut]);
+});
+test('the probe stays hidden past the old auto-restore timer',()=>{
+ pressShortcut();expect(island().visible).toBe(false);
  vi.advanceTimersByTime(5000);
  expect(island().visible).toBe(false);
 });
-test('the next H restores a hidden probe and releases its temporary global shortcut',()=>{
- pressH();expect(harness.shortcuts.has('H')).toBe(true);
- harness.shortcuts.get('H')!();
- island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'h',isAutoRepeat:false});
- expect(island().visible).toBe(true);expect(harness.shortcuts.has('H')).toBe(false);
+test('the next Ctrl+Alt+P restores a hidden probe and releases its temporary global shortcut',()=>{
+ pressShortcut();expect(harness.shortcuts.has(shortcut)).toBe(true);
+ harness.shortcuts.get(shortcut)!();
+ island().events.get('before-input-event')({preventDefault:()=>{}},{type:'keyUp',key:'p'});
+ expect(island().visible).toBe(true);expect(harness.shortcuts.has(shortcut)).toBe(false);
 });
 test('a shortcut conflict leaves the probe visible rather than hiding it without a restore key',()=>{
- harness.registrationAllowed=false;pressH();
+ harness.registrationAllowed=false;pressShortcut();
  expect(island().visible).toBe(true);expect(harness.shortcuts.size).toBe(0);
 });
 test('keyboard auto-repeat does not toggle visibility',()=>{
- pressH(true);expect(island().visible).toBe(true);
+ pressShortcut(true);expect(island().visible).toBe(true);
+});
+test('losing focus cancels a pending hide on shortcut release',()=>{
+ const input=island().events.get('before-input-event');
+ const preventDefault=vi.fn();
+ input({preventDefault},{type:'keyDown',key:'p',control:true,alt:true});
+ island().events.get('blur')!();
+ input({preventDefault},{type:'keyUp',key:'p'});
+ expect(island().visible).toBe(true);
+ expect(preventDefault).not.toHaveBeenCalled();
 });
 test.each(['will-quit','closed'])('%s releases the hidden-probe shortcut',event=>{
- pressH();expect(harness.shortcuts.has('H')).toBe(true);
+ pressShortcut();expect(harness.shortcuts.has(shortcut)).toBe(true);
  if(event==='closed')island().destroy();else harness.appEvents.get(event)?.();
  expect(harness.shortcuts.size).toBe(0);
 });
@@ -70,10 +91,10 @@ test('unrelated renderer requests cannot hide or show the protected probe',()=>{
  const hide=harness.ipc.get('peek-probe:hide');const show=harness.ipc.get('peek-probe:show');
  expect(typeof hide).toBe('function');expect(typeof show).toBe('function');
  hide!({sender:{}});expect(island().visible).toBe(true);
- pressH();show!({sender:{}});expect(island().visible).toBe(false);
+ pressShortcut();show!({sender:{}});expect(island().visible).toBe(false);
 });
 
-test('button fallback can hide and restore when the H restore key is unavailable',()=>{
+test('button fallback can hide and restore when the shortcut is unavailable',()=>{
  harness.registrationAllowed=false;const hide=harness.ipc.get('peek-probe:hide');const show=harness.ipc.get('peek-probe:show');
  expect(typeof hide).toBe('function');expect(typeof show).toBe('function');
  hide!({sender:island().webContents});expect(island().visible).toBe(false);

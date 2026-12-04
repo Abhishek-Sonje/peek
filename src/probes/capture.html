@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>Peek protection probe</title>
 <style>body{background:#171717;color:#fff;font:20px system-ui;margin:22px}small{font-size:13px;color:#aaa}button{margin:8px;padding:6px}#nonce{color:#ffd361}</style>
-<small>Protection requested · External capture unverified · H toggles hide/show (stays hidden until H) · Esc quits</small>
+<small>Ctrl+Alt+P hides the focused probe or restores it when hidden · Esc quits</small>
 <p id="nonce">PEEK-A-20261120</p><div id="state">Picker: Controlled test script Alpha</div>
 <button id="hide">Hide Peek</button><button id="switch">Switch probe state</button><button id="script">Switch test script</button>
 <script>document.querySelector("#hide").onclick=()=>window.peekProbe.hide();let index=0,script=0;const states=['Picker: Controlled test script','Reading: The cobalt square crosses the moving test slide.','Controls: Pause / Back / Next'];document.querySelector('#switch').onclick=()=>{index=(index+1)%3;document.querySelector('#state').textContent=states[index]};document.querySelector('#script').onclick=()=>{script++;document.querySelector('#state').textContent='Test script '+(script%2?'Beta':'Alpha')};</script></html>
