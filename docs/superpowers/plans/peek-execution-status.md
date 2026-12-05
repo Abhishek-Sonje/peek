@@ -2,33 +2,39 @@
 
 ## Current handoff (6 December 2026)
 
-The local Windows Voice Pace functionality pass is complete on `block-b`. The implementation ends at `76dc4ae`, following the paragraph and microphone controls in `542c3ee` and the speed shortcuts in `3683095`. The working tree was clean before this handoff edit. Gate S and Gate C remain open, and the rest of Block C stays gated.
+The Windows Voice Pace redesign is ready to try on local branch `block-b`. Skill setup is in `d3e8b63` and the redesign is in `6188c25`, following the functionality baseline at `ba90d76`. Gate S and Gate C remain open and the rest of Block C stays gated.
 
-### Accepted Windows Voice Pace behavior
+### Try the Windows popup
 
-From the Peek checkout, run `npm run read:pace`. Paste and load a script, then choose **Start** or press **F7** to turn on the microphone. The reader starts with the mic off. After pausing, the mode selector can switch to **Current reader** for comparison.
+Launch it from PowerShell.
 
-Voice activity starts and freezes a single highlight at the selected speed. The default is 150 WPM, adjustable from 80 to 300 WPM. During continuous speech the last word of a paragraph gets its normal reading time, then the highlight moves directly to the first word of the next nonempty paragraph. The next displayed line stays visible in advance. The highlight stops at the final word. Mic-off releases capture and keeps the selected word for the next start.
+```powershell
+Set-Location 'C:/Users/HP/Documents/Codex/2026-11-19/use-brainstorming-to-help-me-clarify/work/peek-app'
+npm run read:pace
+```
 
-After 640 ms of detected quiet, the loaded Parakeet model can use the last four seconds of audio to make one correction based on a unique ending of at least three words. The correction is confined to the selected paragraph, with an allowance for its predecessor’s final word when the highlight has just entered the first two words of the next paragraph. Manual navigation, mic-off, and resumed speech cancel a pending correction. The audio tail stays in memory.
+Peek opens near the top center of the display under the pointer. Drag the header grip to line it up with an offset camera. Paste and load a script. The mic stays off until **Start** or **F7**. The reading marker sits directly over the center of the strip. Upcoming words approach from the right, with extra space at paragraph breaks. When Windows requests reduced motion, the same marker centers each selected word without sliding.
+
+The footer shows the actual mic state and current speed. Use the line, paragraph and speed shortcuts with Peek focused. The reading mode menu is available with the mic off. **Current reader** opens the two-line comparison view.
 
 | Shortcut | Behavior |
 | --- | --- |
-| **F7** | Toggles the microphone through Start, Pause, and Resume. Works from another app after a script loads if Windows registers it. A held key counts once. If unavailable, Peek shows **F7 unavailable** and the on-screen mic button remains usable. |
-| **Page Up / Page Down** | Moves to the first word of the previous or next paragraph with Peek focused. |
-| **Up / Down** | Moves to the first word of the previous or next displayed line, including wrapped lines, with Peek focused. Arrow keys work normally in the script and WPM fields. |
-| **+ / −** | Changes the speed by 5 WPM per tap on the main keyboard or numpad, with Peek focused and Voice Pace selected. Works before Start, during speech and quiet, and while paused. The displayed WPM updates immediately, and reading continues from the current position. Typing and zoom shortcuts retain their normal behavior. |
+| **F7** | Starts, pauses or resumes capture. When Windows registers it, F7 works with another app focused and a held key counts once. If registration fails, the footer marks it unavailable and the on-screen mic button still works. |
+| **Up / Down** | Goes to the first word on the previous or next wrapped line. |
+| **Page Up / Page Down** | Goes to the start of the previous or next paragraph. |
+| **− / +** | Adjusts the pace by 5 WPM on the main keyboard or numpad. The range is 80–300 WPM and the default is 150. A change during speech uses the current fractional reading position. |
 
-### Latest verification and limits
+The strip holds when speech goes quiet and manual moves land directly. After 640 ms of detected quiet, the local Parakeet worker can use the last four seconds of audio to correct once from a unique ending of at least three words. The match stays within the selected paragraph, with an allowance for the previous paragraph’s final word when the cursor is within the first two words of the next paragraph. Resumed speech, manual navigation and mic-off cancel pending corrections. The audio tail stays in memory.
 
-- At `76dc4ae`, all 86 JavaScript tests passed, and typecheck and the Electron build passed. A Windows renderer smoke test verified immediate WPM updates before Start, during speech and quiet, and while paused. It also checked both keyboards, input and zoom shortcuts, and repeat suppression.
-- The approved saved-audio replay crossed a paragraph at 160 WPM with the last word visible for 375 ms and the next line already displayed. In the boundary-pause case, it settled from word 13 to the verified stopping word 12 about 1.77 s after that word ended. A result deliberately delivered after speech resumed left the position unchanged. A native Windows check verified wrapped-line navigation with the mic off.
-- Physical F7 taps were verified with Peek focused. A separate Windows foreground app was used for native hotkey-message testing through the real capture controls. It cycled capture on, off, on, and off at the same selected word. A physical F7 press with another app focused remains unverified.
-- Voice Pace estimates position from the selected WPM during speech and can drift when the speaker’s pace changes or they speak an aside. Press F7 to pause for an aside. Corrections depend on detected quiet and a distinct enough phrase. The replay timings came from quiet inserted at existing verified word ends and do not establish typical live pause latency.
+### Design and verification
 
-### Next design pass
+- The Vercel Skills CLI verified and installed project-scoped **impeccable**, **design-taste-frontend**, **apple-design** and **animate** for Codex. The sources and revisions are in `skills-lock.json`. Impeccable critique and audit used the running Electron popup. The main findings were the moving reading point, shortcut discoverability and dense controls. The post-polish detector returned no findings. Design Taste Frontend informed the type scale, aligned edges and control grouping. Apple Design and Animate informed the tinted surface, uninterrupted transform and reduced-motion treatment. [Apple HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Apple HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+- The native Windows Electron check used synthetic script text and a simulated worker on the normal speech protocol. It covered short and long words, punctuation, paragraph crossing, both endpoints, quiet hold and correction, direct line and paragraph jumps, a 150→155 WPM change while moving, speed adjustment while paused, and switching modes. It passed at the display’s 125% scale and with Electron forced to 150%. It also exercised Chromium’s reduced-motion preference in the native window. Motion continued while a separate window had focus.
+- A Windows F7 key injection from that separate foreground window released and resumed simulated capture at the same selected word, then released it again. The real installed model separately reached Ready with the mic off through the normal launch path.
+- The native drag grip returned `HTCAPTION` in hit testing. The window kept its offset when script load reduced its height. The protected HWND reported `WDA_EXCLUDEFROMCAPTURE` and was absent from Windows desktop captures of both a white slide and a dark patterned background. For the visual review, the Electron renderer’s alpha image was composed over those captures. A renderer blur trial left the pixels unchanged, so the popup uses a tinted surface with a fine edge and subtle shadow. The native accessibility tree exposed the intended control names.
+- All 87 JavaScript tests, typecheck, the Electron build and the staged diff check passed. The renderer uses local files and system fonts. No runtime dependency was added.
 
-Review the UI, text flow, and reading UX. Start with the reading view and control layout, then review line wrapping, paragraph transitions, and how the highlight feels at different reading speeds.
+The remaining design check is how the fixed point and preview feel while speaking on camera at the user’s natural pace. This pass used one physical display and simulated speech for the motion checks. The Windows app-specific recording and sharing matrix remains part of Gate C.
 
 ### Project status
 
