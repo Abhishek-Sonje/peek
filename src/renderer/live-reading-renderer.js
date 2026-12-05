@@ -7,17 +7,33 @@ const toggleButton = document.querySelector('#toggle');
 const cueMode = document.querySelector('#cue-mode');
 const paceControls = document.querySelector('#pace-controls');
 const paceInput = document.querySelector('#reading-pace');
+const previousLine = document.querySelector('#previous-line');
+const nextLine = document.querySelector('#next-line');
 const previousParagraph = document.querySelector('#previous-paragraph');
 const nextParagraph = document.querySelector('#next-paragraph');
-const paragraphPosition = document.querySelector('#paragraph-position');
+const slower = document.querySelector('#slower');
+const faster = document.querySelector('#faster');
 const microphoneStatus = document.querySelector('#microphone-status');
-const micShortcut = document.querySelector('#mic-shortcut');
+const micControl = document.querySelector('#mic-control');
+const micKey = document.querySelector('#mic-key');
 const closeButton = document.querySelector('#close');
 const statusText = document.querySelector('#status');
 const readerElement = document.querySelector('#reader');
+const paceElement = document.querySelector('#pace-reader');
 const phraseElement = document.querySelector('#phrase-guide');
 const reader = createReaderLines(readerElement);
 const phraseGuide = createPhraseGuide(phraseElement);
+const voicePaceWindow = new URLSearchParams(location.search).has('voicePace');
+const paceStrip = voicePaceWindow ? createPaceStrip(paceElement) : undefined;
+if (voicePaceWindow) {
+  document.body.classList.add('voice-pace');
+  for (const item of document.querySelectorAll('.pace-only')) item.hidden = false;
+  closeButton.textContent = '×';
+  closeButton.title = 'Close Peek';
+  closeButton.setAttribute('aria-label', 'Close Peek');
+  micControl.append(toggleButton);
+  document.querySelector('#window-controls').prepend(cueMode);
+}
 scriptInput.focus();
 const errors = {
   'model-invalid': 'Could not load the local model. Check the Windows setup and reopen Peek.',
@@ -39,7 +55,6 @@ let closing = false;
 let renderedWord;
 let renderedCue;
 let hasPhraseGuide = false;
-let hasVoicePace = false;
 
 function isListening() {
   return state.phase === 'following' || state.phase === 'holding';
@@ -47,31 +62,54 @@ function isListening() {
 
 function render() {
   if (readingPanel.hidden || closing) return;
+  const pace = state.pace;
+  if (voicePaceWindow) {
+    readerElement.hidden = Boolean(pace);
+    paceElement.hidden = !pace;
+    paceControls.dataset.mode = pace ? 'pace' : 'current';
+    paceStrip.show(pace);
+  }
   const word = state.displayWordIndex ?? state.wordIndex;
-  if (renderedWord !== word || renderedCue !== state.cueWordIndex) {
+  if (!pace && (renderedWord !== word || renderedCue !== state.cueWordIndex)) {
     renderedWord = word;
     renderedCue = state.cueWordIndex;
     reader.show(renderedWord, renderedCue);
   }
   if (hasPhraseGuide) phraseGuide.show(state.wordIndex, state.positionConfirmed, state.holdPhrase);
   const micChanging = state.mic === 'starting' || state.mic === 'stopping';
-  toggleButton.textContent = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
-  toggleButton.disabled = changing || micChanging || state.phase === 'completed' ||
+  const action = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
+  if (toggleButton.textContent !== action) toggleButton.textContent = action;
+  const micTransition = changing || micChanging;
+  toggleButton.disabled = (!voicePaceWindow && micTransition) || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
-  const pace = state.pace;
-  paceControls.hidden = !pace;
-  if (hasVoicePace) cueMode.disabled = changing || micChanging || isListening();
-  if (pace) {
-    paragraphPosition.textContent = `${pace.paragraph + 1} / ${pace.paragraphCount}`;
-    previousParagraph.disabled = pace.paragraph === 0;
-    nextParagraph.disabled = pace.paragraph + 1 >= pace.paragraphCount;
-    if (document.activeElement !== paceInput) paceInput.value = String(pace.wpm);
-    const micLabel = {on: 'Mic on', off: 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[state.mic ?? 'off'];
-    const shortcutLabel = state.micShortcut === 'available' ? 'F7 toggles mic'
+  paceControls.hidden = !voicePaceWindow;
+  if (voicePaceWindow) {
+    const micBusy = micTransition || isListening();
+    toggleButton.setAttribute('aria-disabled', String(micTransition || toggleButton.disabled));
+    cueMode.disabled = micBusy;
+    document.body.toggleAttribute('data-mic-busy', micBusy);
+    const mic = state.mic ?? 'off';
+    const micLabel = {on: 'Mic on', off: 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
+    const shortcutLabel = state.micShortcut === 'available' ? 'F7 toggles the microphone'
       : state.micShortcut === 'unavailable' ? 'F7 unavailable' : 'Checking F7…';
     if (microphoneStatus.textContent !== micLabel) microphoneStatus.textContent = micLabel;
-    if (micShortcut.textContent !== shortcutLabel) micShortcut.textContent = shortcutLabel;
-    microphoneStatus.toggleAttribute('data-on', state.mic === 'on');
+    micControl.dataset.mic = mic;
+    micKey.dataset.availability = state.micShortcut ?? 'pending';
+    micControl.title = shortcutLabel;
+    toggleButton.title = shortcutLabel;
+    if (state.micShortcut === 'available') toggleButton.setAttribute('aria-keyshortcuts', 'F7');
+    else toggleButton.removeAttribute('aria-keyshortcuts');
+    toggleButton.setAttribute('aria-label', isListening() ? 'Pause and turn microphone off'
+      : (state.phase === 'paused' ? 'Resume and turn microphone on' : 'Start and turn microphone on'));
+  }
+  if (pace) {
+    previousLine.disabled = reader.adjacentLine(pace.wordIndex, -1) === undefined;
+    nextLine.disabled = reader.adjacentLine(pace.wordIndex, 1) === undefined;
+    previousParagraph.disabled = pace.paragraph === 0;
+    nextParagraph.disabled = pace.paragraph + 1 >= pace.paragraphCount;
+    slower.disabled = pace.wpm <= Number(paceInput.min);
+    faster.disabled = pace.wpm >= Number(paceInput.max);
+    if (document.activeElement !== paceInput) paceInput.value = String(pace.wpm);
   }
   if (!changing) {
     let status = phases[state.phase] ?? '';
@@ -79,8 +117,14 @@ function render() {
       status = pace.atEnd ? 'End of script'
         : pace.speaking ? 'Following your pace' : 'Waiting for speech · highlight held';
     }
-    statusText.textContent = errors[state.error] ?? status;
+    if (voicePaceWindow && state.micShortcut === 'unavailable') status = 'F7 unavailable. Use the mic button.';
+    setStatus(errors[state.error] ?? status, Boolean(state.error) || (voicePaceWindow && state.micShortcut === 'unavailable'));
   }
+}
+
+function setStatus(message, visible = false) {
+  if (statusText.textContent !== message) statusText.textContent = message;
+  statusText.toggleAttribute('data-visible', visible);
 }
 
 bridge.onState(next => {
@@ -106,8 +150,7 @@ pasteForm.addEventListener('submit', async event => {
     pasteForm.hidden = true;
     readingPanel.hidden = false;
     hasPhraseGuide = Boolean(result.phraseExperiment);
-    hasVoicePace = Boolean(result.voicePaceExperiment);
-    if (hasVoicePace) {
+    if (voicePaceWindow) {
       cueMode.setAttribute('aria-label', 'Reading mode');
       cueMode.replaceChildren(new Option('Voice pace', 'voice-pace', true, true), new Option('Current reader', 'current'));
     } else if (hasPhraseGuide) {
@@ -117,8 +160,13 @@ pasteForm.addEventListener('submit', async event => {
       cueMode.setAttribute('aria-label', 'Reading highlight');
       cueMode.replaceChildren(new Option('Sliding highlight', 'sliding', true, true), new Option('Current highlight', 'current'));
     }
-    cueMode.hidden = !hasVoicePace && !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
+    cueMode.hidden = !voicePaceWindow && !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
     reader.layout(result.words);
+    if (paceStrip) {
+      document.body.classList.add('script-loaded');
+      paceElement.hidden = false;
+      paceStrip.layout(result.words);
+    }
     if (hasPhraseGuide) {
       // Reserve the phrase row's horizontal padding when measuring breaks.
       phraseGuide.layout(result.words, readerElement.clientWidth - 12);
@@ -136,11 +184,10 @@ pasteForm.addEventListener('submit', async event => {
 });
 
 toggleButton.addEventListener('click', async () => {
-  if (changing || closing) return;
+  if (changing || closing || toggleButton.getAttribute('aria-disabled') === 'true') return;
   changing = true;
   const pause = isListening();
-  toggleButton.disabled = true;
-  if (hasVoicePace) cueMode.disabled = true;
+  render();
   statusText.textContent = pause ? 'Pausing…' : 'Starting…';
   let failed = false;
   try {
@@ -151,7 +198,7 @@ toggleButton.addEventListener('click', async () => {
     changing = false;
     render();
   }
-  if (failed && !closing) statusText.textContent = 'The reader could not reach the speech controls. Close and reopen Peek.';
+  if (failed && !closing) setStatus('Could not reach the speech controls. Close and reopen Peek.', true);
   if (!closing && document.activeElement === document.body) (toggleButton.disabled ? closeButton : toggleButton).focus();
 });
 
@@ -163,6 +210,16 @@ cueMode.addEventListener('change', () => {
   void bridge.setCueMode(cueMode.value).catch(() => {});
 });
 
+function moveLine(direction) {
+  const target = reader.adjacentLine(state.pace?.wordIndex, direction);
+  if (target !== undefined) void bridge.moveReadingLine(target).catch(() => {});
+}
+for (const [button, direction] of [[previousLine, -1], [nextLine, 1]]) {
+  button.addEventListener('click', () => moveLine(direction));
+}
+for (const [button, direction] of [[slower, -1], [faster, 1]]) {
+  button.addEventListener('click', () => { void bridge.stepReadingPace(direction).catch(() => {}); });
+}
 previousParagraph.addEventListener('click', () => { void bridge.moveParagraph(-1).catch(() => {}); });
 nextParagraph.addEventListener('click', () => { void bridge.moveParagraph(1).catch(() => {}); });
 paceInput.addEventListener('change', () => {
@@ -174,7 +231,7 @@ paceInput.addEventListener('change', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (paceControls.hidden || closing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!state.pace || closing || event.altKey || event.ctrlKey || event.metaKey) return;
   const editing = event.target instanceof Element && (event.target.closest('input, textarea, select') ||
     event.target.isContentEditable);
   const direction = event.key === '+' || event.code === 'NumpadAdd' ? 1
@@ -190,8 +247,7 @@ document.addEventListener('keydown', event => {
     if (editing) return;
     event.preventDefault();
     if (event.repeat) return;
-    const target = reader.adjacentLine(state.pace.wordIndex, event.key === 'ArrowUp' ? -1 : 1);
-    if (target !== undefined) void bridge.moveReadingLine(target).catch(() => {});
+    moveLine(event.key === 'ArrowUp' ? -1 : 1);
     return;
   }
   const button = {PageUp: previousParagraph, PageDown: nextParagraph}[event.key];
@@ -205,6 +261,6 @@ closeButton.addEventListener('click', () => {
   closing = true;
   toggleButton.disabled = true;
   loadButton.disabled = true;
-  statusText.textContent = 'Closing…';
+  setStatus('Closing…', true);
   void bridge.close().catch(() => {});
 });

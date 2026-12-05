@@ -100,7 +100,7 @@ async function open() {
         const result = await reading.load(source);
         if ('words' in result && !closeTask && !window.isDestroyed()) {
           const [width] = window.getContentSize();
-          window.setContentSize(width, voicePaceExperiment ? 224 : 184);
+          window.setContentSize(width, voicePaceExperiment ? (width < 600 ? 212 : 168) : 184);
           if (voicePaceExperiment) closeMicShortcut ??= registerMicShortcut();
         }
         return result;
@@ -117,7 +117,7 @@ async function open() {
   });
 
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
-  const width = Math.min(area.width, 620);
+  const width = Math.min(area.width, voicePaceExperiment ? 760 : 620);
   await createProtectedWindow(options => {
     const window = new BrowserWindow({
       ...options,
@@ -125,10 +125,16 @@ async function open() {
       x: area.x + Math.floor((area.width - width) / 2),
       y: area.y + 8,
       width,
-      height: 270,
+      height: voicePaceExperiment ? 280 : 270,
+      ...(voicePaceExperiment && {transparent: true, backgroundColor: '#00000000'}),
       frame: false,
       resizable: false,
-      webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
+      webPreferences: {
+        ...options.webPreferences,
+        preload: join(assets, 'live-reading-preload.cjs'),
+        // The popup keeps reading while a slide or recording app has focus.
+        ...(voicePaceExperiment && {backgroundThrottling: false}),
+      },
     });
     readerWindow = window;
     if (cueExperiment || slidingExperiment || phraseExperiment || voicePaceExperiment) {
@@ -144,7 +150,7 @@ async function open() {
     });
     window.once('closed', () => void close());
     return window;
-  }, join(assets, 'live-reading.html'));
+  }, join(assets, 'live-reading.html'), voicePaceExperiment ? {voicePace: '1'} : undefined);
 }
 
 app.on('before-quit', event => {

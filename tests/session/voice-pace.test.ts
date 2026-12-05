@@ -14,7 +14,7 @@ test('speed steps apply immediately and preserve fractional progress through the
   const {pace, speech} = reader();
   speech(true, 0);
   pace.step(1, 300);
-  expect(pace.snapshot()).toMatchObject({wpm: 155, wordIndex: 0, speaking: true});
+  expect(pace.snapshot()).toMatchObject({wpm: 155, wordIndex: 0, speaking: true, position: 0.75, sampledAt: 300});
   pace.tick(395);
   expect(pace.snapshot().wordIndex).toBe(0);
   pace.tick(398);
@@ -129,4 +129,13 @@ test('repeated phrases, an isolated word, resumed speech and paragraph changes c
   pace.navigate(1, 1900);
   tail(1800, 'silver birds circle overhead');
   expect(pace.snapshot()).toMatchObject({wordIndex: 10, paragraph: 1});
+});
+
+test('a jump within the active word resets the renderer clock to its center', () => {
+  const {pace, speech} = reader();
+  speech(true, 100);
+  pace.tick(320);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 0, position: 0.55, sampledAt: 320, jumpCount: 0});
+  pace.jump(0, 320);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 0, position: 0, sampledAt: 320, jumpCount: 1});
 });

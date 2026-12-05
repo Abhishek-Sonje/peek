@@ -32,6 +32,7 @@ export function createVoicePace() {
   let eligible = false;
   let pendingQuiet: number | undefined;
   let since = 0;
+  let jumpCount = 0;
 
   const wordIndex = () => Math.floor(position + 1e-9);
 
@@ -45,6 +46,7 @@ export function createVoicePace() {
   function jump(target: unknown, now: number) {
     if (typeof target !== 'number' || !Number.isInteger(target) || paragraphByWord[target] === undefined) return;
     position = target;
+    jumpCount++;
     since = now;
     pendingQuiet = undefined;
     // A speech burst that began before a manual jump cannot correct its destination.
@@ -92,7 +94,10 @@ export function createVoicePace() {
       const previous = paragraphs[paragraph - 1];
       const nearBoundary = previous && wordIndex() - current.start < 2;
       const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text);
-      if (target !== undefined && (target >= current.start || (nearBoundary && target === previous.end))) position = target;
+      if (target !== undefined && (target >= current.start || (nearBoundary && target === previous.end))) {
+        position = target;
+        jumpCount++;
+      }
     },
     adjust,
     step(direction: unknown, now: number) {
@@ -107,7 +112,7 @@ export function createVoicePace() {
     snapshot() {
       const index = wordIndex();
       return {wordIndex: index, paragraph: paragraphByWord[index] ?? 0, paragraphCount: paragraphs.length, wpm,
-        speaking, atEnd: index === paragraphByWord.length - 1};
+        speaking, atEnd: index === paragraphByWord.length - 1, position, sampledAt: since, jumpCount};
     },
   };
 }

@@ -5,14 +5,19 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
   <title>Peek Live Reader</title>
   <link rel="stylesheet" href="./live-reading.css">
+  <link rel="stylesheet" href="./voice-pace.css">
+  <script src="./pace-strip.js" defer></script>
   <script src="./reader-lines.js" defer></script>
   <script src="./phrase-guide.js" defer></script>
   <script src="./live-reading-renderer.js" defer></script>
 </head>
 <body>
   <header>
-    <span>Peek</span>
-    <button id="close" type="button">Close</button>
+    <span class="app-name">Peek<span class="pace-only mode-name" hidden>Voice Pace</span></span>
+    <span class="pace-only drag-grip" hidden title="Drag the header to move Peek" aria-hidden="true"></span>
+    <div id="window-controls">
+      <button id="close" type="button">Close</button>
+    </div>
   </header>
   <main>
     <form>
@@ -21,6 +26,10 @@
       <button type="submit">Load script</button>
     </form>
     <section id="reading" aria-label="Live reader" hidden>
+      <div id="pace-reader" aria-label="Voice Pace script" hidden>
+        <div class="pace-viewport"><div class="pace-strip"></div></div>
+        <div class="reading-target" aria-hidden="true"></div>
+      </div>
       <div id="reader">
         <div class="line"></div>
         <div class="line"></div>
@@ -38,14 +47,36 @@
           <option value="pace">Pace cue · up to 1 word ahead</option>
         </select>
       </div>
-      <div id="pace-controls" hidden>
-        <button id="previous-paragraph" type="button" title="Previous paragraph (Page Up)" aria-keyshortcuts="PageUp">Previous</button>
-        <span id="paragraph-position"></span>
-        <button id="next-paragraph" type="button" title="Next paragraph (Page Down)" aria-keyshortcuts="PageDown">Next</button>
-        <label class="pace-setting"><input id="reading-pace" type="number" min="80" max="300" step="1" value="150" aria-label="Reading pace in words per minute"> WPM</label>
-        <span id="microphone-status" role="status"></span>
-        <span id="mic-shortcut" role="status"></span>
-      </div>
+      <footer id="pace-controls" aria-label="Reading controls" hidden>
+        <div id="mic-control" class="shortcut-group">
+          <svg id="mic-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <rect x="7" y="2.5" width="6" height="10" rx="3"/>
+            <path d="M4.5 9.5a5.5 5.5 0 0 0 11 0M10 15v2.5M7.5 17.5h5"/>
+            <path id="mic-slash" d="m3 3 14 14"/>
+          </svg>
+          <kbd id="mic-key" aria-hidden="true">F7</kbd>
+          <span id="microphone-status" role="status"></span>
+        </div>
+        <div class="shortcut-group pace-navigation" role="group" aria-label="Line navigation">
+          <button id="previous-line" class="key-button" type="button" title="Previous line (Up arrow)" aria-label="Previous line" aria-keyshortcuts="ArrowUp"><kbd>↑</kbd></button>
+          <button id="next-line" class="key-button" type="button" title="Next line (Down arrow)" aria-label="Next line" aria-keyshortcuts="ArrowDown"><kbd>↓</kbd></button>
+          <span>Line</span>
+        </div>
+        <div class="shortcut-group pace-navigation" role="group" aria-label="Paragraph navigation">
+          <button id="previous-paragraph" class="key-button" type="button" title="Previous paragraph (Page Up)" aria-label="Previous paragraph" aria-keyshortcuts="PageUp"><kbd>PgUp</kbd></button>
+          <button id="next-paragraph" class="key-button" type="button" title="Next paragraph (Page Down)" aria-label="Next paragraph" aria-keyshortcuts="PageDown"><kbd>PgDn</kbd></button>
+          <span>Paragraph</span>
+        </div>
+        <div class="shortcut-group pace-navigation" role="group" aria-label="Reading speed">
+          <button id="slower" class="key-button" type="button" title="Decrease speed by 5 WPM (Minus)" aria-label="Decrease speed by 5 words per minute"><kbd>−</kbd></button>
+          <button id="faster" class="key-button" type="button" title="Increase speed by 5 WPM (Plus)" aria-label="Increase speed by 5 words per minute"><kbd>+</kbd></button>
+          <label class="pace-setting" title="Reading speed in words per minute">
+            <span class="speed-label">Speed</span>
+            <input id="reading-pace" type="number" min="80" max="300" step="1" value="150" aria-label="Reading speed in words per minute">
+            <span>WPM</span>
+          </label>
+        </div>
+      </footer>
     </section>
     <p id="status" role="status"></p>
   </main>

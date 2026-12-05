@@ -56,20 +56,6 @@ button:disabled { opacity: .6; cursor: default; }
 }
 mark { background: #385873; border-radius: 3px; color: #fff; }
 .reading-controls { display: flex; align-items: center; gap: 10px; }
-#pace-controls:not([hidden]) { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
-#paragraph-position { min-width: 4ch; color: #c5c9d3; text-align: center; font-variant-numeric: tabular-nums; }
-.pace-setting { margin: 0 0 0 auto; color: #c5c9d3; white-space: nowrap; }
-#reading-pace {
-  width: 5ch;
-  padding: 4px 6px;
-  border: 1px solid #606570;
-  border-radius: 6px;
-  background: #212329;
-  color: inherit;
-  font: inherit;
-}
-#microphone-status, #mic-shortcut { color: #c5c9d3; white-space: nowrap; }
-#microphone-status[data-on] { color: #a8d6ff; }
 .cue-word {
   color: #ffd390;
   text-decoration: underline dotted #ffd390;

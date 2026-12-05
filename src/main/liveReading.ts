@@ -59,13 +59,15 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     const displayWordIndex = pace?.wordIndex ??
       (slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex);
     const paceChanged = pace && (!lastPace || pace.wordIndex !== lastPace.wordIndex || pace.paragraph !== lastPace.paragraph ||
-      pace.speaking !== lastPace.speaking || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd);
+      pace.speaking !== lastPace.speaking || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd ||
+      pace.jumpCount !== lastPace.jumpCount);
     if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay) || paceChanged) {
       lastCue = cueWordIndex;
       lastDisplay = displayWordIndex;
       lastPace = pace;
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
-        ...((showSliding || pace) && {displayWordIndex}), ...(pace && {pace}),
+        ...((showSliding || pace) && {displayWordIndex}),
+        ...(pace && {pace: {...pace, sampledAt: performance.timeOrigin + pace.sampledAt}}),
         ...(voicePace && {mic: micTransition ?? (snapshot.runId ? 'on' : 'off'), micShortcut}),
         ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
