@@ -10,7 +10,7 @@ from .protocol import read_requests,failure,MAX_LINE
 from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,classify_audio_error,list_devices
 
 def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,replay_path=None,activity_factory=None,
-               fast_activity=False):
+               fast_activity=False,replay_origin=None):
     born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
     restart_error = None
     activity = None
@@ -39,7 +39,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                     self.audio=audio_factory(device_id,self.callback)
                 else:
                     from .replay_audio import WavReplay
-                    self.audio=WavReplay(replay_path,self.callback,self.finish_replay)
+                    self.audio=WavReplay(replay_path,self.callback,self.finish_replay,on_origin=replay_origin)
                 self.thread=threading.Thread(target=self.decode,name="peek-decode",daemon=True)
                 self.thread.start();self.audio.start()
             except Exception:

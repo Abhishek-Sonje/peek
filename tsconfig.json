@@ -15,6 +15,7 @@
     "src",
     "tests",
     "tools/read-script.ts",
+    "tools/replay-script-match.ts",
     "electron.vite.config.ts"
   ]
 }

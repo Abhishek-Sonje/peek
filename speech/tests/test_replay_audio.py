@@ -17,16 +17,21 @@ def test_opens_only_on_start_and_replays_in_order_at_source_cadence(tmp_path):
     path = tmp_path / "replay.wav"
     end = threading.Event()
     chunks = []
-    replay = WavReplay(path, lambda samples, rate: chunks.append((samples, rate, time.monotonic())), end.set)
+    origins = []
+    replay = WavReplay(path, lambda samples, rate: chunks.append((samples, rate, time.perf_counter_ns())),
+                       end.set, on_origin=origins.append)
     assert not chunks and not path.exists()
     write_wav(path)
-    start = time.monotonic()
     replay.start()
     assert end.wait(2)
     replay.close()
     assert [len(samples) for samples, _, _ in chunks] == [20, 20, 20, 20, 10]
     assert all(rate == 1000 for _, rate, _ in chunks)
-    assert chunks[-1][2] - start >= .085
+    assert len(origins) == 1
+    delivered_frames = 0
+    for samples, rate, delivered_at in chunks:
+        delivered_frames += len(samples)
+        assert delivered_at - origins[0] >= delivered_frames * 1e9 / rate
     np.testing.assert_array_equal(np.concatenate([samples for samples, _, _ in chunks]) * 32768, np.arange(90))
     path.rename(tmp_path / "closed.wav")
 

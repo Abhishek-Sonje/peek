@@ -9,10 +9,11 @@ from .audio import AudioFailure
 
 
 class WavReplay:
-    def __init__(self, path, callback, on_eof):
+    def __init__(self, path, callback, on_eof, *, on_origin=None):
         self.path = path
         self.callback = callback
         self.on_eof = on_eof
+        self.on_origin = on_origin
         self.cancelled = threading.Event()
         self.thread = None
 
@@ -38,7 +39,9 @@ class WavReplay:
                 rate = source.getframerate()
                 channels = source.getnchannels()
                 expected = source.getnframes()
-                origin = time.monotonic()
+                origin_ns = time.perf_counter_ns()
+                if self.on_origin is not None:
+                    self.on_origin(origin_ns)
                 frames = 0
                 while not self.cancelled.is_set():
                     pcm = source.readframes(max(1, rate // 50))
@@ -49,7 +52,11 @@ class WavReplay:
                     samples = np.frombuffer(pcm, dtype="<i2").reshape(-1, channels)
                     mono = samples.mean(axis=1, dtype=np.float32) / 32768
                     frames += len(mono)
-                    if self.cancelled.wait(max(0, origin + frames / rate - time.monotonic())):
+                    deadline_ns = origin_ns + (frames * 1_000_000_000 + rate - 1) // rate
+                    while (remaining_ns := deadline_ns - time.perf_counter_ns()) > 0:
+                        if self.cancelled.wait(remaining_ns / 1e9):
+                            return
+                    if self.cancelled.is_set():
                         return
                     self.callback(mono, rate)
             if not self.cancelled.is_set():
