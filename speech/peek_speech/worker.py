@@ -10,7 +10,7 @@ from .protocol import read_requests,failure,MAX_LINE
 from .audio import AudioFailure,BoundedAudioQueue,Microphone,StreamResampler,classify_audio_error,list_devices
 
 def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,replay_path=None,activity_factory=None,
-               fast_activity=False,replay_origin=None):
+               fast_activity=False,replay_origin=None,replay_tap=None):
     born=time.monotonic();write_lock=threading.Lock();recognizer=None;active=None
     restart_error = None
     activity = None
@@ -56,6 +56,8 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                 if self.queue is None:self.rate=rate;self.queue=BoundedAudioQueue(rate)
                 if rate!=self.rate:raise AudioFailure("device-unavailable","Sample rate changed")
                 self.total+=len(samples);self.last_input=time.monotonic()
+                if replay_path is not None and replay_tap is not None:
+                    replay_tap(samples,rate,self.total)
                 if self.capture_activity is not None:
                     self.capture_activity.put(samples,rate,self.total)
                 self.queue.put(samples,self.total)

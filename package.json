@@ -13,6 +13,7 @@
     "read:cue": "npm run build && electron out/main/live-reading.js --cue-experiment",
     "read:slide": "npm run build && electron out/main/live-reading.js --sliding-experiment",
     "replay:script-match": "tsx tools/replay-script-match.ts",
+    "replay:word-prefix": "tsx tools/replay-word-prefix.ts",
     "verify:capture": "node tools/verify-capture.mjs docs/evidence/capture.json"
   },
   "devDependencies": {

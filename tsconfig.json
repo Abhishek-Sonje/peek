@@ -16,6 +16,7 @@
     "tests",
     "tools/read-script.ts",
     "tools/replay-script-match.ts",
+    "tools/replay-word-prefix.ts",
     "electron.vite.config.ts"
   ]
 }

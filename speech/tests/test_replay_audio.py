@@ -60,6 +60,7 @@ def test_worker_replay_drains_and_finalizes_before_eof_without_microphone(tmp_pa
     write_wav(path)
     end = threading.Event()
     rows = []
+    tapped = []
 
     class Output(io.StringIO):
         def write(self, line):
@@ -100,7 +101,12 @@ def test_worker_replay_drains_and_finalizes_before_eof_without_microphone(tmp_pa
     def microphone(*args):
         raise AssertionError("Replay must never instantiate the microphone")
 
-    assert run_worker(Input(), Output(), microphone, lambda *_: Decoder(), replay_path=path) == 0
+    def tap(samples, rate, end_frame):
+        tapped.append((samples.copy(), rate, end_frame))
+
+    assert run_worker(Input(), Output(), microphone, lambda *_: Decoder(), replay_path=path, replay_tap=tap) == 0
+    assert [end_frame for _, _, end_frame in tapped] == [20, 40, 60, 80, 90]
+    np.testing.assert_array_equal(np.concatenate([samples for samples, _, _ in tapped]) * 32768, np.arange(90))
     assert [row.get("event") for row in rows if "event" in row] == ["speech", "replay-ended"]
     assert all(row["ok"] for row in rows if "id" in row)
     stats = next(row["data"] for row in rows if row.get("event") == "replay-ended")
