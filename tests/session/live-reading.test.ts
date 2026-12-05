@@ -180,3 +180,42 @@ test('sliding Pause freezes immediately, accepts one draining correction, and ig
     await reader.close();
   }
 });
+
+test('phrase mode waits for tracker confirmation, holds on mismatch and drains a pending match on Pause', async () => {
+  let update!: (event: SpeechUpdate) => void;
+  let runId = '';
+  const stopEntered = barrier();
+  const releaseStop = barrier();
+  const publish = vi.fn();
+  const speech: SpeechPort = {
+    async loadModel() {}, async listDevices() {return [];},
+    async start(input) {runId = input.runId;},
+    async stop() {stopEntered.release(); await releaseStop.reached;},
+    async close() {},
+    onUpdate(fn) {update = fn; return () => {};},
+    onError() {return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {phraseExperiment: true});
+  try {
+    expect(await reader.load(passage)).toHaveProperty('phraseExperiment', true);
+    expect(runId).toBe('');
+    await reader.start();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 0, positionConfirmed: false}));
+    update(u(runId, 'a', 1, 'today we open'));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 2, positionConfirmed: true, holdPhrase: false}));
+    update(u(runId, 'a', 2, 'today we open purple giraffes'));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'holding', wordIndex: 2}));
+    const stopping = reader.pause();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 2, holdPhrase: true}));
+    await stopEntered.reached;
+    update(u(runId, 'a', 3, 'today we open the red', true));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({wordIndex: 4, holdPhrase: true}));
+    releaseStop.release();
+    await stopping;
+    update(u(runId, 'b', 1, 'today we open the red door', true));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'paused', wordIndex: 4, holdPhrase: true}));
+  } finally {
+    releaseStop.release();
+    await reader.close();
+  }
+});

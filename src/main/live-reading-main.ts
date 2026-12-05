@@ -22,9 +22,11 @@ function close(exitCode = 0) {
 
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
-  const slidingExperiment = process.argv.includes('--sliding-experiment');
-  const cueExperiment = !slidingExperiment && process.argv.includes('--cue-experiment');
-  const title = slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
+  const phraseExperiment = process.argv.includes('--phrase-experiment');
+  const slidingExperiment = !phraseExperiment && process.argv.includes('--sliding-experiment');
+  const cueExperiment = !phraseExperiment && !slidingExperiment && process.argv.includes('--cue-experiment');
+  const title = phraseExperiment ? 'Peek Live Reader - Phrase Guide'
+    : slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
     : cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
   app.setName(title);
   app.setPath('userData', join(app.getPath('appData'), title));
@@ -40,7 +42,7 @@ async function open() {
     executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
     args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...activityArg],
     assetDirectory: join(root, 'tools/speech-assets'),
-    requestTimeoutMs: 25_000,
+    requestTimeoutMs: phraseExperiment ? 75_000 : 25_000,
     spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
   });
   reading = createLiveReading(port, {
@@ -50,7 +52,7 @@ async function open() {
     deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
   }, process.env.PEEK_MIC_DEVICE ?? 'default', state => {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
-  }, {cueExperiment, slidingExperiment});
+  }, {cueExperiment, slidingExperiment, phraseExperiment});
 
   ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
     const window = readerWindow;
@@ -88,7 +90,7 @@ async function open() {
       webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
     });
     readerWindow = window;
-    if (cueExperiment || slidingExperiment) window.on('page-title-updated', event => event.preventDefault());
+    if (cueExperiment || slidingExperiment || phraseExperiment) window.on('page-title-updated', event => event.preventDefault());
     const contents = window.webContents;
     contents.on('will-navigate', event => event.preventDefault());
     contents.once('did-finish-load', () => contents.once('did-start-navigation', () => void close()));

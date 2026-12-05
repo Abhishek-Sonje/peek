@@ -6,6 +6,7 @@
   <title>Peek Live Reader</title>
   <link rel="stylesheet" href="./live-reading.css">
   <script src="./reader-lines.js" defer></script>
+  <script src="./phrase-guide.js" defer></script>
   <script src="./live-reading-renderer.js" defer></script>
 </head>
 <body>
@@ -23,6 +24,10 @@
       <div id="reader">
         <div class="line"></div>
         <div class="line"></div>
+      </div>
+      <div id="phrase-guide" hidden>
+        <div class="line phrase-current"></div>
+        <div class="line phrase-next"></div>
       </div>
       <div class="reading-controls">
         <button id="toggle" type="button">Start</button>

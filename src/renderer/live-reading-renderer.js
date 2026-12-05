@@ -7,7 +7,10 @@ const toggleButton = document.querySelector('#toggle');
 const cueMode = document.querySelector('#cue-mode');
 const closeButton = document.querySelector('#close');
 const statusText = document.querySelector('#status');
-const reader = createReaderLines(document.querySelector('#reader'));
+const readerElement = document.querySelector('#reader');
+const phraseElement = document.querySelector('#phrase-guide');
+const reader = createReaderLines(readerElement);
+const phraseGuide = createPhraseGuide(phraseElement);
 scriptInput.focus();
 const errors = {
   'model-invalid': 'Could not load the local model. Check the Windows setup and reopen Peek.',
@@ -28,6 +31,7 @@ let changing = false;
 let closing = false;
 let renderedWord;
 let renderedCue;
+let hasPhraseGuide = false;
 
 function isListening() {
   return state.phase === 'following' || state.phase === 'holding';
@@ -41,6 +45,7 @@ function render() {
     renderedCue = state.cueWordIndex;
     reader.show(renderedWord, renderedCue);
   }
+  if (hasPhraseGuide) phraseGuide.show(state.wordIndex, state.positionConfirmed, state.holdPhrase);
   toggleButton.textContent = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
   toggleButton.disabled = changing || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
@@ -69,12 +74,22 @@ pasteForm.addEventListener('submit', async event => {
     scriptInput.value = '';
     pasteForm.hidden = true;
     readingPanel.hidden = false;
-    if (result.slidingExperiment) {
+    hasPhraseGuide = Boolean(result.phraseExperiment);
+    if (hasPhraseGuide) {
+      cueMode.setAttribute('aria-label', 'Reading display');
+      cueMode.replaceChildren(new Option('Phrase guide', 'phrase', true, true), new Option('Word highlight', 'current'));
+    } else if (result.slidingExperiment) {
       cueMode.setAttribute('aria-label', 'Reading highlight');
       cueMode.replaceChildren(new Option('Sliding highlight', 'sliding', true, true), new Option('Current highlight', 'current'));
     }
-    cueMode.hidden = !result.cueExperiment && !result.slidingExperiment;
+    cueMode.hidden = !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
     reader.layout(result.words);
+    if (hasPhraseGuide) {
+      // Reserve the phrase row's horizontal padding when measuring breaks.
+      phraseGuide.layout(result.words, readerElement.clientWidth - 12);
+      readerElement.hidden = true;
+      phraseElement.hidden = false;
+    }
     render();
     (toggleButton.disabled ? closeButton : toggleButton).focus();
   } catch {
@@ -105,6 +120,10 @@ toggleButton.addEventListener('click', async () => {
 });
 
 cueMode.addEventListener('change', () => {
+  if (hasPhraseGuide) {
+    readerElement.hidden = cueMode.value === 'phrase';
+    phraseElement.hidden = !readerElement.hidden;
+  }
   void bridge.setCueMode(cueMode.value).catch(() => {});
 });
 

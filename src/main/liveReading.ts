@@ -10,13 +10,19 @@ type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   error?: string;
   cueWordIndex?: number | null;
   displayWordIndex?: number;
+  positionConfirmed?: boolean;
+  holdPhrase?: boolean;
 };
 
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
-  publish: (state: ReaderState) => void, options: {cueExperiment?: boolean; slidingExperiment?: boolean; now?: () => number} = {}) {
+  publish: (state: ReaderState) => void,
+  options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean; now?: () => number} = {}) {
   const now = options.now ?? (() => performance.now());
   const cue = options.cueExperiment ? createReaderCue() : undefined;
   const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
+  const {phraseExperiment} = options;
+  let showPhrase = Boolean(phraseExperiment);
+  let positionConfirmed = false;
   let showSliding = Boolean(slider);
   let cueMode: CueMode = 'current';
   let wordCount = 0;
@@ -25,6 +31,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   let pausing = false;
   const session = createSessionController({
     speech, now, newId: randomUUID,
+    onAccepted: phraseExperiment ? () => { positionConfirmed = true; } : undefined,
     onDecision: cue || slider ? ({result, accepted, update, receivedAtMs}) => {
       if (result.mode !== 'following') cue?.loseAlignment();
       else if (accepted && !pausing) cue?.confirm(result.wordIndex, update.audioEndMs, receivedAtMs);
@@ -41,7 +48,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       lastCue = cueWordIndex;
       lastDisplay = displayWordIndex;
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
-        ...(showSliding && {displayWordIndex})});
+        ...(showSliding && {displayWordIndex}), ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
   }
   const unsubscribe = session.subscribe(next => {
@@ -81,11 +88,14 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       }));
       await session.select(script);
       if (!closing) await session.prepare(model);
-      return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true})};
+      return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true}),
+        ...(phraseExperiment && {phraseExperiment: true})};
     },
     setCueMode(mode: unknown) {
       if (closing) return;
-      if (slider && (mode === 'current' || mode === 'sliding')) {
+      if (phraseExperiment && (mode === 'current' || mode === 'phrase')) {
+        showPhrase = mode === 'phrase';
+      } else if (slider && (mode === 'current' || mode === 'sliding')) {
         showSliding = mode === 'sliding';
         send(true);
       } else if (cue && isCueMode(mode)) {
@@ -103,8 +113,9 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       pausing = true;
       cue?.reset();
       slider?.freeze(now());
-      if (cue || slider) send(false);
-      await session.pause(showSliding ? {drain: true} : undefined);
+      if (phraseExperiment) send(true);
+      else if (cue || slider) send(false);
+      await session.pause(showSliding || showPhrase ? {drain: true} : undefined);
     },
     close() {
       closing ??= (async () => {

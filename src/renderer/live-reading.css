@@ -45,7 +45,15 @@ button, select {
 button:disabled { opacity: .6; cursor: default; }
 :focus-visible { outline: 2px solid #8dcbff; outline-offset: 2px; }
 #reader { margin-bottom: 6px; color: #bdc2cd; font: 22px/1.4 system-ui, sans-serif; }
+#phrase-guide { margin-bottom: 6px; font: 22px/1.4 system-ui, sans-serif; }
 .line { height: 1.4em; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+#phrase-guide .line { box-sizing: border-box; padding: 0 6px; }
+.phrase-current { background: #283745; color: #f1f5fa; border-radius: 4px; }
+.phrase-next { color: #cbd3de; }
+.confirmed-word {
+  text-decoration: underline 2px #9dcbff;
+  text-underline-offset: .15em;
+}
 mark { background: #385873; border-radius: 3px; color: #fff; }
 .reading-controls { display: flex; align-items: center; gap: 10px; }
 .cue-word {
