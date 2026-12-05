@@ -1,8 +1,36 @@
 # Peek execution status
 
-## Current handoff (4 December 2026)
+## Current handoff (6 December 2026)
 
-Use the existing Windows checkout on branch `block-b`. This snapshot includes the natural-paced live OBS microphone test and the Windows Meet microphone test. Check `git status --short --branch` and the latest commits on arrival. The sections below trace earlier checkpoints in order.
+The local Windows Voice Pace functionality pass is complete on `block-b`. The implementation ends at `76dc4ae`, following the paragraph and microphone controls in `542c3ee` and the speed shortcuts in `3683095`. The working tree was clean before this handoff edit. Gate S and Gate C remain open, and the rest of Block C stays gated.
+
+### Accepted Windows Voice Pace behavior
+
+From the Peek checkout, run `npm run read:pace`. Paste and load a script, then choose **Start** or press **F7** to turn on the microphone. The reader starts with the mic off. After pausing, the mode selector can switch to **Current reader** for comparison.
+
+Voice activity starts and freezes a single highlight at the selected speed. The default is 150 WPM, adjustable from 80 to 300 WPM. During continuous speech the last word of a paragraph gets its normal reading time, then the highlight moves directly to the first word of the next nonempty paragraph. The next displayed line stays visible in advance. The highlight stops at the final word. Mic-off releases capture and keeps the selected word for the next start.
+
+After 640 ms of detected quiet, the loaded Parakeet model can use the last four seconds of audio to make one correction based on a unique ending of at least three words. The correction is confined to the selected paragraph, with an allowance for its predecessor’s final word when the highlight has just entered the first two words of the next paragraph. Manual navigation, mic-off, and resumed speech cancel a pending correction. The audio tail stays in memory.
+
+| Shortcut | Behavior |
+| --- | --- |
+| **F7** | Toggles the microphone through Start, Pause, and Resume. Works from another app after a script loads if Windows registers it. A held key counts once. If unavailable, Peek shows **F7 unavailable** and the on-screen mic button remains usable. |
+| **Page Up / Page Down** | Moves to the first word of the previous or next paragraph with Peek focused. |
+| **Up / Down** | Moves to the first word of the previous or next displayed line, including wrapped lines, with Peek focused. Arrow keys work normally in the script and WPM fields. |
+| **+ / −** | Changes the speed by 5 WPM per tap on the main keyboard or numpad, with Peek focused and Voice Pace selected. Works before Start, during speech and quiet, and while paused. The displayed WPM updates immediately, and reading continues from the current position. Typing and zoom shortcuts retain their normal behavior. |
+
+### Latest verification and limits
+
+- At `76dc4ae`, all 86 JavaScript tests passed, and typecheck and the Electron build passed. A Windows renderer smoke test verified immediate WPM updates before Start, during speech and quiet, and while paused. It also checked both keyboards, input and zoom shortcuts, and repeat suppression.
+- The approved saved-audio replay crossed a paragraph at 160 WPM with the last word visible for 375 ms and the next line already displayed. In the boundary-pause case, it settled from word 13 to the verified stopping word 12 about 1.77 s after that word ended. A result deliberately delivered after speech resumed left the position unchanged. A native Windows check verified wrapped-line navigation with the mic off.
+- Physical F7 taps were verified with Peek focused. A separate Windows foreground app was used for native hotkey-message testing through the real capture controls. It cycled capture on, off, on, and off at the same selected word. A physical F7 press with another app focused remains unverified.
+- Voice Pace estimates position from the selected WPM during speech and can drift when the speaker’s pace changes or they speak an aside. Press F7 to pause for an aside. Corrections depend on detected quiet and a distinct enough phrase. The replay timings came from quiet inserted at existing verified word ends and do not establish typical live pause latency.
+
+### Next design pass
+
+Review the UI, text flow, and reading UX. Start with the reading view and control layout, then review line wrapping, paragraph transitions, and how the highlight feels at different reading speeds.
+
+### Project status
 
 **End goal.** Ship an offline English teleprompter for Windows and macOS with a saved-script library, user-selected local model downloads, and a smooth two-line reading island near the camera. It must follow speech, hold through departures, recover on return, and stay out of the supported recording and sharing modes for OBS, OpenScreen, Zoom, and Google Meet. [Approved design](../specs/2026-11-19-peek-design.md) · [Implementation plan](2026-11-20-peek-implementation-plan.md)
 
