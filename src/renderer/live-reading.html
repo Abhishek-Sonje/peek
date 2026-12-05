@@ -38,6 +38,13 @@
           <option value="pace">Pace cue · up to 1 word ahead</option>
         </select>
       </div>
+      <div id="pace-controls" hidden>
+        <button id="previous-paragraph" type="button" title="Previous paragraph (Page Up)" aria-keyshortcuts="PageUp">Previous</button>
+        <span id="paragraph-position"></span>
+        <button id="next-paragraph" type="button" title="Next paragraph (Page Down)" aria-keyshortcuts="PageDown">Next</button>
+        <button id="pace-hold" type="button" aria-keyshortcuts="F7" aria-pressed="false">Hold for aside</button>
+        <label class="pace-setting"><input id="reading-pace" type="number" min="80" max="300" step="1" value="150" aria-label="Reading pace in words per minute"> WPM</label>
+      </div>
     </section>
     <p id="status" role="status"></p>
   </main>

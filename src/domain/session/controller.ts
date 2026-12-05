@@ -69,7 +69,7 @@ export function createSessionController(deps: {
     }
   }
 
-  async function start(device: string) {
+  async function start(device: string, mode?: 'voice-pace') {
     if (!tracker || !playable || !modelLoaded || run || state.phase === 'hidden' || state.phase === 'completed') return;
     await stop();
     deviceId = device;
@@ -79,7 +79,7 @@ export function createSessionController(deps: {
     acceptedPositions.clear();
     run = id;
     publish({phase: 'following', error: null});
-    try { await speech.start({runId: id, deviceId: device}); }
+    try { await speech.start({runId: id, deviceId: device, ...(mode && {mode})}); }
     catch (cause) {
       if (run === id) run = null;
       throw cause;
@@ -165,7 +165,7 @@ export function createSessionController(deps: {
         publish({phase: tracker ? 'ready' : 'selecting'});
       }, 'model-invalid');
     },
-    play: device => command(() => start(device)),
+    play: (device, mode) => command(() => start(device, mode)),
     pause(options) {
       return command(async () => {
         if (!run && !stopping) return;

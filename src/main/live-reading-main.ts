@@ -22,10 +22,11 @@ function close(exitCode = 0) {
 
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
-  const phraseExperiment = process.argv.includes('--phrase-experiment');
-  const slidingExperiment = !phraseExperiment && process.argv.includes('--sliding-experiment');
-  const cueExperiment = !phraseExperiment && !slidingExperiment && process.argv.includes('--cue-experiment');
-  const title = phraseExperiment ? 'Peek Live Reader - Phrase Guide'
+  const voicePaceExperiment = process.argv.includes('--voice-pace-experiment');
+  const phraseExperiment = !voicePaceExperiment && process.argv.includes('--phrase-experiment');
+  const slidingExperiment = !voicePaceExperiment && !phraseExperiment && process.argv.includes('--sliding-experiment');
+  const cueExperiment = !voicePaceExperiment && !phraseExperiment && !slidingExperiment && process.argv.includes('--cue-experiment');
+  const title = voicePaceExperiment ? 'Peek Live Reader - Voice Pace' : phraseExperiment ? 'Peek Live Reader - Phrase Guide'
     : slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
     : cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
   app.setName(title);
@@ -37,12 +38,13 @@ async function open() {
   const cache = 'D:/PeekCache/handy-reference';
   const pythonPath = [process.env.PEEK_TRANSCRIBE_PYTHONPATH ?? join(cache, 'python'), process.env.PYTHONPATH]
     .filter(Boolean).join(delimiter);
-  const activityArg = slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
+  const activityArg = voicePaceExperiment ? ['--voice-pace']
+    : slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
   const port = createSpeechPort({
     executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
     args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...activityArg],
     assetDirectory: join(root, 'tools/speech-assets'),
-    requestTimeoutMs: phraseExperiment ? 75_000 : 25_000,
+    requestTimeoutMs: phraseExperiment || voicePaceExperiment ? 75_000 : 25_000,
     spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
   });
   reading = createLiveReading(port, {
@@ -52,7 +54,7 @@ async function open() {
     deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
   }, process.env.PEEK_MIC_DEVICE ?? 'default', state => {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
-  }, {cueExperiment, slidingExperiment, phraseExperiment});
+  }, {cueExperiment, slidingExperiment, phraseExperiment, voicePaceExperiment});
 
   ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
     const window = readerWindow;
@@ -64,13 +66,16 @@ async function open() {
         const result = await reading.load(source);
         if ('words' in result && !closeTask && !window.isDestroyed()) {
           const [width] = window.getContentSize();
-          window.setContentSize(width, 184);
+          window.setContentSize(width, voicePaceExperiment ? 224 : 184);
         }
         return result;
       }
       case 'start': return reading.start();
       case 'pause': return reading.pause();
       case 'set-cue': return reading.setCueMode(source);
+      case 'pace-wpm':
+      case 'pace-paragraph':
+      case 'pace-hold': return reading.controlVoicePace(command, source);
       case 'close': void close(); break;
     }
   });
@@ -90,7 +95,9 @@ async function open() {
       webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
     });
     readerWindow = window;
-    if (cueExperiment || slidingExperiment || phraseExperiment) window.on('page-title-updated', event => event.preventDefault());
+    if (cueExperiment || slidingExperiment || phraseExperiment || voicePaceExperiment) {
+      window.on('page-title-updated', event => event.preventDefault());
+    }
     const contents = window.webContents;
     contents.on('will-navigate', event => event.preventDefault());
     contents.once('did-finish-load', () => contents.once('did-start-navigation', () => void close()));

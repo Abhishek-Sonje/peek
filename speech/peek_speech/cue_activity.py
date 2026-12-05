@@ -31,10 +31,11 @@ class CueActivity:
 class CaptureActivity:
     """Detect pauses ahead of the decoder without blocking the audio callback."""
 
-    def __init__(self, detector, report, fail):
+    def __init__(self, detector, report, fail, on_samples=None):
         self.detector = detector
         self.report = report
         self.fail = fail
+        self.on_samples = on_samples
         self.pending = Queue(maxsize=50)
         self.done = Event()
         self.thread = Thread(target=self.run, name="peek-activity", daemon=True)
@@ -58,9 +59,13 @@ class CaptureActivity:
                     continue
                 if resampler is None:
                     resampler = StreamResampler(rate)
-                speaking = self.detector.observe(resampler.process(samples))
+                converted = resampler.process(samples)
+                end_ms = end_sample / rate * 1000
+                speaking = self.detector.observe(converted)
                 if speaking is not None:
-                    self.report(speaking, end_sample / rate * 1000)
+                    self.report(speaking, end_ms)
+                if self.on_samples is not None:
+                    self.on_samples(converted, end_ms)
         except Exception as exc:
             self.fail(exc)
 

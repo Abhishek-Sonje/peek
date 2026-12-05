@@ -1,7 +1,7 @@
 import { spawn as nodeSpawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { isAbsolute, relative } from 'node:path';
 import { realpathSync } from 'node:fs';
-import type { SpeechPort, SpeechUpdate, SpeechActivity, SpeechError, ModelRef, DeviceInfo } from '../../shared/speech';
+import type { SpeechPort, SpeechUpdate, SpeechActivity, PauseTail, SpeechError, ModelRef, DeviceInfo } from '../../shared/speech';
 export type SpawnWorker=(executable:string,args:string[],options:{stdio:['pipe','pipe','pipe'];windowsHide:boolean})=>ChildProcessWithoutNullStreams;
 export type ReplayEnd = {runId:string;audioEndMs:number;peakQueueMs:number};
 interface Options {onReplayEnd?:(event:ReplayEnd)=>void;executable:string;args:string[];assetDirectory:string;spawn?:SpawnWorker;requestTimeoutMs?:number}
@@ -13,6 +13,7 @@ export function createSpeechPort(options:Options):SpeechPort {
  const usedRuns=new Set<string>(), revisions=new Map<string,{revision:number;final:boolean}>();
  const updates=new Set<(u:SpeechUpdate)=>void>(),errors=new Set<(e:SpeechError)=>void>();
  const activities=new Set<(activity:SpeechActivity)=>void>();
+ const tails=new Set<(tail:PauseTail)=>void>();
  const pending=new Map<string,{resolve:(r:any)=>void;reject:(e:SpeechError)=>void;timer:ReturnType<typeof setTimeout>}>();
  function fail(e:SpeechError) {
   if(dead)return;dead=true;active=undefined;
@@ -61,6 +62,13 @@ export function createSpeechPort(options:Options):SpeechPort {
    if(!data||typeof data.runId!=='string'||typeof data.speaking!=='boolean'||
     !Number.isFinite(data.audioEndMs)||data.audioEndMs<0){fail(error('Invalid speech activity'));return;}
    if(data.runId===active)for(const fn of activities)fn(data);
+   return;
+  }
+  if(row.event==='pause-tail') {
+   const tail=row.data;
+   if(!tail||typeof tail.runId!=='string'||typeof tail.text!=='string'||tail.text.length>4096||
+    !Number.isFinite(tail.quietAtMs)||tail.quietAtMs<0){fail(error('Invalid pause tail'));return;}
+   if(tail.runId===active)for(const fn of tails)fn(tail);
    return;
   }
   if(row.event==='error') {
@@ -114,6 +122,7 @@ export function createSpeechPort(options:Options):SpeechPort {
   async stop(runId){await request('stop',{runId},()=>{if(active===runId)active=undefined;});},
   onUpdate(fn){updates.add(fn);return()=>{updates.delete(fn);};},
   onActivity(fn){activities.add(fn);return()=>{activities.delete(fn);};},
+  onPauseTail(fn){tails.add(fn);return()=>{tails.delete(fn);};},
   onError(fn){errors.add(fn);return()=>{errors.delete(fn);};},
   async close(){
    if(dead)return;

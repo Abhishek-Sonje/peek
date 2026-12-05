@@ -5,6 +5,12 @@ const loadButton = pasteForm.querySelector('button');
 const readingPanel = document.querySelector('#reading');
 const toggleButton = document.querySelector('#toggle');
 const cueMode = document.querySelector('#cue-mode');
+const paceControls = document.querySelector('#pace-controls');
+const paceInput = document.querySelector('#reading-pace');
+const previousParagraph = document.querySelector('#previous-paragraph');
+const nextParagraph = document.querySelector('#next-paragraph');
+const paragraphPosition = document.querySelector('#paragraph-position');
+const paceHold = document.querySelector('#pace-hold');
 const closeButton = document.querySelector('#close');
 const statusText = document.querySelector('#status');
 const readerElement = document.querySelector('#reader');
@@ -32,6 +38,7 @@ let closing = false;
 let renderedWord;
 let renderedCue;
 let hasPhraseGuide = false;
+let hasVoicePace = false;
 
 function isListening() {
   return state.phase === 'following' || state.phase === 'holding';
@@ -49,7 +56,26 @@ function render() {
   toggleButton.textContent = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
   toggleButton.disabled = changing || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
-  if (!changing) statusText.textContent = errors[state.error] ?? phases[state.phase] ?? '';
+  const pace = state.pace;
+  paceControls.hidden = !pace;
+  if (hasVoicePace) cueMode.disabled = changing || isListening();
+  if (pace) {
+    paragraphPosition.textContent = `${pace.paragraph + 1} / ${pace.paragraphCount}`;
+    previousParagraph.disabled = pace.paragraph === 0;
+    nextParagraph.disabled = pace.paragraph + 1 >= pace.paragraphCount;
+    paceHold.setAttribute('aria-pressed', String(pace.held));
+    paceHold.textContent = pace.held ? 'Release hold' : 'Hold for aside';
+    if (document.activeElement !== paceInput) paceInput.value = String(pace.wpm);
+  }
+  if (!changing) {
+    let status = phases[state.phase] ?? '';
+    if (pace && isListening()) {
+      status = pace.held ? 'Holding for aside · microphone on'
+        : pace.atEnd ? 'End of paragraph'
+        : pace.speaking ? 'Following your pace' : 'Waiting for speech · highlight held';
+    }
+    statusText.textContent = errors[state.error] ?? status;
+  }
 }
 
 bridge.onState(next => {
@@ -75,14 +101,18 @@ pasteForm.addEventListener('submit', async event => {
     pasteForm.hidden = true;
     readingPanel.hidden = false;
     hasPhraseGuide = Boolean(result.phraseExperiment);
-    if (hasPhraseGuide) {
+    hasVoicePace = Boolean(result.voicePaceExperiment);
+    if (hasVoicePace) {
+      cueMode.setAttribute('aria-label', 'Reading mode');
+      cueMode.replaceChildren(new Option('Voice pace', 'voice-pace', true, true), new Option('Current reader', 'current'));
+    } else if (hasPhraseGuide) {
       cueMode.setAttribute('aria-label', 'Reading display');
       cueMode.replaceChildren(new Option('Phrase guide', 'phrase', true, true), new Option('Word highlight', 'current'));
     } else if (result.slidingExperiment) {
       cueMode.setAttribute('aria-label', 'Reading highlight');
       cueMode.replaceChildren(new Option('Sliding highlight', 'sliding', true, true), new Option('Current highlight', 'current'));
     }
-    cueMode.hidden = !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
+    cueMode.hidden = !hasVoicePace && !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
     reader.layout(result.words);
     if (hasPhraseGuide) {
       // Reserve the phrase row's horizontal padding when measuring breaks.
@@ -105,6 +135,7 @@ toggleButton.addEventListener('click', async () => {
   changing = true;
   const pause = isListening();
   toggleButton.disabled = true;
+  if (hasVoicePace) cueMode.disabled = true;
   statusText.textContent = pause ? 'Pausing…' : 'Starting…';
   let failed = false;
   try {
@@ -125,6 +156,25 @@ cueMode.addEventListener('change', () => {
     phraseElement.hidden = !readerElement.hidden;
   }
   void bridge.setCueMode(cueMode.value).catch(() => {});
+});
+
+previousParagraph.addEventListener('click', () => { void bridge.moveParagraph(-1).catch(() => {}); });
+nextParagraph.addEventListener('click', () => { void bridge.moveParagraph(1).catch(() => {}); });
+paceHold.addEventListener('click', () => { void bridge.togglePaceHold().catch(() => {}); });
+paceInput.addEventListener('change', () => {
+  if (!Number.isInteger(paceInput.valueAsNumber) || !paceInput.validity.valid) {
+    paceInput.value = String(state.pace?.wpm ?? 150);
+    return;
+  }
+  void bridge.setReadingPace(paceInput.valueAsNumber).catch(() => {});
+});
+
+document.addEventListener('keydown', event => {
+  if (paceControls.hidden || closing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const button = {PageUp: previousParagraph, PageDown: nextParagraph, F7: paceHold}[event.key];
+  if (!button) return;
+  event.preventDefault();
+  if (!event.repeat) button.click();
 });
 
 closeButton.addEventListener('click', () => {

@@ -1,10 +1,12 @@
 import {randomUUID} from 'node:crypto';
 import {prepareScript} from '../domain/script/prepare';
+import type {PreparedScript} from '../domain/script/types';
 import {createSessionController} from '../domain/session/controller';
 import type {SessionSnapshot} from '../domain/session/types';
 import type {ModelRef, SpeechPort} from '../shared/speech';
 import {createReaderCue, isCueMode, type CueMode} from './readerCue';
 import {createSlidingHighlight} from './slidingHighlight';
+import {createVoicePace} from './voicePace';
 
 type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   error?: string;
@@ -12,15 +14,20 @@ type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   displayWordIndex?: number;
   positionConfirmed?: boolean;
   holdPhrase?: boolean;
+  pace?: ReturnType<ReturnType<typeof createVoicePace>['snapshot']>;
 };
 
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
   publish: (state: ReaderState) => void,
-  options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean; now?: () => number} = {}) {
+  options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean;
+    voicePaceExperiment?: boolean; now?: () => number} = {}) {
   const now = options.now ?? (() => performance.now());
   const cue = options.cueExperiment ? createReaderCue() : undefined;
   const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
   const {phraseExperiment} = options;
+  const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
+  let showVoicePace = Boolean(voicePace);
+  let script: PreparedScript | undefined;
   let showPhrase = Boolean(phraseExperiment);
   let positionConfirmed = false;
   let showSliding = Boolean(slider);
@@ -28,6 +35,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   let wordCount = 0;
   let lastCue: number | null | undefined;
   let lastDisplay: number | undefined;
+  let lastPace: ReaderState['pace'];
   let pausing = false;
   const session = createSessionController({
     speech, now, newId: randomUUID,
@@ -43,31 +51,46 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   function send(force: boolean) {
     const {phase, wordIndex, error} = snapshot;
     const cueWordIndex = cue ? (!pausing && phase === 'following' ? cue.word(cueMode, wordCount, now()) : null) : undefined;
-    const displayWordIndex = slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex;
-    if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay)) {
+    const pace = showVoicePace ? voicePace?.snapshot() : undefined;
+    const displayWordIndex = pace?.wordIndex ??
+      (slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex);
+    const paceChanged = pace && (!lastPace || pace.wordIndex !== lastPace.wordIndex || pace.paragraph !== lastPace.paragraph ||
+      pace.speaking !== lastPace.speaking || pace.held !== lastPace.held || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd);
+    if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay) || paceChanged) {
       lastCue = cueWordIndex;
       lastDisplay = displayWordIndex;
+      lastPace = pace;
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
-        ...(showSliding && {displayWordIndex}), ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
+        ...((showSliding || pace) && {displayWordIndex}), ...(pace && {pace}),
+        ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
   }
   const unsubscribe = session.subscribe(next => {
     if (next.runId !== snapshot.runId) {
       cue?.reset();
+      voicePace?.reset(now());
       if (next.runId) slider?.reset(next.wordIndex);
     }
     snapshot = next;
     send(true);
   });
-  const unsubscribeActivity = (cue || slider) && speech.onActivity?.(event => {
+  const unsubscribeActivity = (cue || slider || voicePace) && speech.onActivity?.(event => {
     if (event.runId !== snapshot.runId || pausing) return;
     cue?.activity(event.speaking, event.audioEndMs);
     slider?.activity(event.speaking, event.audioEndMs, now());
+    if (showVoicePace) voicePace?.activity(event, now());
     send(false);
+  });
+  const unsubscribeTail = voicePace && speech.onPauseTail?.(event => {
+    if (showVoicePace && !pausing && event.runId === snapshot.runId) {
+      voicePace.tail(event);
+      send(false);
+    }
   });
   const timer = setInterval(() => {
     session.tick();
-    if (cue || slider) send(false);
+    if (showVoicePace) voicePace?.tick(now());
+    if (cue || slider || showVoicePace) send(false);
   }, 25);
   let selected = false;
   let closing: Promise<void> | undefined;
@@ -78,22 +101,29 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       if (typeof source !== 'string' || source.length > 24000) {
         return {error: 'Paste a script of 24,000 characters or fewer.'};
       }
-      const script = prepareScript('live-reading', source, 1);
-      if (!script.tokens.length) return {error: 'Paste a script with words to read.'};
+      const prepared = prepareScript('live-reading', source, 1);
+      if (!prepared.tokens.length) return {error: 'Paste a script with words to read.'};
+      script = prepared;
       selected = true;
-      wordCount = script.words.length;
-      const words = script.words.map(({start, end, paragraph}, index) => ({
+      voicePace?.load(prepared);
+      wordCount = prepared.words.length;
+      const words = prepared.words.map(({start, end, paragraph}, index) => ({
         text: source.slice(start, end),
-        startsParagraph: paragraph !== script.words[index - 1]?.paragraph,
+        startsParagraph: paragraph !== prepared.words[index - 1]?.paragraph,
       }));
-      await session.select(script);
+      await session.select(prepared);
       if (!closing) await session.prepare(model);
       return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true}),
-        ...(phraseExperiment && {phraseExperiment: true})};
+        ...(phraseExperiment && {phraseExperiment: true}), ...(voicePace && {voicePaceExperiment: true})};
     },
     setCueMode(mode: unknown) {
       if (closing) return;
-      if (phraseExperiment && (mode === 'current' || mode === 'phrase')) {
+      if (voicePace && (mode === 'current' || mode === 'voice-pace')) {
+        if (snapshot.runId || !script) return;
+        showVoicePace = mode === 'voice-pace';
+        if (snapshot.phase === 'completed' && showVoicePace) return session.select(script);
+        send(true);
+      } else if (phraseExperiment && (mode === 'current' || mode === 'phrase')) {
         showPhrase = mode === 'phrase';
       } else if (slider && (mode === 'current' || mode === 'sliding')) {
         showSliding = mode === 'sliding';
@@ -106,22 +136,31 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     async start() {
       if (closing) return;
       pausing = false;
-      await session.play(deviceId);
+      await session.play(deviceId, showVoicePace ? 'voice-pace' : undefined);
     },
     async pause() {
       if (closing) return;
       pausing = true;
+      voicePace?.reset(now());
       cue?.reset();
       slider?.freeze(now());
-      if (phraseExperiment) send(true);
+      if (phraseExperiment || showVoicePace) send(true);
       else if (cue || slider) send(false);
       await session.pause(showSliding || showPhrase ? {drain: true} : undefined);
+    },
+    controlVoicePace(command: string, value: unknown) {
+      if (!showVoicePace || !voicePace || !script || closing) return;
+      if (command === 'pace-wpm') voicePace.adjust(value, now());
+      if (command === 'pace-paragraph') voicePace.navigate(value, now());
+      if (command === 'pace-hold') voicePace.toggleHold(now());
+      send(false);
     },
     close() {
       closing ??= (async () => {
         clearInterval(timer);
         unsubscribe();
         unsubscribeActivity?.();
+        unsubscribeTail?.();
         try { await session.close(); }
         finally { await speech.close(); }
       })();

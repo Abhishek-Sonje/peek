@@ -14,7 +14,7 @@ export type SessionSnapshot = {
 export interface SessionController {
   select(script: PreparedScript): Promise<SessionSnapshot>;
   prepare(model: ModelRef): Promise<SessionSnapshot>;
-  play(deviceId: string): Promise<SessionSnapshot>;
+  play(deviceId: string, mode?: 'voice-pace'): Promise<SessionSnapshot>;
   pause(options?: {drain?: boolean}): Promise<SessionSnapshot>;
   seekParagraph(delta: -1 | 1): Promise<SessionSnapshot>;
   restart(): Promise<SessionSnapshot>;

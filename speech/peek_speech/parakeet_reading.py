@@ -36,10 +36,17 @@ class ParakeetReadingRecognizer:
         self.reset()
 
     def reset(self):
-        self.stream_resources.close()
+        self.release_stream()
         self.stream = self.stream_resources.enter_context(self.session.stream(language="en", family=self.options))
         self.revision = 0
         self.previous = ""
+
+    def release_stream(self):
+        self.stream_resources.close()
+        self.stream = None
+
+    def recognize_tail(self, samples):
+        return self.session.run(samples, language="en", timestamps="none").text
 
     def _update(self, text, is_final, end_ms):
         if not is_final and text == self.previous:

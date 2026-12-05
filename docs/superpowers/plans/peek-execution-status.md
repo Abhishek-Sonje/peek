@@ -45,6 +45,14 @@ The dominant measured wait is before the first usable decoder output. The earlie
 
 **Decoder decision.** Continue with the warmed Parakeet Unified Q4 benchmark on the GTX 1650 Ti Vulkan device, four CPU threads, 160 ms chunks and 160 ms lookahead, on AC. The verified 150 WPM offline replay missed the median target on 12 words. The instrumented replay pointed to partial output timing and decoder compute, with under 1 ms from emission to cursor publication. Cutting lookahead to 80 ms lost five accepted positions and missed the median target on repeat. An 80 ms chunk overloaded the queue; 120 ms right context and 4,000 ms left context were rejected at initialization. A single exploratory six-thread replay had about 521 ms median with the same accepted positions and about 116 ms median decoder-call time. The four-thread setup later met both targets on natural live speech. [Replay trace evidence](../../evidence/speech-parakeet-replay-delay-breakdown.json)
 
+### Temporary Windows Voice pace comparison (5 December 2026)
+
+Run `npm run read:pace` on the Windows reference laptop. Paste and load a script, then choose Start to open the microphone. The Voice pace mode uses 150 WPM by default and accepts 80–300 WPM. The highlight moves during detected speech and stops at the selected paragraph boundary. With Peek focused, Page Up and Page Down select paragraphs, and F7 toggles Hold for aside. Pause releases the microphone and lets the selector switch to Current reader.
+
+The loaded Parakeet model processes a rolling four-second audio tail only after 640 ms of detected quiet. It can correct to a unique ending of at least three words within the selected paragraph. A new speech onset, a paragraph change, or Hold cancels the pending correction. The worker keeps the tail in memory.
+
+Replay inserted 2.4 s quiet at two existing verified word ends in the approved steady WAV. At 150 WPM, the first stop froze about 816 ms after word 12 ended and corrected from word 13 to word 12 about 2.11 s after the word end. A real second result delivered 46 ms after detected speech resumed left the highlight on word 26. No tail was returned in the six measured brief gaps of 60–340 ms. Manual Hold kept word 29 fixed through the saved detour. Both gates remain open.
+
 ### Temporary Windows Phrase guide comparison (5 December 2026)
 
 Run `npm run read:phrase` on the reference Windows laptop. Paste a script, load it, and choose Start when ready. The selector switches between Phrase guide and Word highlight. Phrase guide divides the text at sentence, paragraph, and usable clause breaks. Its steady background marks the current phrase, and its underline shows the last Parakeet-confirmed word. The next phrase is visible beneath it. A buffered match can settle the underline within the held phrase while Pause releases the microphone. An accepted skip moves directly to its destination phrase.

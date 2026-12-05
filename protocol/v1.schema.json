@@ -19,6 +19,9 @@
     },
     {
       "$ref": "#/$defs/speechActivityEvent"
+    },
+    {
+      "$ref": "#/$defs/pauseTailEvent"
     }
   ],
   "$defs": {
@@ -200,6 +203,25 @@
         },
         "data": {
           "$ref": "#/$defs/update"
+        }
+      },
+      "additionalProperties": false
+    },
+    "pauseTailEvent": {
+      "type": "object",
+      "required": ["v", "event", "data"],
+      "properties": {
+        "v": {"const": 1},
+        "event": {"const": "pause-tail"},
+        "data": {
+          "type": "object",
+          "required": ["runId", "quietAtMs", "text"],
+          "properties": {
+            "runId": {"type": "string", "minLength": 1, "maxLength": 128},
+            "quietAtMs": {"type": "number", "minimum": 0},
+            "text": {"type": "string", "maxLength": 4096}
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
