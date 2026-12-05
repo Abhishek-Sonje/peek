@@ -10,6 +10,37 @@ function reader(source = 'Today we open the red door.\n\nSilver birds circle ove
   return {pace, speech, tail};
 }
 
+test('speed steps apply immediately and preserve fractional progress through the current word', () => {
+  const {pace, speech} = reader();
+  pace.step(1, 0);
+  expect(pace.snapshot().wpm).toBe(150);
+  speech(true, 0);
+  pace.step(1, 300);
+  expect(pace.snapshot()).toMatchObject({wpm: 155, wordIndex: 0, speaking: true});
+  pace.tick(395);
+  expect(pace.snapshot().wordIndex).toBe(0);
+  pace.tick(398);
+  expect(pace.snapshot().wordIndex).toBe(1);
+  pace.step(-1, 398);
+  expect(pace.snapshot()).toMatchObject({wpm: 150, wordIndex: 1, speaking: true});
+});
+
+test('rapid speed steps accumulate and clamp at both existing WPM limits', () => {
+  const {pace, speech} = reader();
+  speech(true, 0);
+  pace.step(1, 0);
+  pace.step(1, 0);
+  expect(pace.snapshot().wpm).toBe(160);
+  pace.adjust(298, 0);
+  pace.step(1, 0);
+  pace.step(1, 0);
+  expect(pace.snapshot().wpm).toBe(300);
+  pace.adjust(82, 0);
+  pace.step(-1, 0);
+  pace.step(-1, 0);
+  expect(pace.snapshot().wpm).toBe(80);
+});
+
 test('speech gives the last word its normal time and crosses paragraphs without wrapping the script', () => {
   const {pace, speech} = reader();
   pace.adjust(120, 0);

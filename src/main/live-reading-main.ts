@@ -109,6 +109,7 @@ async function open() {
       case 'pause': return reading.pause();
       case 'set-cue': return reading.setCueMode(source);
       case 'pace-wpm':
+      case 'pace-step':
       case 'pace-paragraph':
       case 'pace-line': return reading.controlVoicePace(command, source);
       case 'close': void close(); break;

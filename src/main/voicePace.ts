@@ -4,6 +4,9 @@ import {fillers} from '../domain/tracking/types';
 import type {PauseTail, SpeechActivity} from '../shared/speech';
 
 type Paragraph = {start: number; end: number; tokens: MatchToken[]};
+const minWpm = 80;
+const maxWpm = 300;
+const wpmStep = 5;
 
 function locateTail(tokens: readonly MatchToken[], text: string) {
   const heard = normalizeSpeech(text).filter(token => !fillers.has(token)).slice(-7);
@@ -48,6 +51,12 @@ export function createVoicePace() {
     eligible = false;
   }
 
+  function adjust(value: unknown, now: number) {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < minWpm || value > maxWpm) return;
+    tick(now);
+    wpm = value;
+  }
+
   return {
     load(script: PreparedScript) {
       for (const word of script.words) {
@@ -85,10 +94,10 @@ export function createVoicePace() {
       const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text);
       if (target !== undefined && (target >= current.start || (nearBoundary && target === previous.end))) position = target;
     },
-    adjust(value: unknown, now: number) {
-      if (typeof value !== 'number' || !Number.isInteger(value) || value < 80 || value > 300) return;
-      tick(now);
-      wpm = value;
+    adjust,
+    step(direction: unknown, now: number) {
+      if (!speaking || (direction !== -1 && direction !== 1)) return;
+      adjust(Math.max(minWpm, Math.min(maxWpm, wpm + direction * wpmStep)), now);
     },
     navigate(delta: unknown, now: number) {
       if (delta !== -1 && delta !== 1) return;

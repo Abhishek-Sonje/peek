@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('peekLiveReading', {
   pause: () => ipcRenderer.invoke('live-reading:command', 'pause'),
   setCueMode: mode => ipcRenderer.invoke('live-reading:command', 'set-cue', mode),
   setReadingPace: wpm => ipcRenderer.invoke('live-reading:command', 'pace-wpm', wpm),
+  stepReadingPace: direction => ipcRenderer.invoke('live-reading:command', 'pace-step', direction),
   moveParagraph: delta => ipcRenderer.invoke('live-reading:command', 'pace-paragraph', delta),
   moveReadingLine: wordIndex => ipcRenderer.invoke('live-reading:command', 'pace-line', wordIndex),
   close: () => ipcRenderer.invoke('live-reading:command', 'close'),

@@ -220,20 +220,23 @@ test('phrase mode waits for tracker confirmation, holds on mismatch and drains a
   }
 });
 
-test('the Voice Pace mic toggle waits for capture acknowledgments and preserves a manually selected word', async () => {
+test('Voice Pace preserves the selected word through live speed steps and mic toggles', async () => {
   const opening = barrier();
   const closeEntered = barrier();
   const allowClose = barrier();
   const publish = vi.fn();
+  let activity!: (event: SpeechActivity) => void;
+  let runId = '';
   const speech: SpeechPort = {
     async loadModel() {}, async listDevices() {return [];},
-    start: vi.fn(() => opening.reached),
+    start: vi.fn(({runId: id}) => {runId = id; return opening.reached;}),
     stop: vi.fn(async () => { closeEntered.release(); await allowClose.reached; }),
     async close() {},
     onUpdate() {return () => {};},
+    onActivity(fn) {activity = fn; return () => {};},
     onError() {return () => {};},
   };
-  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true});
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true, now: () => 0});
   try {
     await reader.load(passage);
     reader.controlVoicePace('pace-line', 3);
@@ -244,6 +247,13 @@ test('the Voice Pace mic toggle waits for capture acknowledgments and preserves 
     await starting;
     expect(speech.start).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3}));
+    reader.controlVoicePace('pace-step', 1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({pace: expect.objectContaining({wpm: 150})}));
+    activity({runId, speaking: true, audioEndMs: 0});
+    reader.controlVoicePace('pace-step', 1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3,
+      pace: expect.objectContaining({wpm: 155, speaking: true})}));
+    expect(speech.stop).not.toHaveBeenCalled();
     const stopping = reader.toggleMicrophone();
     await closeEntered.reached;
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'stopping', displayWordIndex: 3}));

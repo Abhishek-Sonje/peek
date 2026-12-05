@@ -174,10 +174,20 @@ paceInput.addEventListener('change', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (paceControls.hidden || closing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (paceControls.hidden || closing || event.altKey || event.ctrlKey || event.metaKey) return;
+  const editing = event.target instanceof Element && (event.target.closest('input, textarea, select') ||
+    event.target.isContentEditable);
+  const direction = event.key === '+' || event.code === 'NumpadAdd' ? 1
+    : event.key === '-' || event.key === '−' || event.code === 'NumpadSubtract' ? -1 : 0;
+  if (direction) {
+    if (editing || event.defaultPrevented || event.isComposing || state.mic !== 'on' || !state.pace.speaking) return;
+    event.preventDefault();
+    if (!event.repeat) void bridge.stepReadingPace(direction).catch(() => {});
+    return;
+  }
+  if (event.shiftKey) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-    if (event.target instanceof Element && (event.target.closest('input, textarea, select') ||
-        event.target.isContentEditable)) return;
+    if (editing) return;
     event.preventDefault();
     if (event.repeat) return;
     const target = reader.adjacentLine(state.pace.wordIndex, event.key === 'ArrowUp' ? -1 : 1);

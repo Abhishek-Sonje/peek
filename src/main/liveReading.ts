@@ -182,6 +182,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     controlVoicePace(command: string, value: unknown) {
       if (!showVoicePace || !voicePace || !script || closing) return;
       if (command === 'pace-wpm') voicePace.adjust(value, now());
+      if (command === 'pace-step' && snapshot.runId && !micTransition && !pausing) voicePace.step(value, now());
       if (command === 'pace-paragraph') voicePace.navigate(value, now());
       if (command === 'pace-line') voicePace.jump(value, now());
       send(false);
