@@ -10,24 +10,49 @@ function reader(source = 'Today we open the red door.\n\nSilver birds circle ove
   return {pace, speech, tail};
 }
 
-test('speech drives the adjustable pace and manual hold and paragraph bounds stop movement', () => {
+test('speech gives the last word its normal time and crosses paragraphs without wrapping the script', () => {
   const {pace, speech} = reader();
   pace.adjust(120, 0);
   pace.tick(500);
   expect(pace.snapshot().wordIndex).toBe(0);
   speech(true, 500);
-  pace.tick(1500);
-  expect(pace.snapshot().wordIndex).toBe(2);
-  pace.toggleHold(1500);
   pace.tick(3000);
-  expect(pace.snapshot().wordIndex).toBe(2);
-  pace.toggleHold(3000);
-  pace.tick(7500);
-  expect(pace.snapshot()).toMatchObject({wordIndex: 5, paragraph: 0, atEnd: true});
-  pace.navigate(1, 7500);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 5, paragraph: 0, atEnd: false});
+  pace.tick(3499);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 5, paragraph: 0});
+  pace.tick(3500);
   expect(pace.snapshot()).toMatchObject({wordIndex: 6, paragraph: 1, atEnd: false});
+  pace.tick(7500);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 9, paragraph: 1, atEnd: true});
   pace.navigate(-1, 7501);
   expect(pace.snapshot()).toMatchObject({wordIndex: 0, paragraph: 0});
+});
+
+test('only a clear boundary match reaches back and a manual line jump cancels the pending result', () => {
+  const {pace, speech, tail} = reader();
+  pace.adjust(120, 0);
+  speech(true, 0);
+  speech(false, 3000);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 6, paragraph: 1, speaking: false});
+  tail(3000, 'we open the red');
+  expect(pace.snapshot().wordIndex).toBe(6);
+  speech(true, 4000);
+  speech(false, 4050);
+  tail(4050, 'we open the red door');
+  expect(pace.snapshot()).toMatchObject({wordIndex: 5, paragraph: 0, speaking: false});
+  speech(true, 5000);
+  speech(false, 5500);
+  expect(pace.snapshot().wordIndex).toBe(6);
+  pace.jump(8, 5550);
+  tail(5500, 'we open the red door');
+  expect(pace.snapshot()).toMatchObject({wordIndex: 8, paragraph: 1, speaking: false});
+  speech(true, 5900);
+  pace.jump(2, 6100);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 2, speaking: true});
+  pace.reset(6250);
+  pace.navigate(1, 6500);
+  pace.tick(7000);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 6, speaking: false});
 });
 
 test('a frozen pause can settle once using a unique multiword suffix', () => {

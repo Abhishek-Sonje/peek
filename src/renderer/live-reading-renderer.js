@@ -10,7 +10,8 @@ const paceInput = document.querySelector('#reading-pace');
 const previousParagraph = document.querySelector('#previous-paragraph');
 const nextParagraph = document.querySelector('#next-paragraph');
 const paragraphPosition = document.querySelector('#paragraph-position');
-const paceHold = document.querySelector('#pace-hold');
+const microphoneStatus = document.querySelector('#microphone-status');
+const micShortcut = document.querySelector('#mic-shortcut');
 const closeButton = document.querySelector('#close');
 const statusText = document.querySelector('#status');
 const readerElement = document.querySelector('#reader');
@@ -53,25 +54,29 @@ function render() {
     reader.show(renderedWord, renderedCue);
   }
   if (hasPhraseGuide) phraseGuide.show(state.wordIndex, state.positionConfirmed, state.holdPhrase);
+  const micChanging = state.mic === 'starting' || state.mic === 'stopping';
   toggleButton.textContent = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
-  toggleButton.disabled = changing || state.phase === 'completed' ||
+  toggleButton.disabled = changing || micChanging || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
   const pace = state.pace;
   paceControls.hidden = !pace;
-  if (hasVoicePace) cueMode.disabled = changing || isListening();
+  if (hasVoicePace) cueMode.disabled = changing || micChanging || isListening();
   if (pace) {
     paragraphPosition.textContent = `${pace.paragraph + 1} / ${pace.paragraphCount}`;
     previousParagraph.disabled = pace.paragraph === 0;
     nextParagraph.disabled = pace.paragraph + 1 >= pace.paragraphCount;
-    paceHold.setAttribute('aria-pressed', String(pace.held));
-    paceHold.textContent = pace.held ? 'Release hold' : 'Hold for aside';
     if (document.activeElement !== paceInput) paceInput.value = String(pace.wpm);
+    const micLabel = {on: 'Mic on', off: 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[state.mic ?? 'off'];
+    const shortcutLabel = state.micShortcut === 'available' ? 'F7 toggles mic'
+      : state.micShortcut === 'unavailable' ? 'F7 unavailable' : 'Checking F7…';
+    if (microphoneStatus.textContent !== micLabel) microphoneStatus.textContent = micLabel;
+    if (micShortcut.textContent !== shortcutLabel) micShortcut.textContent = shortcutLabel;
+    microphoneStatus.toggleAttribute('data-on', state.mic === 'on');
   }
   if (!changing) {
     let status = phases[state.phase] ?? '';
     if (pace && isListening()) {
-      status = pace.held ? 'Holding for aside · microphone on'
-        : pace.atEnd ? 'End of paragraph'
+      status = pace.atEnd ? 'End of script'
         : pace.speaking ? 'Following your pace' : 'Waiting for speech · highlight held';
     }
     statusText.textContent = errors[state.error] ?? status;
@@ -160,7 +165,6 @@ cueMode.addEventListener('change', () => {
 
 previousParagraph.addEventListener('click', () => { void bridge.moveParagraph(-1).catch(() => {}); });
 nextParagraph.addEventListener('click', () => { void bridge.moveParagraph(1).catch(() => {}); });
-paceHold.addEventListener('click', () => { void bridge.togglePaceHold().catch(() => {}); });
 paceInput.addEventListener('change', () => {
   if (!Number.isInteger(paceInput.valueAsNumber) || !paceInput.validity.valid) {
     paceInput.value = String(state.pace?.wpm ?? 150);
@@ -171,7 +175,16 @@ paceInput.addEventListener('change', () => {
 
 document.addEventListener('keydown', event => {
   if (paceControls.hidden || closing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const button = {PageUp: previousParagraph, PageDown: nextParagraph, F7: paceHold}[event.key];
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    if (event.target instanceof Element && (event.target.closest('input, textarea, select') ||
+        event.target.isContentEditable)) return;
+    event.preventDefault();
+    if (event.repeat) return;
+    const target = reader.adjacentLine(state.pace.wordIndex, event.key === 'ArrowUp' ? -1 : 1);
+    if (target !== undefined) void bridge.moveReadingLine(target).catch(() => {});
+    return;
+  }
+  const button = {PageUp: previousParagraph, PageDown: nextParagraph}[event.key];
   if (!button) return;
   event.preventDefault();
   if (!event.repeat) button.click();

@@ -43,6 +43,9 @@ function createReaderLines(reader) {
 
   return {
     layout,
+    adjacentLine(wordIndex, delta) {
+      return lines[lineByWord[wordIndex] + delta]?.[0]?.index;
+    },
     show(wordIndex, cueIndex) {
       const line = lineByWord[wordIndex];
       render(currentLine, lines[line], wordIndex, cueIndex);

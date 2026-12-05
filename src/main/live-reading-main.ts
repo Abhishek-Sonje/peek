@@ -1,5 +1,6 @@
 import {spawn} from 'node:child_process';
 import {delimiter, join} from 'node:path';
+import {createInterface} from 'node:readline';
 import {app, BrowserWindow, ipcMain, screen} from 'electron';
 import {createLiveReading} from './liveReading';
 import {createProtectedWindow} from './platform/protectedWindow';
@@ -8,9 +9,11 @@ import {createSpeechPort} from './speech/SpeechPort';
 let reading: ReturnType<typeof createLiveReading> | undefined;
 let closeTask: Promise<void> | undefined;
 let readerWindow: BrowserWindow | undefined;
+let closeMicShortcut: (() => void) | undefined;
 
 function close(exitCode = 0) {
   closeTask ??= (async () => {
+    closeMicShortcut?.();
     try { await reading?.close(); }
     finally {
       if (readerWindow && !readerWindow.isDestroyed()) readerWindow.destroy();
@@ -40,8 +43,9 @@ async function open() {
     .filter(Boolean).join(delimiter);
   const activityArg = voicePaceExperiment ? ['--voice-pace']
     : slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
+  const python = process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe');
   const port = createSpeechPort({
-    executable: process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe'),
+    executable: python,
     args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...activityArg],
     assetDirectory: join(root, 'tools/speech-assets'),
     requestTimeoutMs: phraseExperiment || voicePaceExperiment ? 75_000 : 25_000,
@@ -56,6 +60,36 @@ async function open() {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
   }, {cueExperiment, slidingExperiment, phraseExperiment, voicePaceExperiment});
 
+  function registerMicShortcut() {
+    const child = spawn(python, [join(root, 'speech/voice_pace_hotkey.py')], {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
+    const replies = createInterface({input: child.stdout});
+    let ready = false;
+    const unavailable = () => { if (!closeTask) reading?.setMicShortcut('unavailable'); };
+    const deadline = setTimeout(() => {
+      if (ready) return;
+      unavailable();
+      child.stdin.end();
+    }, 3000);
+    replies.on('line', line => {
+      if (closeTask) return;
+      if (line === 'registered' && !child.stdin.writableEnded) {
+        ready = true;
+        clearTimeout(deadline);
+        reading?.setMicShortcut('available');
+      } else if (line === 'unavailable') unavailable();
+      else if (line === 'toggle' && ready) void reading?.toggleMicrophone();
+    });
+    child.stderr.resume();
+    child.stdin.on('error', unavailable);
+    child.on('error', unavailable);
+    child.on('exit', () => { clearTimeout(deadline); unavailable(); });
+    return () => {
+      clearTimeout(deadline);
+      replies.close();
+      child.stdin.end();
+    };
+  }
+
   ipcMain.handle('live-reading:command', async (event, command: unknown, source: unknown) => {
     const window = readerWindow;
     const contents = window?.webContents;
@@ -67,6 +101,7 @@ async function open() {
         if ('words' in result && !closeTask && !window.isDestroyed()) {
           const [width] = window.getContentSize();
           window.setContentSize(width, voicePaceExperiment ? 224 : 184);
+          if (voicePaceExperiment) closeMicShortcut ??= registerMicShortcut();
         }
         return result;
       }
@@ -75,7 +110,7 @@ async function open() {
       case 'set-cue': return reading.setCueMode(source);
       case 'pace-wpm':
       case 'pace-paragraph':
-      case 'pace-hold': return reading.controlVoicePace(command, source);
+      case 'pace-line': return reading.controlVoicePace(command, source);
       case 'close': void close(); break;
     }
   });

@@ -219,3 +219,44 @@ test('phrase mode waits for tracker confirmation, holds on mismatch and drains a
     await reader.close();
   }
 });
+
+test('the Voice Pace mic toggle waits for capture acknowledgments and preserves a manually selected word', async () => {
+  const opening = barrier();
+  const closeEntered = barrier();
+  const allowClose = barrier();
+  const publish = vi.fn();
+  const speech: SpeechPort = {
+    async loadModel() {}, async listDevices() {return [];},
+    start: vi.fn(() => opening.reached),
+    stop: vi.fn(async () => { closeEntered.release(); await allowClose.reached; }),
+    async close() {},
+    onUpdate() {return () => {};},
+    onError() {return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true});
+  try {
+    await reader.load(passage);
+    reader.controlVoicePace('pace-line', 3);
+    const starting = reader.toggleMicrophone();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'starting', displayWordIndex: 3}));
+    expect(reader.toggleMicrophone()).toBeUndefined();
+    opening.release();
+    await starting;
+    expect(speech.start).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3}));
+    const stopping = reader.toggleMicrophone();
+    await closeEntered.reached;
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'stopping', displayWordIndex: 3}));
+    expect(reader.toggleMicrophone()).toBeUndefined();
+    allowClose.release();
+    await stopping;
+    expect(speech.stop).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'off', phase: 'paused', displayWordIndex: 3}));
+    await reader.toggleMicrophone();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3}));
+  } finally {
+    opening.release();
+    allowClose.release();
+    await reader.close();
+  }
+});

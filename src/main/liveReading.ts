@@ -15,6 +15,8 @@ type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   positionConfirmed?: boolean;
   holdPhrase?: boolean;
   pace?: ReturnType<ReturnType<typeof createVoicePace>['snapshot']>;
+  mic?: 'off' | 'starting' | 'on' | 'stopping';
+  micShortcut?: 'pending' | 'available' | 'unavailable';
 };
 
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
@@ -27,6 +29,8 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   const {phraseExperiment} = options;
   const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
   let showVoicePace = Boolean(voicePace);
+  let micTransition: 'starting' | 'stopping' | undefined;
+  let micShortcut: ReaderState['micShortcut'] = 'pending';
   let script: PreparedScript | undefined;
   let showPhrase = Boolean(phraseExperiment);
   let positionConfirmed = false;
@@ -55,13 +59,14 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     const displayWordIndex = pace?.wordIndex ??
       (slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex);
     const paceChanged = pace && (!lastPace || pace.wordIndex !== lastPace.wordIndex || pace.paragraph !== lastPace.paragraph ||
-      pace.speaking !== lastPace.speaking || pace.held !== lastPace.held || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd);
+      pace.speaking !== lastPace.speaking || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd);
     if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay) || paceChanged) {
       lastCue = cueWordIndex;
       lastDisplay = displayWordIndex;
       lastPace = pace;
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
         ...((showSliding || pace) && {displayWordIndex}), ...(pace && {pace}),
+        ...(voicePace && {mic: micTransition ?? (snapshot.runId ? 'on' : 'off'), micShortcut}),
         ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
   }
@@ -95,6 +100,36 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   let selected = false;
   let closing: Promise<void> | undefined;
 
+  async function changeMic(transition: 'starting' | 'stopping', change: () => Promise<unknown>) {
+    if (closing || micTransition) return;
+    if (!voicePace) {
+      await change();
+      return;
+    }
+    micTransition = transition;
+    try {
+      send(true);
+      await change();
+    } finally {
+      micTransition = undefined;
+      if (!closing) send(true);
+    }
+  }
+
+  const start = () => changeMic('starting', () => {
+    pausing = false;
+    return session.play(deviceId, showVoicePace ? 'voice-pace' : undefined);
+  });
+  const pause = () => changeMic('stopping', () => {
+    pausing = true;
+    voicePace?.reset(now());
+    cue?.reset();
+    slider?.freeze(now());
+    if (phraseExperiment || showVoicePace) send(true);
+    else if (cue || slider) send(false);
+    return session.pause(showSliding || showPhrase ? {drain: true} : undefined);
+  });
+
   return {
     async load(source: unknown) {
       if (closing || selected) return {error: 'A script is already open.'};
@@ -119,7 +154,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     setCueMode(mode: unknown) {
       if (closing) return;
       if (voicePace && (mode === 'current' || mode === 'voice-pace')) {
-        if (snapshot.runId || !script) return;
+        if (snapshot.runId || micTransition || !script) return;
         showVoicePace = mode === 'voice-pace';
         if (snapshot.phase === 'completed' && showVoicePace) return session.select(script);
         send(true);
@@ -133,26 +168,22 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
         send(false);
       }
     },
-    async start() {
-      if (closing) return;
-      pausing = false;
-      await session.play(deviceId, showVoicePace ? 'voice-pace' : undefined);
+    start,
+    pause,
+    toggleMicrophone() {
+      if (!voicePace || micTransition || closing) return;
+      if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();
+      if (snapshot.phase === 'ready' || snapshot.phase === 'paused') return start();
     },
-    async pause() {
-      if (closing) return;
-      pausing = true;
-      voicePace?.reset(now());
-      cue?.reset();
-      slider?.freeze(now());
-      if (phraseExperiment || showVoicePace) send(true);
-      else if (cue || slider) send(false);
-      await session.pause(showSliding || showPhrase ? {drain: true} : undefined);
+    setMicShortcut(status: 'available' | 'unavailable') {
+      micShortcut = status;
+      if (voicePace && !closing) send(true);
     },
     controlVoicePace(command: string, value: unknown) {
       if (!showVoicePace || !voicePace || !script || closing) return;
       if (command === 'pace-wpm') voicePace.adjust(value, now());
       if (command === 'pace-paragraph') voicePace.navigate(value, now());
-      if (command === 'pace-hold') voicePace.toggleHold(now());
+      if (command === 'pace-line') voicePace.jump(value, now());
       send(false);
     },
     close() {

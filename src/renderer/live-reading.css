@@ -68,7 +68,8 @@ mark { background: #385873; border-radius: 3px; color: #fff; }
   color: inherit;
   font: inherit;
 }
-#pace-hold[aria-pressed="true"] { background: #4c3b2b; color: #ffe1b7; }
+#microphone-status, #mic-shortcut { color: #c5c9d3; white-space: nowrap; }
+#microphone-status[data-on] { color: #a8d6ff; }
 .cue-word {
   color: #ffd390;
   text-decoration: underline dotted #ffd390;

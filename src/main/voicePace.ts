@@ -22,25 +22,36 @@ function locateTail(tokens: readonly MatchToken[], text: string) {
 
 export function createVoicePace() {
   const paragraphs: Paragraph[] = [];
-  let paragraph = 0;
+  const paragraphByWord: number[] = [];
   let position = 0;
   let wpm = 150;
   let speaking = false;
-  let held = false;
   let eligible = false;
   let pendingQuiet: number | undefined;
   let since = 0;
 
+  const wordIndex = () => Math.floor(position + 1e-9);
+
   function tick(now: number) {
-    if (speaking && !held && paragraphs.length) {
-      position = Math.min(paragraphs[paragraph].end, position + Math.max(0, now - since) * wpm / 60_000);
+    if (speaking && paragraphByWord.length) {
+      position = Math.min(paragraphByWord.length - 1, position + Math.max(0, now - since) * wpm / 60_000);
     }
     since = now;
+  }
+
+  function jump(target: unknown, now: number) {
+    if (typeof target !== 'number' || !Number.isInteger(target) || paragraphByWord[target] === undefined) return;
+    position = target;
+    since = now;
+    pendingQuiet = undefined;
+    // A speech burst that began before a manual jump cannot correct its destination.
+    eligible = false;
   }
 
   return {
     load(script: PreparedScript) {
       for (const word of script.words) {
+        paragraphByWord[word.index] = word.paragraph;
         paragraphs[word.paragraph] ??= {start: word.index, end: word.index, tokens: []};
         paragraphs[word.paragraph].end = word.index;
       }
@@ -48,6 +59,7 @@ export function createVoicePace() {
     },
     tick,
     reset(now: number) {
+      position = wordIndex();
       speaking = false;
       pendingQuiet = undefined;
       eligible = false;
@@ -56,18 +68,22 @@ export function createVoicePace() {
     activity(event: SpeechActivity, now: number) {
       tick(now);
       if (event.speaking) {
-        eligible = !held;
+        eligible = true;
         pendingQuiet = undefined;
       } else {
-        pendingQuiet = speaking && eligible && !held ? event.audioEndMs : undefined;
+        pendingQuiet = speaking && eligible ? event.audioEndMs : undefined;
       }
       speaking = event.speaking;
     },
     tail(event: PauseTail) {
-      if (speaking || held || pendingQuiet !== event.quietAtMs) return;
+      if (speaking || pendingQuiet !== event.quietAtMs) return;
       pendingQuiet = undefined;
-      const target = locateTail(paragraphs[paragraph].tokens, event.text);
-      if (target !== undefined) position = target;
+      const paragraph = paragraphByWord[wordIndex()];
+      const current = paragraphs[paragraph];
+      const previous = paragraphs[paragraph - 1];
+      const nearBoundary = previous && wordIndex() - current.start < 2;
+      const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text);
+      if (target !== undefined && (target >= current.start || (nearBoundary && target === previous.end))) position = target;
     },
     adjust(value: unknown, now: number) {
       if (typeof value !== 'number' || !Number.isInteger(value) || value < 80 || value > 300) return;
@@ -76,25 +92,13 @@ export function createVoicePace() {
     },
     navigate(delta: unknown, now: number) {
       if (delta !== -1 && delta !== 1) return;
-      const next = paragraph + delta;
-      if (!paragraphs[next]) return;
-      paragraph = next;
-      position = paragraphs[next].start;
-      since = now;
-      pendingQuiet = undefined;
-      // A burst that began in the previous paragraph cannot correct the new one.
-      eligible = false;
+      jump(paragraphs[paragraphByWord[wordIndex()] + delta]?.start, now);
     },
-    toggleHold(now: number) {
-      tick(now);
-      held = !held;
-      pendingQuiet = undefined;
-      eligible = false;
-    },
+    jump,
     snapshot() {
-      const range = paragraphs[paragraph];
-      return {wordIndex: Math.floor(position + 1e-9), paragraph, paragraphCount: paragraphs.length, wpm,
-        held, speaking, atEnd: range !== undefined && position >= range.end};
+      const index = wordIndex();
+      return {wordIndex: index, paragraph: paragraphByWord[index] ?? 0, paragraphCount: paragraphs.length, wpm,
+        speaking, atEnd: index === paragraphByWord.length - 1};
     },
   };
 }
