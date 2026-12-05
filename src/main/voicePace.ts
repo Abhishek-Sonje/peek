@@ -96,7 +96,7 @@ export function createVoicePace() {
     },
     adjust,
     step(direction: unknown, now: number) {
-      if (!speaking || (direction !== -1 && direction !== 1)) return;
+      if (direction !== -1 && direction !== 1) return;
       adjust(Math.max(minWpm, Math.min(maxWpm, wpm + direction * wpmStep)), now);
     },
     navigate(delta: unknown, now: number) {

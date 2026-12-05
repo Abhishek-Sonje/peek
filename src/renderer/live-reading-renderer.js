@@ -180,7 +180,7 @@ document.addEventListener('keydown', event => {
   const direction = event.key === '+' || event.code === 'NumpadAdd' ? 1
     : event.key === '-' || event.key === '−' || event.code === 'NumpadSubtract' ? -1 : 0;
   if (direction) {
-    if (editing || event.defaultPrevented || event.isComposing || state.mic !== 'on' || !state.pace.speaking) return;
+    if (editing || event.defaultPrevented || event.isComposing) return;
     event.preventDefault();
     if (!event.repeat) void bridge.stepReadingPace(direction).catch(() => {});
     return;

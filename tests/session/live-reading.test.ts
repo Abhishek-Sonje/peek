@@ -240,6 +240,9 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
   try {
     await reader.load(passage);
     reader.controlVoicePace('pace-line', 3);
+    reader.controlVoicePace('pace-step', 1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'off', phase: 'ready', displayWordIndex: 3,
+      pace: expect.objectContaining({wpm: 155})}));
     const starting = reader.toggleMicrophone();
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'starting', displayWordIndex: 3}));
     expect(reader.toggleMicrophone()).toBeUndefined();
@@ -247,8 +250,9 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
     await starting;
     expect(speech.start).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3}));
-    reader.controlVoicePace('pace-step', 1);
-    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({pace: expect.objectContaining({wpm: 150})}));
+    reader.controlVoicePace('pace-step', -1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3,
+      pace: expect.objectContaining({wpm: 150, speaking: false})}));
     activity({runId, speaking: true, audioEndMs: 0});
     reader.controlVoicePace('pace-step', 1);
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3,
@@ -262,8 +266,13 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
     await stopping;
     expect(speech.stop).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'off', phase: 'paused', displayWordIndex: 3}));
+    reader.controlVoicePace('pace-step', 1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'off', phase: 'paused', displayWordIndex: 3,
+      pace: expect.objectContaining({wpm: 160})}));
+    expect(speech.start).toHaveBeenCalledTimes(1);
     await reader.toggleMicrophone();
-    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3}));
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({mic: 'on', displayWordIndex: 3,
+      pace: expect.objectContaining({wpm: 160})}));
   } finally {
     opening.release();
     allowClose.release();

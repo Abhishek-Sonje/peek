@@ -12,8 +12,6 @@ function reader(source = 'Today we open the red door.\n\nSilver birds circle ove
 
 test('speed steps apply immediately and preserve fractional progress through the current word', () => {
   const {pace, speech} = reader();
-  pace.step(1, 0);
-  expect(pace.snapshot().wpm).toBe(150);
   speech(true, 0);
   pace.step(1, 300);
   expect(pace.snapshot()).toMatchObject({wpm: 155, wordIndex: 0, speaking: true});
@@ -23,6 +21,20 @@ test('speed steps apply immediately and preserve fractional progress through the
   expect(pace.snapshot().wordIndex).toBe(1);
   pace.step(-1, 398);
   expect(pace.snapshot()).toMatchObject({wpm: 150, wordIndex: 1, speaking: true});
+});
+
+test('speed steps during silence preserve the position and apply when speech begins', () => {
+  const {pace, speech} = reader();
+  pace.jump(2, 0);
+  pace.step(1, 400);
+  pace.step(1, 500);
+  pace.tick(1500);
+  expect(pace.snapshot()).toMatchObject({wpm: 160, wordIndex: 2, speaking: false});
+  speech(true, 1600);
+  pace.tick(1974);
+  expect(pace.snapshot().wordIndex).toBe(2);
+  pace.tick(1975);
+  expect(pace.snapshot().wordIndex).toBe(3);
 });
 
 test('rapid speed steps accumulate and clamp at both existing WPM limits', () => {
