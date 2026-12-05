@@ -15,7 +15,7 @@ npm run read:pace
 
 Peek opens near the top center of the display under the pointer. Drag the header grip to line it up with an offset camera. Paste and load a script. The mic stays off until **Start** or **F7**. The reading marker sits directly over the center of the strip. Upcoming words approach from the right, with extra space at paragraph breaks. When Windows requests reduced motion, the same marker centers each selected word without sliding.
 
-The footer shows the actual mic state and current speed. Use the line, paragraph and speed shortcuts with Peek focused. The reading mode menu is available with the mic off. **Current reader** opens the two-line comparison view.
+The popup uses a cool-white translucent surface, charcoal text and blue reading and focus accents. Reduced transparency uses an opaque surface. The footer shows the actual mic state and current speed. Use the line, paragraph and speed shortcuts with Peek focused. The reading mode menu is available with the mic off. **Current reader** opens the two-line comparison view.
 
 | Shortcut | Behavior |
 | --- | --- |
