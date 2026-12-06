@@ -27,12 +27,40 @@ const voicePaceWindow = new URLSearchParams(location.search).has('voicePace');
 const paceStrip = voicePaceWindow ? createPaceStrip(paceElement) : undefined;
 if (voicePaceWindow) {
   document.body.classList.add('voice-pace');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let revealFrame;
+  bridge.onWindowVisibility(visible => {
+    cancelAnimationFrame(revealFrame);
+    if (!visible || reducedMotion.matches) {
+      document.body.toggleAttribute('data-revealed', visible);
+      return;
+    }
+    // Commit a transparent frame before revealing the newly shown HWND.
+    revealFrame = requestAnimationFrame(() => {
+      revealFrame = requestAnimationFrame(() => document.body.setAttribute('data-revealed', ''));
+    });
+  });
   for (const item of document.querySelectorAll('.pace-only')) item.hidden = false;
   closeButton.textContent = '×';
   closeButton.title = 'Close Peek';
   closeButton.setAttribute('aria-label', 'Close Peek');
   micControl.append(toggleButton);
   document.querySelector('#window-controls').prepend(cueMode);
+  const visibilityButton = document.querySelector('#visibility-toggle');
+  const label = visibilityButton.querySelector('span');
+  visibilityButton.title = 'Hide or show Peek (F8)';
+  visibilityButton.setAttribute('aria-label', 'Hide Peek (F8)');
+  visibilityButton.addEventListener('click', () => { void bridge.toggleVisibility().catch(() => {}); });
+  bridge.onVisibilityShortcut(status => {
+    const available = status === 'available';
+    visibilityButton.disabled = !available;
+    visibilityButton.toggleAttribute('data-available', available);
+    label.textContent = available ? 'Hide' : 'unavailable';
+    visibilityButton.title = available ? 'Hide or show Peek (F8)' : 'F8 is unavailable';
+    visibilityButton.setAttribute('aria-label', available ? 'Hide Peek (F8)' : 'F8 is unavailable');
+    if (available) visibilityButton.setAttribute('aria-keyshortcuts', 'F8');
+    else visibilityButton.removeAttribute('aria-keyshortcuts');
+  });
 }
 scriptInput.focus();
 const errors = {

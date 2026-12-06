@@ -20,7 +20,14 @@
   background: rgb(245 247 250 / var(--surface-opacity));
   box-shadow: 0 3px 6px rgb(20 35 59 / 20%), inset 0 1px rgb(255 255 255 / 70%);
   color: var(--ink);
+  transition: opacity 150ms cubic-bezier(.23, 1, .32, 1);
   font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.voice-pace:not([data-revealed]) { opacity: 0; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-pace { transition: none; }
 }
 
 /* Keep the rounded body tint from propagating to the transparent window canvas. */
@@ -62,6 +69,16 @@
   background: #748197;
 }
 .voice-pace #window-controls { display: flex; align-items: center; gap: 6px; }
+.voice-pace #visibility-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
 .voice-pace #close {
   display: grid;
   width: 28px;
@@ -248,7 +265,8 @@
   .voice-pace #pace-controls:not([hidden]) { flex-wrap: wrap; gap: 5px 12px; }
 }
 @media (max-width: 420px) {
-  .voice-pace.script-loaded .drag-grip { display: none; }
+  .voice-pace.script-loaded .drag-grip,
+  .voice-pace #visibility-toggle[data-available] span { display: none; }
   .voice-pace .speed-label { display: none; }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {

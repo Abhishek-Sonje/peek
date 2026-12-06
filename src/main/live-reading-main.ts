@@ -9,11 +9,11 @@ import {createSpeechPort} from './speech/SpeechPort';
 let reading: ReturnType<typeof createLiveReading> | undefined;
 let closeTask: Promise<void> | undefined;
 let readerWindow: BrowserWindow | undefined;
-let closeMicShortcut: (() => void) | undefined;
+let stopWindowControls: (() => void) | undefined;
 
 function close(exitCode = 0) {
   closeTask ??= (async () => {
-    closeMicShortcut?.();
+    stopWindowControls?.();
     try { await reading?.close(); }
     finally {
       if (readerWindow && !readerWindow.isDestroyed()) readerWindow.destroy();
@@ -32,8 +32,20 @@ async function open() {
   const title = voicePaceExperiment ? 'Peek Live Reader - Voice Pace' : phraseExperiment ? 'Peek Live Reader - Phrase Guide'
     : slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
     : cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
+  let raiseReader: (() => void) | undefined;
   app.setName(title);
   app.setPath('userData', join(app.getPath('appData'), title));
+  if (voicePaceExperiment) {
+    if (!app.requestSingleInstanceLock()) {
+      app.exit(0);
+      return;
+    }
+    app.on('second-instance', () => {
+      if (closeTask || !readerWindow || readerWindow.isDestroyed()) return;
+      readerWindow.show();
+      raiseReader?.();
+    });
+  }
   await app.whenReady();
 
   const root = process.cwd();
@@ -60,30 +72,73 @@ async function open() {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
   }, {cueExperiment, slidingExperiment, phraseExperiment, voicePaceExperiment});
 
-  function registerMicShortcut() {
-    const child = spawn(python, [join(root, 'speech/voice_pace_hotkey.py')], {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
+  type ShortcutStatus = 'pending' | 'available' | 'unavailable';
+  let visibilityShortcut: ShortcutStatus = 'pending';
+  let enableMicShortcut: (() => void) | undefined;
+
+  function setVisibilityShortcut(status: ShortcutStatus) {
+    visibilityShortcut = status;
+    if (readerWindow && !readerWindow.isDestroyed()) {
+      readerWindow.webContents.send('live-reading:visibility-shortcut', status);
+    }
+  }
+
+  function toggleVisibility() {
+    const window = readerWindow;
+    if (closeTask || !window || window.isDestroyed()) return;
+    if (window.isVisible() && !window.isMinimized()) {
+      void reading?.pauseForHide();
+      window.hide();
+    } else {
+      window.showInactive();
+      raiseReader?.();
+    }
+  }
+
+  function registerWindowControls() {
+    if (!readerWindow || readerWindow.isDestroyed()) return;
+    const hwnd = readerWindow.getNativeWindowHandle().readBigUInt64LE().toString();
+    const child = spawn(python, [join(root, 'speech/voice_pace_hotkey.py'), hwnd],
+      {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
     const replies = createInterface({input: child.stdout});
-    let ready = false;
-    const unavailable = () => { if (!closeTask) reading?.setMicShortcut('unavailable'); };
+    const unavailable = () => {
+      if (closeTask) return;
+      setVisibilityShortcut('unavailable');
+      reading?.setMicShortcut('unavailable');
+    };
     const deadline = setTimeout(() => {
-      if (ready) return;
-      unavailable();
-      child.stdin.end();
+      if (visibilityShortcut === 'pending') {
+        unavailable();
+        child.stdin.end();
+      }
     }, 3000);
     replies.on('line', line => {
-      if (closeTask) return;
-      if (line === 'registered' && !child.stdin.writableEnded) {
-        ready = true;
-        clearTimeout(deadline);
-        reading?.setMicShortcut('available');
-      } else if (line === 'unavailable') unavailable();
-      else if (line === 'toggle' && ready) void reading?.toggleMicrophone();
+      if (closeTask || child.stdin.writableEnded) return;
+      switch (line) {
+        case 'visibility-ready':
+        case 'visibility-unavailable':
+          clearTimeout(deadline);
+          setVisibilityShortcut(line === 'visibility-ready' ? 'available' : 'unavailable');
+          break;
+        case 'mic-ready': reading?.setMicShortcut('available'); break;
+        case 'mic-unavailable': reading?.setMicShortcut('unavailable'); break;
+        case 'visibility-toggle': toggleVisibility(); break;
+        case 'mic-toggle':
+          if (readerWindow?.isVisible() && !readerWindow.isMinimized()) void reading?.toggleMicrophone();
+          break;
+      }
     });
     child.stderr.resume();
     child.stdin.on('error', unavailable);
     child.on('error', unavailable);
     child.on('exit', () => { clearTimeout(deadline); unavailable(); });
-    return () => {
+    enableMicShortcut = () => {
+      if (child.stdin.writable) child.stdin.write('enable-mic\n');
+    };
+    raiseReader = () => {
+      if (child.stdin.writable) child.stdin.write('raise-reader\n');
+    };
+    stopWindowControls = () => {
       clearTimeout(deadline);
       replies.close();
       child.stdin.end();
@@ -101,11 +156,16 @@ async function open() {
         if ('words' in result && !closeTask && !window.isDestroyed()) {
           const [width] = window.getContentSize();
           window.setContentSize(width, voicePaceExperiment ? (width < 600 ? 212 : 168) : 184);
-          if (voicePaceExperiment) closeMicShortcut ??= registerMicShortcut();
+          enableMicShortcut?.();
         }
         return result;
       }
-      case 'start': return reading.start();
+      case 'start':
+        if (window.isVisible() && !window.isMinimized()) return reading.start();
+        return;
+      case 'toggle-visibility':
+        if (visibilityShortcut === 'available') toggleVisibility();
+        return;
       case 'pause': return reading.pause();
       case 'set-cue': return reading.setCueMode(source);
       case 'pace-wpm':
@@ -148,9 +208,20 @@ async function open() {
       event.preventDefault();
       void close();
     });
+    if (voicePaceExperiment) {
+      const sendVisibility = (visible: boolean) => contents.send('live-reading:window-visibility', visible);
+      window.on('show', () => sendVisibility(true));
+      window.on('hide', () => sendVisibility(false));
+      window.on('minimize', () => {
+        sendVisibility(false);
+        void reading?.pauseForHide();
+      });
+      window.on('restore', () => sendVisibility(window.isVisible()));
+    }
     window.once('closed', () => void close());
     return window;
   }, join(assets, 'live-reading.html'), voicePaceExperiment ? {voicePace: '1'} : undefined);
+  if (voicePaceExperiment && !closeTask) registerWindowControls();
 }
 
 app.on('before-quit', event => {

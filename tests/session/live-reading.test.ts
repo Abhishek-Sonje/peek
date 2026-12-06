@@ -279,3 +279,37 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
     await reader.close();
   }
 });
+
+test('hiding Voice Pace while start is pending releases the microphone when start completes', async () => {
+  const startEntered = barrier();
+  const permitStart = barrier();
+  const publish = vi.fn();
+  const stop = vi.fn(async () => {});
+  const speech: SpeechPort = {
+    async loadModel() {},
+    async listDevices() {return [];},
+    async start() {
+      startEntered.release();
+      await permitStart.reached;
+    },
+    stop,
+    async close() {},
+    onUpdate() {return () => {};},
+    onError() {return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true});
+  try {
+    await reader.load(passage);
+    const starting = reader.start();
+    await startEntered.reached;
+    await reader.pauseForHide();
+    expect(stop).not.toHaveBeenCalled();
+    permitStart.release();
+    await starting;
+    expect(stop).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'paused', mic: 'off'}));
+  } finally {
+    permitStart.release();
+    await reader.close();
+  }
+});

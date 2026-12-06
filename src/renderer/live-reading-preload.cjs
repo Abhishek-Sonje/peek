@@ -9,6 +9,13 @@ contextBridge.exposeInMainWorld('peekLiveReading', {
   stepReadingPace: direction => ipcRenderer.invoke('live-reading:command', 'pace-step', direction),
   moveParagraph: delta => ipcRenderer.invoke('live-reading:command', 'pace-paragraph', delta),
   moveReadingLine: wordIndex => ipcRenderer.invoke('live-reading:command', 'pace-line', wordIndex),
+  toggleVisibility: () => ipcRenderer.invoke('live-reading:command', 'toggle-visibility'),
+  onWindowVisibility(callback) {
+    ipcRenderer.on('live-reading:window-visibility', (_event, visible) => callback(visible));
+  },
+  onVisibilityShortcut(callback) {
+    ipcRenderer.on('live-reading:visibility-shortcut', (_event, status) => callback(status));
+  },
   close: () => ipcRenderer.invoke('live-reading:command', 'close'),
   onState(callback) {
     ipcRenderer.on('live-reading:state', (_event, state) => callback(state));

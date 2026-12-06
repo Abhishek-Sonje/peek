@@ -30,6 +30,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
   let showVoicePace = Boolean(voicePace);
   let micTransition: 'starting' | 'stopping' | undefined;
+  let pauseAfterStart = false;
   let micShortcut: ReaderState['micShortcut'] = 'pending';
   let script: PreparedScript | undefined;
   let showPhrase = Boolean(phraseExperiment);
@@ -114,6 +115,10 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       await change();
     } finally {
       micTransition = undefined;
+      if (transition === 'starting' && pauseAfterStart) {
+        pauseAfterStart = false;
+        if (snapshot.runId) await pause();
+      }
       if (!closing) send(true);
     }
   }
@@ -172,6 +177,10 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     },
     start,
     pause,
+    pauseForHide() {
+      if (micTransition === 'starting') pauseAfterStart = true;
+      else if (snapshot.runId) return pause();
+    },
     toggleMicrophone() {
       if (!voicePace || micTransition || closing) return;
       if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();

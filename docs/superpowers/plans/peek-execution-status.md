@@ -19,6 +19,7 @@ The popup uses a cool-white translucent surface, charcoal text and blue reading 
 
 | Shortcut | Behavior |
 | --- | --- |
+| **F8** | Hides or restores Peek from any app when Windows registers the key. Hiding pauses capture and keeps the script and position. Restoring keeps the mic off and leaves focus with the active app. |
 | **F7** | Starts, pauses or resumes capture. When Windows registers it, F7 works with another app focused and a held key counts once. If registration fails, the footer marks it unavailable and the on-screen mic button still works. |
 | **Up / Down** | Goes to the first word on the previous or next wrapped line. |
 | **Page Up / Page Down** | Goes to the start of the previous or next paragraph. |
@@ -26,13 +27,16 @@ The popup uses a cool-white translucent surface, charcoal text and blue reading 
 
 The strip holds when speech goes quiet and manual moves land directly. After 640 ms of detected quiet, the local Parakeet worker can use the last four seconds of audio to correct once from a unique ending of at least three words. The match stays within the selected paragraph, with an allowance for the previous paragraph’s final word when the cursor is within the first two words of the next paragraph. Resumed speech, manual navigation and mic-off cancel pending corrections. The audio tail stays in memory.
 
+Peek fades in over 150 ms at startup and on F8 restore while keeping the reading point fixed. Reduced motion shows it immediately. Launching Voice Pace again opens the existing reader.
+
 ### Design and verification
 
 - The Vercel Skills CLI verified and installed project-scoped **impeccable**, **design-taste-frontend**, **apple-design** and **animate** for Codex. The sources and revisions are in `skills-lock.json`. Impeccable critique and audit used the running Electron popup. The main findings were the moving reading point, shortcut discoverability and dense controls. The post-polish detector returned no findings. Design Taste Frontend informed the type scale, aligned edges and control grouping. Apple Design and Animate informed the tinted surface, uninterrupted transform and reduced-motion treatment. [Apple HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Apple HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
 - The native Windows Electron check used synthetic script text and a simulated worker on the normal speech protocol. It covered short and long words, punctuation, paragraph crossing, both endpoints, quiet hold and correction, direct line and paragraph jumps, a 150→155 WPM change while moving, speed adjustment while paused, and switching modes. It passed at the display’s 125% scale and with Electron forced to 150%. It also exercised Chromium’s reduced-motion preference in the native window. Motion continued while a separate window had focus.
 - A Windows F7 key injection from that separate foreground window released and resumed simulated capture at the same selected word, then released it again. The real installed model separately reached Ready with the mic off through the normal launch path.
 - The native drag grip returned `HTCAPTION` in hit testing. The window kept its offset when script load reduced its height. The protected HWND reported `WDA_EXCLUDEFROMCAPTURE` and was absent from Windows desktop captures of both a white slide and a dark patterned background. For the visual review, the Electron renderer’s alpha image was composed over those captures. A renderer blur trial left the pixels unchanged, so the popup uses a tinted surface with a fine edge and subtle shadow. The native accessibility tree exposed the intended control names.
-- All 87 JavaScript tests, typecheck, the Electron build and the staged diff check passed. The renderer uses local files and system fonts. No runtime dependency was added.
+- A Windows integration check posted simulated hotkey messages to the registered helper. It verified the F8 fade frame by frame, rapid toggles, reduced motion, capture release and saved position, and capture exclusion. Peek stayed above a regular window through focus changes, and F8 brought Peek above a competing always-on-top window.
+- All 88 JavaScript tests, typecheck, the Electron build and the staged diff check passed. The renderer uses local files and system fonts. No runtime dependency was added.
 
 The remaining design check is how the fixed point and preview feel while speaking on camera at the user’s natural pace. This pass used one physical display and simulated speech for the motion checks. The Windows app-specific recording and sharing matrix remains part of Gate C.
 
