@@ -102,7 +102,11 @@
 .voice-pace :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .voice-pace button:enabled:not([aria-disabled='true']):hover, .voice-pace select:enabled:hover { background: var(--control-hover); }
 .voice-pace button:enabled:not([aria-disabled='true']):active { background: var(--control-active); }
-.voice-pace #cue-mode { padding: 3px 5px; font-size: 12px; }
+.voice-pace #cue-mode, .voice-pace #restart-script, .voice-pace #edit-script {
+  padding: 3px 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .voice-pace[data-mic-busy] #cue-mode { visibility: hidden; }
 .voice-pace form > label { font-size: 16px; font-weight: 600; }
 .voice-pace textarea {
@@ -113,14 +117,14 @@
   caret-color: var(--focus);
 }
 .voice-pace textarea::selection { background: var(--word-highlight); }
-.voice-pace form button, .voice-pace #toggle {
+.voice-pace form button[type="submit"], .voice-pace #toggle {
   border-color: transparent;
   background: var(--focus);
   color: #fff;
   font-weight: 650;
 }
-.voice-pace form button:enabled:not([aria-disabled='true']):hover, .voice-pace #toggle:enabled:not([aria-disabled='true']):hover { background: var(--accent-hover); }
-.voice-pace form button:enabled:not([aria-disabled='true']):active, .voice-pace #toggle:enabled:not([aria-disabled='true']):active { background: var(--accent-active); }
+.voice-pace form button[type="submit"]:enabled:hover, .voice-pace #toggle:enabled:not([aria-disabled='true']):hover { background: var(--accent-hover); }
+.voice-pace form button[type="submit"]:enabled:active, .voice-pace #toggle:enabled:not([aria-disabled='true']):active { background: var(--accent-active); }
 
 .voice-pace #reader {
   height: 68px;
@@ -266,6 +270,7 @@
 }
 @media (max-width: 420px) {
   .voice-pace.script-loaded .drag-grip,
+  .voice-pace .mode-name,
   .voice-pace #visibility-toggle[data-available] span { display: none; }
   .voice-pace .speed-label { display: none; }
 }

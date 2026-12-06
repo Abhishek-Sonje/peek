@@ -2,6 +2,9 @@ const {contextBridge, ipcRenderer} = require('electron');
 
 contextBridge.exposeInMainWorld('peekLiveReading', {
   load: source => ipcRenderer.invoke('live-reading:command', 'load', source),
+  editScript: () => ipcRenderer.invoke('live-reading:command', 'edit-script'),
+  cancelEdit: () => ipcRenderer.invoke('live-reading:command', 'cancel-edit'),
+  restartScript: () => ipcRenderer.invoke('live-reading:command', 'restart-script'),
   start: () => ipcRenderer.invoke('live-reading:command', 'start'),
   pause: () => ipcRenderer.invoke('live-reading:command', 'pause'),
   setCueMode: mode => ipcRenderer.invoke('live-reading:command', 'set-cue', mode),

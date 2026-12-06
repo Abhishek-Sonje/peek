@@ -16,6 +16,8 @@
     <span class="app-name">Peek<span class="pace-only mode-name" hidden>Voice Pace</span></span>
     <span class="pace-only drag-grip" hidden title="Drag the header to move Peek" aria-hidden="true"></span>
     <div id="window-controls">
+      <button id="restart-script" type="button" title="Return to the first word and turn the mic off" hidden>Restart</button>
+      <button id="edit-script" type="button" title="Edit or replace the script and turn the mic off" hidden>Edit script</button>
       <button id="visibility-toggle" class="pace-only" type="button" disabled hidden>
         <kbd>F8</kbd> <span>Hide</span>
       </button>
@@ -27,6 +29,7 @@
       <label for="script">Paste a script</label>
       <textarea id="script" rows="4" autofocus></textarea>
       <button type="submit">Load script</button>
+      <button id="cancel-edit" type="button" hidden>Cancel</button>
     </form>
     <section id="reading" aria-label="Live reader" hidden>
       <div id="pace-reader" aria-label="Voice Pace script" hidden>

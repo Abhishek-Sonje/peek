@@ -150,16 +150,29 @@ async function open() {
     const contents = window?.webContents;
     if (!reading || closeTask || !window || !contents || event.sender !== contents ||
         event.senderFrame !== contents.mainFrame) return;
+    function resizeForScript(editing: boolean) {
+      if (!window || closeTask || window.isDestroyed()) return;
+      const [width] = window.getContentSize();
+      window.setContentSize(width, editing ? 280 : voicePaceExperiment ? (width < 600 ? 212 : 168) : 184);
+    }
     switch (command) {
       case 'load': {
         const result = await reading.load(source);
         if ('words' in result && !closeTask && !window.isDestroyed()) {
-          const [width] = window.getContentSize();
-          window.setContentSize(width, voicePaceExperiment ? (width < 600 ? 212 : 168) : 184);
+          resizeForScript(false);
           enableMicShortcut?.();
         }
         return result;
       }
+      case 'edit-script':
+        if (!await reading.editScript()) return false;
+        resizeForScript(true);
+        return true;
+      case 'cancel-edit':
+        if (!reading.cancelEdit()) return false;
+        resizeForScript(false);
+        return true;
+      case 'restart-script': return reading.restartScript();
       case 'start':
         if (window.isVisible() && !window.isMinimized()) return reading.start();
         return;

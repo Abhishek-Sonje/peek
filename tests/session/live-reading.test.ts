@@ -313,3 +313,55 @@ test('hiding Voice Pace while start is pending releases the microphone when star
     await reader.close();
   }
 });
+
+test('Voice Pace can restart or replace a script without reopening the mic or model', async () => {
+  const publish = vi.fn();
+  const start = vi.fn(async () => {});
+  const stop = vi.fn(async () => {});
+  const loadModel = vi.fn(async () => {});
+  const speech: SpeechPort = {
+    start, stop, loadModel,
+    async listDevices() {return [];},
+    async close() {},
+    onUpdate() {return () => {};},
+    onError() {return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true});
+  try {
+    await reader.load(passage);
+    reader.controlVoicePace('pace-wpm', 165);
+    reader.controlVoicePace('pace-line', 3);
+    await reader.start();
+    expect(await reader.restartScript()).toBe(true);
+    expect(stop).toHaveBeenCalledOnce();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'ready', mic: 'off',
+      pace: expect.objectContaining({position: 0, wpm: 165, speaking: false})}));
+
+    reader.controlVoicePace('pace-line', 3);
+    await reader.start();
+    expect(await reader.editScript()).toBe(true);
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(reader.toggleMicrophone()).toBeUndefined();
+    expect(reader.start()).toBeUndefined();
+    expect(await reader.load('...')).toHaveProperty('error');
+    expect(reader.cancelEdit()).toBe(true);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'paused', mic: 'off',
+      pace: expect.objectContaining({position: 3})}));
+
+    expect(await reader.editScript()).toBe(true);
+    expect(await reader.load('Hello again.')).toHaveProperty('words', [
+      {text: 'Hello', startsParagraph: true},
+      {text: 'again.', startsParagraph: false},
+    ]);
+    reader.controlVoicePace('pace-line', 3);
+    reader.controlVoicePace('pace-paragraph', 1);
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'ready', mic: 'off',
+      pace: expect.objectContaining({position: 0, paragraphCount: 1, wpm: 165})}));
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(loadModel).toHaveBeenCalledOnce();
+    await reader.toggleMicrophone();
+    expect(start).toHaveBeenCalledTimes(3);
+  } finally {
+    await reader.close();
+  }
+});

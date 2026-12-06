@@ -42,6 +42,9 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   let lastDisplay: number | undefined;
   let lastPace: ReaderState['pace'];
   let pausing = false;
+  let modelReady = false;
+  let editingScript = false;
+  let selectingScript = false;
   const session = createSessionController({
     speech, now, newId: randomUUID,
     onAccepted: phraseExperiment ? () => { positionConfirmed = true; } : undefined,
@@ -74,6 +77,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     }
   }
   const unsubscribe = session.subscribe(next => {
+    if (next.error?.code === 'worker-exited') modelReady = false;
     if (next.runId !== snapshot.runId) {
       cue?.reset();
       voicePace?.reset(now());
@@ -100,7 +104,6 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     if (showVoicePace) voicePace?.tick(now());
     if (cue || slider || showVoicePace) send(false);
   }, 25);
-  let selected = false;
   let closing: Promise<void> | undefined;
 
   async function changeMic(transition: 'starting' | 'stopping', change: () => Promise<unknown>) {
@@ -137,31 +140,68 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     return session.pause(showSliding || showPhrase ? {drain: true} : undefined);
   });
 
+  async function selectScript(prepared: PreparedScript) {
+    selectingScript = true;
+    try {
+      if (snapshot.runId) {
+        await pause();
+        if (snapshot.error || closing) return false;
+      }
+      const next = await session.select(prepared);
+      if (next.phase !== 'ready' || closing) return false;
+      script = prepared;
+      voicePace?.load(prepared, now());
+      wordCount = prepared.words.length;
+      if (!modelReady) modelReady = (await session.prepare(model)).phase === 'ready';
+      else send(true);
+      return !closing;
+    } finally {
+      selectingScript = false;
+    }
+  }
+
   return {
     async load(source: unknown) {
-      if (closing || selected) return {error: 'A script is already open.'};
+      if (closing || selectingScript || (script && !editingScript)) return {error: 'A script is already open.'};
       if (typeof source !== 'string' || source.length > 24000) {
         return {error: 'Paste a script of 24,000 characters or fewer.'};
       }
       const prepared = prepareScript('live-reading', source, 1);
       if (!prepared.tokens.length) return {error: 'Paste a script with words to read.'};
-      script = prepared;
-      selected = true;
-      voicePace?.load(prepared);
-      wordCount = prepared.words.length;
       const words = prepared.words.map(({start, end, paragraph}, index) => ({
         text: source.slice(start, end),
         startsParagraph: paragraph !== prepared.words[index - 1]?.paragraph,
       }));
-      await session.select(prepared);
-      if (!closing) await session.prepare(model);
+      if (!await selectScript(prepared)) return {error: 'Could not load the script. Try again.'};
+      editingScript = false;
       return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true}),
         ...(phraseExperiment && {phraseExperiment: true}), ...(voicePace && {voicePaceExperiment: true})};
+    },
+    async editScript() {
+      if (!voicePace || !script || closing || micTransition || selectingScript || editingScript) return false;
+      editingScript = true;
+      if (snapshot.runId) {
+        await pause();
+        if (snapshot.error || closing) {
+          editingScript = false;
+          return false;
+        }
+      }
+      return true;
+    },
+    cancelEdit() {
+      if (!editingScript || selectingScript || closing) return false;
+      editingScript = false;
+      return true;
+    },
+    restartScript() {
+      if (!voicePace || !script || closing || micTransition || selectingScript || editingScript) return;
+      return selectScript(script);
     },
     setCueMode(mode: unknown) {
       if (closing) return;
       if (voicePace && (mode === 'current' || mode === 'voice-pace')) {
-        if (snapshot.runId || micTransition || !script) return;
+        if (snapshot.runId || micTransition || editingScript || selectingScript || !script) return;
         showVoicePace = mode === 'voice-pace';
         if (snapshot.phase === 'completed' && showVoicePace) return session.select(script);
         send(true);
@@ -175,14 +215,16 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
         send(false);
       }
     },
-    start,
+    start() {
+      if (!editingScript && !selectingScript) return start();
+    },
     pause,
     pauseForHide() {
       if (micTransition === 'starting') pauseAfterStart = true;
       else if (snapshot.runId) return pause();
     },
     toggleMicrophone() {
-      if (!voicePace || micTransition || closing) return;
+      if (!voicePace || micTransition || closing || editingScript || selectingScript) return;
       if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();
       if (snapshot.phase === 'ready' || snapshot.phase === 'paused') return start();
     },
@@ -191,7 +233,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       if (voicePace && !closing) send(true);
     },
     controlVoicePace(command: string, value: unknown) {
-      if (!showVoicePace || !voicePace || !script || closing) return;
+      if (!showVoicePace || !voicePace || !script || closing || editingScript || selectingScript) return;
       if (command === 'pace-wpm') voicePace.adjust(value, now());
       if (command === 'pace-step') voicePace.step(value, now());
       if (command === 'pace-paragraph') voicePace.navigate(value, now());

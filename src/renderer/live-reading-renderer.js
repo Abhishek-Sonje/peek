@@ -2,6 +2,9 @@ const bridge = window.peekLiveReading;
 const pasteForm = document.querySelector('form');
 const scriptInput = document.querySelector('#script');
 const loadButton = pasteForm.querySelector('button');
+const cancelEditButton = document.querySelector('#cancel-edit');
+const editScriptButton = document.querySelector('#edit-script');
+const restartScriptButton = document.querySelector('#restart-script');
 const readingPanel = document.querySelector('#reading');
 const toggleButton = document.querySelector('#toggle');
 const cueMode = document.querySelector('#cue-mode');
@@ -79,6 +82,8 @@ const phases = {
 };
 let state = {phase: 'idle', wordIndex: 0};
 let changing = false;
+let scriptAction = false;
+let loadedSource;
 let closing = false;
 let renderedWord;
 let renderedCue;
@@ -107,12 +112,14 @@ function render() {
   const micChanging = state.mic === 'starting' || state.mic === 'stopping';
   const action = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
   if (toggleButton.textContent !== action) toggleButton.textContent = action;
-  const micTransition = changing || micChanging;
+  const micTransition = changing || micChanging || scriptAction;
   toggleButton.disabled = (!voicePaceWindow && micTransition) || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
   paceControls.hidden = !voicePaceWindow;
   if (voicePaceWindow) {
     const micBusy = micTransition || isListening();
+    editScriptButton.disabled = micTransition;
+    restartScriptButton.disabled = micTransition;
     toggleButton.setAttribute('aria-disabled', String(micTransition || toggleButton.disabled));
     cueMode.disabled = micBusy;
     document.body.toggleAttribute('data-mic-busy', micBusy);
@@ -155,6 +162,16 @@ function setStatus(message, visible = false) {
   statusText.toggleAttribute('data-visible', visible);
 }
 
+function showScriptEditor(editing) {
+  pasteForm.hidden = !editing;
+  readingPanel.hidden = editing;
+  if (voicePaceWindow) {
+    document.body.classList.toggle('script-loaded', !editing);
+    editScriptButton.hidden = restartScriptButton.hidden = cueMode.hidden = editing;
+    cancelEditButton.hidden = !editing;
+  }
+}
+
 bridge.onState(next => {
   state = next;
   render();
@@ -162,23 +179,26 @@ bridge.onState(next => {
 
 pasteForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (loadButton.disabled || closing) return;
+  if (loadButton.disabled || scriptAction || closing) return;
   loadButton.disabled = true;
+  cancelEditButton.disabled = true;
   scriptInput.readOnly = true;
-  statusText.textContent = 'Preparing the local speech model…';
+  const replacing = loadedSource !== undefined;
+  setStatus(replacing ? 'Loading script…' : 'Preparing the local speech model…', true);
+  const source = scriptInput.value;
   try {
-    const result = await bridge.load(scriptInput.value);
+    const result = await bridge.load(source);
     if (closing) return;
     if (result.error) {
-      statusText.textContent = result.error;
+      setStatus(result.error, true);
       scriptInput.focus();
       return;
     }
-    scriptInput.value = '';
-    pasteForm.hidden = true;
-    readingPanel.hidden = false;
+    if (voicePaceWindow) loadedSource = source;
+    else scriptInput.value = '';
+    showScriptEditor(false);
     hasPhraseGuide = Boolean(result.phraseExperiment);
-    if (voicePaceWindow) {
+    if (voicePaceWindow && !replacing) {
       cueMode.setAttribute('aria-label', 'Reading mode');
       cueMode.replaceChildren(new Option('Voice pace', 'voice-pace', true, true), new Option('Current reader', 'current'));
     } else if (hasPhraseGuide) {
@@ -189,9 +209,10 @@ pasteForm.addEventListener('submit', async event => {
       cueMode.replaceChildren(new Option('Sliding highlight', 'sliding', true, true), new Option('Current highlight', 'current'));
     }
     cueMode.hidden = !voicePaceWindow && !hasPhraseGuide && !result.cueExperiment && !result.slidingExperiment;
+    renderedWord = renderedCue = undefined;
+    readerElement.hidden = false;
     reader.layout(result.words);
     if (paceStrip) {
-      document.body.classList.add('script-loaded');
       paceElement.hidden = false;
       paceStrip.layout(result.words);
     }
@@ -204,11 +225,63 @@ pasteForm.addEventListener('submit', async event => {
     render();
     (toggleButton.disabled ? closeButton : toggleButton).focus();
   } catch {
-    if (!closing) statusText.textContent = 'Could not load the script. Try again.';
+    if (!closing) setStatus('Could not load the script. Try again.', true);
   } finally {
     scriptInput.readOnly = false;
     loadButton.disabled = false;
+    cancelEditButton.disabled = false;
   }
+});
+
+editScriptButton.addEventListener('click', async () => {
+  if (scriptAction || closing) return;
+  scriptAction = true;
+  render();
+  let opened = false;
+  try { opened = await bridge.editScript(); }
+  catch { /* Keep the reader open if the editor cannot be opened. */ }
+  finally { scriptAction = false; }
+  if (closing) return;
+  if (opened) {
+    showScriptEditor(true);
+    setStatus('');
+    scriptInput.focus();
+  } else {
+    render();
+    setStatus('Could not open the script editor. Try again.', true);
+  }
+});
+
+cancelEditButton.addEventListener('click', async () => {
+  if (scriptAction || loadButton.disabled || closing) return;
+  scriptAction = true;
+  let cancelled = false;
+  try { cancelled = await bridge.cancelEdit(); }
+  catch { /* Leave the editor open if cancelling fails. */ }
+  finally { scriptAction = false; }
+  if (closing) return;
+  if (cancelled) {
+    scriptInput.value = loadedSource;
+    showScriptEditor(false);
+    render();
+    editScriptButton.focus();
+  } else setStatus('Could not return to the reader. Try again.', true);
+});
+
+restartScriptButton.addEventListener('click', async () => {
+  if (scriptAction || closing) return;
+  scriptAction = true;
+  render();
+  let restarted = false;
+  try { restarted = await bridge.restartScript(); }
+  catch { /* Keep the reader available for another attempt. */ }
+  finally {
+    scriptAction = false;
+    render();
+  }
+  if (closing) return;
+  if (restarted && !toggleButton.disabled) toggleButton.focus();
+  else if (!restarted) setStatus('Could not restart the script. Try again.', true);
 });
 
 toggleButton.addEventListener('click', async () => {

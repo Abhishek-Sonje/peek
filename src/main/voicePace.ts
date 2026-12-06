@@ -59,8 +59,21 @@ export function createVoicePace() {
     wpm = value;
   }
 
+  function reset(now: number) {
+    position = wordIndex();
+    speaking = false;
+    pendingQuiet = undefined;
+    eligible = false;
+    since = now;
+  }
+
   return {
-    load(script: PreparedScript) {
+    load(script: PreparedScript, now = 0) {
+      if (paragraphByWord.length) jumpCount++;
+      paragraphs.length = 0;
+      paragraphByWord.length = 0;
+      position = 0;
+      reset(now);
       for (const word of script.words) {
         paragraphByWord[word.index] = word.paragraph;
         paragraphs[word.paragraph] ??= {start: word.index, end: word.index, tokens: []};
@@ -69,13 +82,7 @@ export function createVoicePace() {
       for (const token of script.tokens) paragraphs[script.words[token.wordIndex].paragraph].tokens.push(token);
     },
     tick,
-    reset(now: number) {
-      position = wordIndex();
-      speaking = false;
-      pendingQuiet = undefined;
-      eligible = false;
-      since = now;
-    },
+    reset,
     activity(event: SpeechActivity, now: number) {
       tick(now);
       if (event.speaking) {
