@@ -83,6 +83,16 @@
         <select id="motion"><option value="system">Follow Windows</option><option value="reduce">Always reduce</option></select>
       </div>
       <div class="setting">
+        <div>
+          <label for="opacity">Reader opacity</label>
+          <p id="opacity-note">Reduced transparency makes the reader fully opaque.</p>
+        </div>
+        <div class="opacity-setting">
+          <input id="opacity" type="range" min="80" max="100" value="96" aria-valuetext="96%" aria-describedby="opacity-note">
+          <output id="opacity-value" for="opacity" aria-hidden="true">96%</output>
+        </div>
+      </div>
+      <div class="setting">
         <label for="transparency">Reduced transparency</label>
         <select id="transparency"><option value="system">Follow Windows</option><option value="reduce">Always reduce</option></select>
       </div>

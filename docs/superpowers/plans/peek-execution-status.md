@@ -11,7 +11,7 @@ Set-Location 'C:/Users/HP/Documents/Codex/2026-11-19/use-brainstorming-to-help-m
 npm start
 ```
 
-`npm run read:pace` opens the same app. The reader defaults to the top center of the display under the pointer. Use its grip to align the fixed reading point with the webcam. Settings includes microphone, default speed, popup text size and position, motion, transparency, and shortcuts.
+`npm run read:pace` opens the same app. The reader defaults to the top center of the display under the pointer. Use its grip to align the fixed reading point with the webcam. Settings includes microphone, default speed, popup text size and position, motion, opacity, reduced transparency, and shortcuts. Reader opacity ranges from 80% to 100% and defaults to 96%. Reduced transparency makes the popup fully opaque while keeping the saved opacity.
 
 ### Keyboard workflow
 
@@ -40,7 +40,8 @@ npm start
 - F7, F8, F9, and Ctrl+Alt+K worked from a separate maximized slide window. Picker cancel and selection returned focus to the slide. Cancel held the same word. F8 restore and script switches left the mic off. The keyboard pass checked remap, clear, reset, and duplicate and Windows registration conflicts. When a second process held F10, the failed remap left F9 and its reader hint in use.
 - A second keyboard run verified microphone enumeration and exercised the saved large text, bottom placement, reduced motion and opaque reader settings.
 - Windows 11 build 26300 reported `WDA_EXCLUDEFROMCAPTURE` for Library/Settings, the shared reader/picker/menu window, and the separate native .txt dialog. GDI desktop-copy captures of the slide area matched with the reader shown and hidden, and with the picker open and closed. App-specific capture results remain scoped to the surfaces and sharing modes recorded in the matrix. [Capture matrix](../../evidence/capture.json)
-- All 99 Vitest tests, typecheck, and Electron build passed. Impeccable's detector reported no findings on the new surfaces.
+- A Windows keyboard check saved 84% opacity across restart and confirmed that reduced transparency displayed the reader at 100% while preserving the slider value.
+- All 100 Vitest tests, typecheck, and Electron build passed. Impeccable's detector reported no findings on the new surfaces.
 
 The user check is the webcam alignment and paced reading feel with their own scripts. Repeat the receiver-side check for any specific Meet, Zoom, OBS, or other capture mode that needs qualification for these new surfaces. Gate S and Gate C remain open.
 

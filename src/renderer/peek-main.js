@@ -5,7 +5,7 @@ const editor = $('editor');
 const libraryStatus = $('library-status');
 const settingsStatus = $('settings-status');
 const confirmRemove = $('confirm-remove');
-const fields = ['deviceId', 'defaultWpm', 'textSize', 'placement', 'motion', 'transparency'];
+const fields = ['deviceId', 'defaultWpm', 'textSize', 'placement', 'motion', 'opacity', 'transparency'];
 let scripts = [];
 let selected;
 let currentId;
@@ -59,7 +59,15 @@ function update(data, preferred) {
       }
       if (document.activeElement !== field || !settingsBusy) field.value = settings[key];
     }
+    updateOpacityLabel();
   }
+}
+
+function updateOpacityLabel() {
+  const slider = $('opacity');
+  const label = slider.value + '%';
+  $('opacity-value').textContent = label;
+  slider.setAttribute('aria-valuetext', label);
 }
 
 async function run(action, detail) {
@@ -181,6 +189,8 @@ editor.addEventListener('submit', async event => {
 editor.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit();
 });
+$('opacity').addEventListener('input', updateOpacityLabel);
+
 for (const key of fields) {
   $(key).addEventListener('change', async event => {
     const field = event.currentTarget;
@@ -192,12 +202,14 @@ for (const key of fields) {
     settingRequests++;
     settingsBusy = true;
     try {
-      const data = await bridge.request('settings', {[key]: field.type === 'number' ? field.valueAsNumber : field.value});
+      const value = field.type === 'number' || field.type === 'range' ? field.valueAsNumber : field.value;
+      const data = await bridge.request('settings', {[key]: value});
       if (data.error) throw Error(data.error);
       update(data);
       settingsStatus.textContent = 'Saved.';
     } catch {
       if (settings) field.value = settings[key];
+      if (key === 'opacity') updateOpacityLabel();
       settingsStatus.textContent = 'Could not save the setting.';
     } finally {
       settingsBusy = --settingRequests > 0;

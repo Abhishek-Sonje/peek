@@ -64,6 +64,9 @@ textarea { display: block; resize: vertical; }
 .setting label { margin: 0; }
 .setting select { width: 100%; }
 .setting input[type="number"] { width: 7ch; min-width: 76px; }
+.opacity-setting { display: grid; grid-template-columns: minmax(0, 1fr) 4ch; align-items: center; gap: 8px; }
+.opacity-setting input { margin: 0; padding: 0; accent-color: var(--accent); }
+.opacity-setting output { text-align: end; font-variant-numeric: tabular-nums; }
 .note, .setting p { font-size: 13px; }
 .note { margin-top: 4px; }
 #settings .shortcut-heading { margin-top: 23px; margin-bottom: 7px; }

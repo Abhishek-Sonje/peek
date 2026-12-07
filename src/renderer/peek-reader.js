@@ -63,8 +63,9 @@ function sizePopup() {
 
 function update(data) {
   if (data.settings) {
-    const {textSize, motion, transparency, pinHelp} = data.settings;
+    const {textSize, motion, opacity, transparency, pinHelp} = data.settings;
     document.body.dataset.size = textSize;
+    document.body.style.setProperty('--reader-opacity', opacity + '%');
     document.body.toggleAttribute('data-opaque', transparency === 'reduce');
     document.body.toggleAttribute('data-reduce-motion', motion === 'reduce');
     strip.setReducedMotion(motion === 'reduce');

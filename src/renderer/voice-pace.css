@@ -1,5 +1,5 @@
 .voice-pace {
-  --surface-opacity: 96%;
+  --surface-opacity: var(--reader-opacity, 96%);
   --ink: #1a2230;
   --muted: #465267;
   --edge: #c5cedb;

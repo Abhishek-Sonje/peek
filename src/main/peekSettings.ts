@@ -10,6 +10,7 @@ export const defaultSettings = {
   textSize: 'standard',
   placement: 'top',
   motion: 'system',
+  opacity: 96,
   transparency: 'system',
   pinHelp: false,
 } as const;
@@ -20,6 +21,7 @@ export type PeekSettings = {
   textSize: 'small' | 'standard' | 'large';
   placement: 'top' | 'bottom';
   motion: 'system' | 'reduce';
+  opacity: number;
   transparency: 'system' | 'reduce';
   pinHelp: boolean;
   shortcuts: ShortcutOverrides;
@@ -35,6 +37,8 @@ function parseSettings(value: unknown): PeekSettings {
     textSize: input.textSize === 'small' || input.textSize === 'large' ? input.textSize : defaultSettings.textSize,
     placement: input.placement === 'bottom' ? 'bottom' : defaultSettings.placement,
     motion: input.motion === 'reduce' ? 'reduce' : defaultSettings.motion,
+    opacity: typeof input.opacity === 'number' && Number.isInteger(input.opacity) &&
+      input.opacity >= 80 && input.opacity <= 100 ? input.opacity : defaultSettings.opacity,
     transparency: input.transparency === 'reduce' ? 'reduce' : defaultSettings.transparency,
     pinHelp: input.pinHelp === true,
     shortcuts: readShortcutOverrides(input.shortcuts),

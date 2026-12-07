@@ -294,8 +294,8 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
           case 'entry': return {entry: await library.get(detail.id)};
           case 'devices': return {devices: await speech.listDevices()};
           case 'settings': {
-            const {deviceId, defaultWpm, textSize, placement, motion, transparency} = detail as Partial<PeekSettings>;
-            const changes = Object.fromEntries(Object.entries({deviceId, defaultWpm, textSize, placement, motion, transparency})
+            const {deviceId, defaultWpm, textSize, placement, motion, opacity, transparency} = detail as Partial<PeekSettings>;
+            const changes = Object.fromEntries(Object.entries({deviceId, defaultWpm, textSize, placement, motion, opacity, transparency})
               .filter(([, value]) => value !== undefined));
             return await changeSettings(changes);
           }
