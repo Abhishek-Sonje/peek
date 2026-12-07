@@ -66,6 +66,21 @@ textarea { display: block; resize: vertical; }
 .setting input[type="number"] { width: 7ch; min-width: 76px; }
 .note, .setting p { font-size: 13px; }
 .note { margin-top: 4px; }
+#settings .shortcut-heading { margin-top: 23px; margin-bottom: 7px; }
+#settings .shortcut-heading h2 { margin: 0; }
+#shortcuts { margin-top: 10px; }
+.shortcut-row { display: grid; grid-template-columns: minmax(125px, 1fr) minmax(110px, .72fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--edge); }
+.shortcut-row label { margin: 0; }
+.shortcut-row .actions { gap: 4px; }
+.shortcut-row .actions button { padding-inline: 7px; }
+.shortcut-row .binding-input { width: 100%; }
+.shortcut-row .scope { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+.shortcut-row .scope[data-unavailable] { color: #912936; }
+#shortcut-status { color: var(--muted); }
+@media (max-width: 460px) {
+  .shortcut-row { grid-template-columns: 1fr 1fr; }
+  .shortcut-row .actions { grid-column: 2; }
+}
 dialog { max-width: min(425px, calc(100vw - 32px)); padding: 23px; border: 1px solid var(--edge); border-radius: 12px; background: var(--field); color: var(--ink); }
 dialog::backdrop { background: rgb(26 34 48 / 45%); }
 dialog p { margin: 8px 0 18px; overflow-wrap: anywhere; }

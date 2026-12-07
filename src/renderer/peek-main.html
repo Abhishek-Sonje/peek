@@ -87,6 +87,13 @@
         <select id="transparency"><option value="system">Follow Windows</option><option value="reduce">Always reduce</option></select>
       </div>
       <p id="settings-status" role="status"></p>
+      <div class="heading shortcut-heading">
+        <h2>Shortcuts</h2>
+        <button id="reset-shortcuts" type="button">Reset all shortcuts</button>
+      </div>
+      <p id="binding-guide" class="note">Type an assignment such as F10 or Ctrl+Alt+K and press Enter. Space and Enter still activate focused buttons.</p>
+      <div id="shortcuts" aria-describedby="binding-guide"></div>
+      <p id="shortcut-status" role="status"></p>
     </section>
   </main>
   <dialog id="confirm-remove" aria-labelledby="confirm-title" aria-describedby="confirm-description">

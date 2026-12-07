@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="./peek-reader.css">
   <script src="./pace-strip.js" defer></script>
   <script src="./reader-lines.js" defer></script>
+  <script src="./script-title-list.js" defer></script>
   <script src="./peek-reader.js" defer></script>
 </head>
-<body class="voice-pace script-loaded" data-revealed>
+<body class="voice-pace script-loaded">
   <header>
     <span class="app-name">Peek</span>
     <span class="drag-grip" title="Drag the popup to align with your webcam" aria-hidden="true"></span>
@@ -34,13 +35,33 @@
       <button id="more" type="button" aria-controls="commands" aria-expanded="false">More</button>
     </footer>
     <section id="commands" aria-label="More reader commands" hidden>
-      <button id="restart">Restart</button>
-      <button id="line-up">Previous line</button>
-      <button id="line-down">Next line</button>
-      <button id="paragraph-up">Previous paragraph</button>
-      <button id="paragraph-down">Next paragraph</button>
-      <button id="hide">Hide</button>
-      <button id="main">Open main app</button>
+      <button id="find">Find script <kbd>Ctrl+K</kbd></button>
+      <button id="restart">Restart <kbd>Ctrl+Home</kbd></button>
+      <button id="line-up">Previous line <kbd>↑</kbd></button>
+      <button id="line-down">Next line <kbd>↓</kbd></button>
+      <button id="paragraph-up">Previous paragraph <kbd>Page Up</kbd></button>
+      <button id="paragraph-down">Next paragraph <kbd>Page Down</kbd></button>
+      <button id="hide">Hide <kbd>F8</kbd></button>
+      <button id="help">Shortcut help <kbd>?</kbd></button>
+      <button id="main">Open main app <kbd>Ctrl+Shift+L</kbd></button>
+    </section>
+    <section id="legend" aria-labelledby="legend-heading" hidden>
+      <div class="panel-heading">
+        <h1 id="legend-heading">Shortcuts</h1>
+        <button id="pin" type="button" aria-pressed="false">Pin legend</button>
+        <button id="close-legend" type="button">Close</button>
+      </div>
+      <dl id="legend-keys"></dl>
+    </section>
+    <section id="finder" aria-labelledby="finder-heading" hidden>
+      <div class="panel-heading">
+        <h1 id="finder-heading">Find script</h1>
+        <button id="cancel-find" type="button" tabindex="-1">Cancel <kbd>Esc</kbd></button>
+      </div>
+      <input id="finder-search" type="search" aria-label="Search script titles" role="combobox"
+        aria-expanded="true" aria-autocomplete="list" aria-controls="finder-results" placeholder="Search titles">
+      <ol id="finder-results" role="listbox" aria-label="Scripts in reading order"></ol>
+      <p id="finder-empty" hidden></p>
     </section>
   </main>
 </body>

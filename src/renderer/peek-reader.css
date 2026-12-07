@@ -4,6 +4,7 @@
 .voice-pace[data-size="small"] { --read-size: 24px; }
 .voice-pace[data-size="large"] { --read-size: 36px; }
 .voice-pace[data-opaque] { --surface-opacity: 100%; }
+.voice-pace[data-reduce-motion] { transition: none; }
 .voice-pace:has(#reader-main) #reader {
   position: absolute;
   width: calc(100% - 42px);
@@ -24,5 +25,22 @@
 #next-title { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 #next-title:not(:empty)::before { content: "· "; }
 #more { margin-inline-start: auto; }
-#commands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#commands, #legend, #finder { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--edge); }
+#commands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; }
+#commands button { display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: start; }
+#commands kbd, #finder kbd, #legend kbd { min-width: 0; min-height: 19px; height: auto; font-size: 11px; }
+.panel-heading { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.panel-heading h1 { margin: 0 auto 0 0; font-size: 15px; font-weight: 650; }
+#finder-search { box-sizing: border-box; width: 100%; min-height: 31px; padding: 4px 8px; }
+#finder-results { list-style: none; margin: 6px 0 0; padding: 0; max-height: 144px; overflow: auto; }
+#finder-results [role="option"] { display: flex; gap: 8px; padding: 4px 7px; border-radius: 5px; cursor: pointer; min-width: 0; }
+#finder-results [role="option"]:hover { background: var(--control-hover); }
+#finder-results [aria-selected="true"] { background: var(--word-highlight); }
+#finder-results .script-order, #finder-results .script-active { color: var(--muted); flex-shrink: 0; }
+#finder-results .script-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#finder-results .script-active { margin-inline-start: auto; font-size: 12px; }
+#finder-empty { margin: 8px 0 2px; color: var(--muted); }
+#legend-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; margin: 0; max-height: 218px; overflow: auto; }
+#legend-keys > div { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding-block: 3px; min-width: 0; }
+#legend-keys dd { margin: 0; text-align: end; }
 @media (max-width: 470px) { #next-title { display: none; } }

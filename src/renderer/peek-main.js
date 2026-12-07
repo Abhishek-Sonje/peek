@@ -14,6 +14,9 @@ let settings;
 let sessionSpeed;
 let busy = false;
 let settingsBusy = false;
+let settingRequests = 0;
+let bindingBusy = false;
+const bindingRows = new Map();
 
 const titles = createScriptTitleList(search, $('titles'), $('empty'), {
   emptyText: 'Paste a script or import text files to start your reading list.',
@@ -46,6 +49,7 @@ function update(data, preferred) {
     sessionSpeed = data.currentWpm;
     $('current-speed').textContent = sessionSpeed === undefined ? 'No active reader session.' : 'Current reader speed · ' + sessionSpeed + ' WPM';
   }
+  if (data.shortcuts) updateShortcuts(data.shortcuts);
   if (data.settings) {
     settings = data.settings;
     for (const key of fields) {
@@ -115,7 +119,7 @@ async function move(direction) {
 }
 
 async function showSettings() {
-  if (!editor.hidden || busy || confirmRemove.open) return;
+  if (busy || confirmRemove.open) return;
   $('library').hidden = true;
   $('settings').hidden = false;
   $('settings-tab').setAttribute('aria-current', 'page');
@@ -183,6 +187,7 @@ for (const key of fields) {
       settingsStatus.textContent = 'Enter a whole number from 80 to 300 WPM.';
       return;
     }
+    settingRequests++;
     settingsBusy = true;
     try {
       const data = await bridge.request('settings', {[key]: field.type === 'number' ? field.valueAsNumber : field.value});
@@ -193,10 +198,107 @@ for (const key of fields) {
       if (settings) field.value = settings[key];
       settingsStatus.textContent = 'Could not save the setting.';
     } finally {
-      settingsBusy = false;
+      settingsBusy = --settingRequests > 0;
     }
   });
 }
+
+function normalizeBinding(value) {
+  const text = value.trim();
+  const alias = {
+    ESC: 'Escape', ESCAPE: 'Escape', SPACE: 'Space', '-': 'Minus', MINUS: 'Minus', '+': 'Plus', PLUS: 'Plus',
+    UP: 'ArrowUp', DOWN: 'ArrowDown', LEFT: 'ArrowLeft', RIGHT: 'ArrowRight',
+    ARROWUP: 'ArrowUp', ARROWDOWN: 'ArrowDown', ARROWLEFT: 'ArrowLeft', ARROWRIGHT: 'ArrowRight',
+    PAGEUP: 'PageUp', PAGEDOWN: 'PageDown', HOME: 'Home', END: 'End',
+    CONTROL: 'Ctrl', CTRL: 'Ctrl', ALT: 'Alt', SHIFT: 'Shift',
+  };
+  const key = value => {
+    const upper = value.replace(/\s/g, '').toUpperCase();
+    return alias[upper] ?? upper;
+  };
+  if (!text) return null;
+  if (text === '+') return 'Plus';
+  const parts = text.split('+').map(key);
+  const base = parts.pop();
+  const modifiers = ['Ctrl', 'Alt', 'Shift'].filter(modifier => parts.includes(modifier));
+  return parts.length === modifiers.length ? [...modifiers, base].join('+') : text;
+}
+
+function updateShortcuts(shortcuts) {
+  for (const binding of shortcuts) {
+    let row = bindingRows.get(binding.id);
+    if (!row) {
+      const form = document.createElement('form');
+      form.className = 'shortcut-row';
+      const input = document.createElement('input');
+      input.id = 'binding-' + binding.id;
+      input.className = 'binding-input';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      input.placeholder = 'Unassigned';
+      const label = document.createElement('label');
+      label.htmlFor = input.id;
+      label.textContent = binding.name;
+      const scope = document.createElement('span');
+      scope.className = 'scope';
+      label.append(scope);
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      for (const [name, action] of [['Clear', 'shortcut'], ['Reset', 'reset-shortcut']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = name;
+        button.setAttribute('aria-label', name + ' ' + binding.name.toLowerCase() + ' shortcut');
+        button.onclick = () => saveBinding(action, binding.id, null);
+        actions.append(button);
+      }
+      form.append(label, input, actions);
+      form.onsubmit = event => {
+        event.preventDefault();
+        void saveBinding('shortcut', binding.id, normalizeBinding(input.value));
+      };
+      $('shortcuts').append(form);
+      row = {form, input, scope};
+      bindingRows.set(binding.id, row);
+    }
+    if (!bindingBusy || document.activeElement !== row.input) row.input.value = binding.key ?? '';
+    row.scope.textContent = binding.global
+      ? (binding.unavailable ? 'Windows conflict or service unavailable · Peek focused fallback' : 'Works over other apps')
+      : 'Peek focused';
+    row.scope.toggleAttribute('data-unavailable', binding.unavailable);
+  }
+}
+
+async function saveBinding(action, id, key) {
+  if (bindingBusy) return;
+  bindingBusy = true;
+  const status = $('shortcut-status');
+  status.textContent = '';
+  try {
+    const data = await bridge.request(action, {id, key});
+    if (!data || data.error) {
+      const input = bindingRows.get(id)?.input;
+      input?.setAttribute('aria-invalid', 'true');
+      input?.setAttribute('aria-describedby', 'binding-guide shortcut-status');
+      status.textContent = data?.error ?? 'Could not change the shortcut.';
+      if (status.getBoundingClientRect().bottom > window.innerHeight) status.scrollIntoView({block: 'nearest'});
+      return;
+    }
+    bindingBusy = false;
+    updateShortcuts(data.shortcuts);
+    for (const {input} of bindingRows.values()) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+    status.textContent = action === 'reset-shortcuts' ? 'Default shortcuts restored.' : 'Shortcut saved.';
+  } catch {
+    status.textContent = 'Could not change the shortcut.';
+  } finally {
+    bindingBusy = false;
+  }
+}
+
+$('reset-shortcuts').onclick = () => { void saveBinding('reset-shortcuts'); };
 
 bridge.onUpdate(data => {
   update(data);

@@ -7,10 +7,12 @@ import {createLiveReading, type ReaderState} from './liveReading';
 import {openPeekSettings, type PeekSettings} from './peekSettings';
 import {createProtectedWindow} from './platform/protectedWindow';
 import {createScriptLibrary} from './scriptLibrary';
+import {changeShortcut, globalHotkeys, shortcutRows, type ShortcutId} from './peekShortcuts';
+import {createWindowsReaderControls} from './platform/windowsReaderControls';
 
 type Reading = Exclude<Awaited<ReturnType<ReturnType<typeof createLiveReading>['load']>>, {error: string}>;
 type ActiveScript = {id: string; source: string; reading: Reading};
-const popupHeight = 134;
+const popupHeight = 144;
 
 export async function openPeek(root: string, python: string, speech: SpeechPort, model: ModelRef, device: string) {
   const assets = join(root, 'src/renderer');
@@ -25,6 +27,13 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
   let transitioning = false;
   let importing: AbortController | undefined;
   let placed = false;
+  let baseY: number | undefined;
+  let finder: {wasVisible: boolean; foreground?: string} | undefined;
+  let hotkeys: ReturnType<typeof createWindowsReaderControls> | undefined;
+  let unavailable = new Set<string>();
+  let bindingPending = false;
+  let visibilityTask: Promise<void> | undefined;
+  const shortcuts = () => shortcutRows(preferences.get().shortcuts, unavailable);
 
   const reader = createLiveReading(speech, model, device, next => {
     const speedChanged = state?.pace?.wpm !== next.pace?.wpm;
@@ -55,6 +64,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     const y = preferences.get().placement === 'bottom' ? area.y + area.height - popupHeight - 8 : area.y + 8;
     popup.setBounds({x: area.x + Math.floor((area.width - width) / 2), y, width, height: popupHeight});
     placed = true;
+    baseY = undefined;
   }
 
   function revealReader(focus: boolean) {
@@ -62,10 +72,13 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     main.hide();
     if (focus) popup.show();
     else popup.showInactive();
+    hotkeys?.raise();
+    if (focus) send(popup, {focusReader: true});
   }
 
   async function showMain() {
     if (closing || !main || main.isDestroyed()) return;
+    if (finder) dismissFinder(false, false);
     popup?.hide();
     main.show();
     send(main, {focusLibrary: true});
@@ -79,7 +92,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
       const entry = await library.get(id);
       if (!entry) return {error: 'Choose a script from the library.'};
       await reader.pauseForHide();
-      const fresh = command === 'present';
+      const fresh = command === 'present' || !active;
       if (fresh || command === 'restart' || entry.id !== active?.id || entry.source !== active?.source) {
         const reading = await reader.load(entry.source, true);
         if ('error' in reading) return reading;
@@ -90,7 +103,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
       const view = await publishLibrary();
       const currentWpm = state?.pace?.wpm;
       send(main, {...view, currentWpm});
-      if (fresh) revealReader(true);
+      if (command === 'present') revealReader(true);
       return {...view, currentWpm};
     } finally {
       transitioning = false;
@@ -122,15 +135,138 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     return {settings};
   }
 
+  function resizePopup(height: unknown) {
+    if (typeof height !== 'number' || !Number.isFinite(height)) return;
+    const bounds = popup.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const target = Math.max(popupHeight, Math.min(Math.ceil(height), 440, area.height));
+    if (target > popupHeight) baseY ??= bounds.y;
+    const y = Math.max(area.y, Math.min(baseY ?? bounds.y, area.y + area.height - target));
+    if (y !== bounds.y || target !== bounds.height) popup.setBounds({...bounds, y, height: target});
+    if (target === popupHeight) baseY = undefined;
+  }
+
+  function dismissFinder(accepted: boolean, restoreFocus = true) {
+    if (!finder) return;
+    const {wasVisible, foreground} = finder;
+    const wasFocused = popup.isFocused();
+    finder = undefined;
+    if (!accepted && !wasVisible) popup.hide();
+    send(popup, {finderOpen: false, restoreReaderFocus: restoreFocus && !foreground && wasVisible});
+    if (restoreFocus && wasFocused && foreground) hotkeys?.restore(foreground);
+  }
+
+  async function findScript(foreground?: string) {
+    if (closing || transitioning || importing || visibilityTask || !popup) return;
+    if (finder) {
+      popup.focus();
+      send(popup, {focusFinder: true});
+      return;
+    }
+    const request = {wasVisible: popup.isVisible(), foreground};
+    finder = request;
+    try {
+      await reader.pauseForHide();
+      if (finder !== request || closing) return;
+      const view = await libraryView();
+      if (finder !== request || closing) return;
+      if (!placed) positionPopup();
+      resizePopup(343);
+      popup.show();
+      popup.focus();
+      hotkeys?.raise();
+      send(popup, {...view, finderOpen: true});
+    } catch {
+      if (finder === request) dismissFinder(false);
+      send(popup, {error: 'Could not open the script picker.'});
+    }
+  }
+
+  async function chooseScript(id: unknown) {
+    if (!finder || transitioning) return;
+    const result = await present(id, 'switch');
+    if (!('error' in result)) {
+      main.hide();
+      dismissFinder(true);
+    }
+    return result;
+  }
+
   function hideReader() {
+    if (finder) dismissFinder(false);
     popup.hide();
+    send(popup, {closeCommands: true});
     return reader.pauseForHide();
+  }
+
+  async function toggleVisibility() {
+    if (closing || !active || transitioning || importing || !popup) return;
+    if (popup.isVisible()) {
+      visibilityTask ??= hideReader().finally(() => { visibilityTask = undefined; });
+      await visibilityTask;
+      return;
+    }
+    if (visibilityTask) await visibilityTask;
+    if (!closing && !transitioning && !popup.isVisible()) revealReader(false);
+  }
+
+  async function nextScript() {
+    if (!active || !popup.isVisible() || finder || transitioning || visibilityTask) return;
+    const {next} = await libraryView();
+    if (next && popup.isVisible() && !finder) return present(next.id, 'switch');
+  }
+
+  async function onHotkey(id: ShortcutId, foreground: string) {
+    if (closing || importing || bindingPending) return;
+    if (id === 'hide') return toggleVisibility();
+    if (id === 'next') return nextScript();
+    if (id === 'mic' && active && popup.isVisible() && !transitioning && !finder && !visibilityTask) {
+      await reader.toggleMicrophone();
+    }
+    if (id === 'find-global') {
+      const hwnd = popup.getNativeWindowHandle().readBigUInt64LE().toString();
+      await findScript(foreground === hwnd || foreground === '0' ? undefined : foreground);
+    }
+  }
+
+  function announceShortcuts() {
+    const rows = shortcuts();
+    send(main, {shortcuts: rows});
+    send(popup, {shortcuts: rows});
+  }
+
+  async function updateBindings(action: unknown, detail: Record<string, unknown>) {
+    if (bindingPending) return {error: 'Wait for the current shortcut change to finish.'};
+    const previous = preferences.get().shortcuts;
+    const change = action === 'reset-shortcuts' ? {overrides: {}} : changeShortcut(previous, detail.id, detail.key, action === 'reset-shortcut');
+    if ('error' in change) return change;
+    bindingPending = true;
+    try {
+      const reply = await hotkeys?.configure(change.overrides);
+      unavailable = new Set(reply?.unavailable ?? Object.keys(globalHotkeys(change.overrides)));
+      if (reply?.failed.length) {
+        const labels = shortcutRows(change.overrides).filter(row => reply.failed.includes(row.id)).map(row => row.key);
+        const failed = labels.join(', ');
+        return {error: failed + ' is unavailable in Windows. Your previous assignments are still in use.'};
+      }
+      try { await preferences.update({shortcuts: change.overrides}); }
+      catch (error) {
+        const restored = await hotkeys?.configure(previous, false);
+        unavailable = new Set(restored?.unavailable ?? Object.keys(globalHotkeys(previous)));
+        throw error;
+      }
+      return {shortcuts: shortcuts()};
+    } finally {
+      bindingPending = false;
+      announceShortcuts();
+    }
   }
 
   async function quit(exitCode = 0) {
     if (closing) return;
     closing = true;
     importing?.abort();
+    hotkeys?.stop();
     try { await reader.close(); }
     finally { app.exit(exitCode); }
   }
@@ -148,7 +284,11 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     try {
       if (main && contents === main.webContents) {
         switch (action) {
-          case 'library': return {...await libraryView(), settings: preferences.get(), currentWpm: active ? state?.pace?.wpm : undefined};
+          case 'library': return {...await libraryView(), settings: preferences.get(), shortcuts: shortcuts(),
+            currentWpm: active ? state?.pace?.wpm : undefined};
+          case 'shortcut':
+          case 'reset-shortcut':
+          case 'reset-shortcuts': return await updateBindings(action, detail);
           case 'entry': return {entry: await library.get(detail.id)};
           case 'devices': return {devices: await speech.listDevices()};
           case 'settings': {
@@ -173,24 +313,29 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
           }
           case 'present': return await present(detail.id, 'present');
           case 'resume':
-            if (active && !transitioning && !importing) revealReader(true);
+            if (visibilityTask) await visibilityTask;
+            if (active && !transitioning && !importing && !finder) revealReader(true);
             return libraryView();
         }
       }
       if (popup && contents === popup.webContents) {
-        if (action === 'reader') return {...await libraryView(), state, reading: active?.reading, settings: preferences.get()};
-        if (!active || transitioning || !popup.isVisible()) return;
+        if (action === 'reader') return {...await libraryView(), state, reading: active?.reading,
+          settings: preferences.get(), shortcuts: shortcuts()};
+        if (action === 'resize') { resizePopup(argument); return; }
+        if (action === 'pin') return await changeSettings({pinHelp: argument === true});
+        if (action === 'find') { await findScript(); return; }
+        if (action === 'dismiss-find' && !transitioning) { dismissFinder(false); return; }
+        if (action === 'choose') return await chooseScript(detail.id);
+        if (!active || transitioning || finder || visibilityTask || !popup.isVisible()) return;
         switch (action) {
           case 'mic': await reader.toggleMicrophone(); return;
-          case 'resize': popup.setContentSize(popup.getContentSize()[0], argument === true ? 207 : popupHeight); return;
           case 'main': await showMain(); return;
-          case 'hide': await hideReader(); await showMain(); return;
-          case 'restart': return await present(active.id, 'restart');
-          case 'next': {
-            const {next} = await libraryView();
-            if (next) return await present(next.id, 'switch');
+          case 'hide':
+            if (shortcuts().some(row => row.id === 'hide' && row.key && !row.unavailable)) await toggleVisibility();
+            else await showMain();
             return;
-          }
+          case 'restart': return await present(active.id, 'restart');
+          case 'next': return await nextScript();
           case 'pace-step':
           case 'pace-line':
           case 'pace-paragraph': reader.controlVoicePace(action, argument); return;
@@ -219,8 +364,22 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
       void showMain().catch(() => {});
     });
     popup.on('minimize', () => { void hideReader().catch(() => {}); });
+    popup.on('show', () => send(popup, {visible: true}));
+    popup.on('hide', () => send(popup, {visible: false}));
     return popup;
   }, join(assets, 'peek-reader.html'), undefined, false);
+
+  const hwnd = popup!.getNativeWindowHandle().readBigUInt64LE().toString();
+  unavailable = new Set(Object.keys(globalHotkeys(preferences.get().shortcuts)));
+  hotkeys = createWindowsReaderControls(python, join(root, 'speech/voice_pace_hotkey.py'), hwnd,
+    (id, foreground) => { void onHotkey(id, foreground).catch(() => send(popup, {error: 'Could not complete the shortcut action.'})); },
+    () => {
+      unavailable = new Set(Object.keys(globalHotkeys(preferences.get().shortcuts)));
+      announceShortcuts();
+    });
+  const registered = await hotkeys.configure(preferences.get().shortcuts, false);
+  if (registered) unavailable = new Set(registered.unavailable);
+  announceShortcuts();
 
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   await createProtectedWindow(options => {

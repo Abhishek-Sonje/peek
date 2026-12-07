@@ -1,6 +1,12 @@
 const $ = id => document.getElementById(id);
 const bridge = window.peek;
 const main = $('reader-main');
+const footer = $('pace-controls');
+const more = $('more');
+const finder = $('finder');
+const finderSearch = $('finder-search');
+const legend = $('legend');
+const menu = $('commands');
 const strip = createPaceStrip($('pace-reader'));
 const lines = createReaderLines($('reader'));
 const errors = {
@@ -10,10 +16,38 @@ const errors = {
   overloaded: 'Speech worker fell behind. Try again.',
   'worker-exited': 'Speech worker stopped. Reopen Peek.',
 };
+const titleList = createScriptTitleList(finderSearch, $('finder-results'), $('finder-empty'), {
+  emptyText: 'Add a script in the main app.',
+  accept: id => run('choose', {id}),
+});
 let state;
 let script;
 let next;
+let currentId;
+let scripts = [];
 let busy = false;
+let pinned = false;
+let readerError = '';
+let revealFrame;
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let shortcuts = [
+  {id: 'mic', name: 'Start or pause', key: 'F7'},
+  {id: 'readerMic', name: 'Start or pause in reader', key: 'Space'},
+  {id: 'hide', name: 'Hide or restore', key: 'F8'},
+  {id: 'next', name: 'Next script', key: 'F9'},
+  {id: 'line-up', name: 'Previous line', key: 'ArrowUp'},
+  {id: 'line-down', name: 'Next line', key: 'ArrowDown'},
+  {id: 'paragraph-up', name: 'Previous paragraph', key: 'PageUp'},
+  {id: 'paragraph-down', name: 'Next paragraph', key: 'PageDown'},
+  {id: 'slower', name: 'Decrease WPM', key: 'Minus'},
+  {id: 'faster', name: 'Increase WPM', key: 'Plus'},
+  {id: 'restart', name: 'Restart', key: 'Ctrl+Home'},
+  {id: 'find', name: 'Find script', key: 'Ctrl+K'},
+  {id: 'find-global', name: 'Find from other apps', key: 'Ctrl+Alt+K'},
+  {id: 'help', name: 'Shortcut help', key: '?'},
+  {id: 'dismiss', name: 'Dismiss panel', key: 'Escape'},
+  {id: 'main', name: 'Open main app', key: 'Ctrl+Shift+L'},
+];
 
 function layout() {
   if (!script) return;
@@ -21,21 +55,98 @@ function layout() {
   lines.layout(script.words);
 }
 
+function sizePopup() {
+  const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
+  const height = panelOpen ? document.querySelector('header').offsetHeight + main.offsetHeight + 12 : 0;
+  void bridge.request('resize', height);
+}
+
 function update(data) {
   if (data.settings) {
-    const {textSize, motion, transparency} = data.settings;
+    const {textSize, motion, transparency, pinHelp} = data.settings;
     document.body.dataset.size = textSize;
     document.body.toggleAttribute('data-opaque', transparency === 'reduce');
+    document.body.toggleAttribute('data-reduce-motion', motion === 'reduce');
     strip.setReducedMotion(motion === 'reduce');
+    if (pinned !== pinHelp) {
+      pinned = pinHelp;
+      $('pin').setAttribute('aria-pressed', String(pinned));
+      $('pin').textContent = pinned ? 'Unpin legend' : 'Pin legend';
+      if (finder.hidden) legend.hidden = !pinned;
+    }
     layout();
   }
+  if (data.shortcuts) {
+    shortcuts = data.shortcuts;
+    showHints();
+  }
   if ('next' in data) next = data.next;
+  if (data.scripts) {
+    scripts = data.scripts;
+    currentId = data.currentId;
+    if (!finder.hidden) titleList.update(scripts, currentId);
+  }
   if (data.reading) {
     script = data.reading;
     layout();
   }
   if (data.state) state = data.state;
+  if (data.error) readerError = data.error;
+  if (data.closeCommands) {
+    showMenu(false, false);
+    legend.hidden = !pinned;
+  }
+  if (data.finderOpen !== undefined) showFinder(data.finderOpen, data.restoreReaderFocus);
+  if (data.focusFinder) finderSearch.focus();
+  if (data.focusReader && finder.hidden) main.focus();
+  if (data.visible !== undefined) {
+    cancelAnimationFrame(revealFrame);
+    if (!data.visible || systemMotion.matches || document.body.hasAttribute('data-reduce-motion')) {
+      document.body.toggleAttribute('data-revealed', data.visible);
+    } else {
+      revealFrame = requestAnimationFrame(() => {
+        revealFrame = requestAnimationFrame(() => document.body.setAttribute('data-revealed', ''));
+      });
+    }
+  }
   draw();
+  if (data.settings || data.closeCommands) sizePopup();
+}
+
+function label(key) {
+  return {Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', PageUp: 'Page Up', PageDown: 'Page Down', Minus: '−', Plus: '+'}[key] ?? key ?? 'Unassigned';
+}
+
+function hint(id) {
+  const entry = shortcuts.find(entry => entry.id === id);
+  if (!entry?.key) return 'Unassigned';
+  return label(entry.key) + (entry.unavailable ? ' (Peek focused)' : '');
+}
+
+function showHints() {
+  for (const button of menu.querySelectorAll('button')) button.querySelector('kbd').textContent = hint(button.id);
+  $('cancel-find').querySelector('kbd').textContent = hint('dismiss');
+  for (const id of ['mic', 'slower', 'faster', 'next']) {
+    const button = $(id);
+    const keys = id === 'mic' ? ['mic', 'readerMic'] : [id];
+    const aria = keys.map(key => shortcuts.find(entry => entry.id === key)?.key).filter(Boolean)
+      .map(key => key.replace('Ctrl+', 'Control+').replace(/^Minus$/, '-').replace(/^Plus$/, '+')).join(' ');
+    if (aria) button.setAttribute('aria-keyshortcuts', aria);
+    else button.removeAttribute('aria-keyshortcuts');
+  }
+  $('legend-keys').replaceChildren(...shortcuts.map(entry => {
+    const row = document.createElement('div');
+    const action = document.createElement('dt');
+    const binding = document.createElement('dd');
+    const key = document.createElement('kbd');
+    action.textContent = entry.name;
+    key.textContent = hint(entry.id);
+    if (entry.global && !entry.unavailable && entry.key) key.title = 'Works over other apps';
+    else key.title = 'Peek focused';
+    binding.append(key);
+    row.append(action, binding);
+    return row;
+  }));
 }
 
 function draw() {
@@ -44,16 +155,21 @@ function draw() {
   const mic = state?.mic ?? 'off';
   $('mic').textContent = {on: 'Mic on', off: 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
   $('mic').setAttribute('aria-pressed', String(mic === 'on'));
-  $('mic').title = mic === 'on' ? 'Pause and release microphone' : 'Start listening';
+  $('mic').title = (mic === 'on' ? 'Pause and release microphone' : 'Start listening') + ' · ' + hint('mic') + ' / ' + hint('readerMic');
   $('mic').disabled = !script || busy || mic === 'starting' || mic === 'stopping' ||
     state?.phase === 'completed' || ['model-invalid', 'worker-exited'].includes(state?.error);
-  $('reader-error').textContent = errors[state?.error] ?? '';
-  $('wpm').textContent = (pace?.wpm ?? 150) + ' WPM';
+  const errorText = readerError || errors[state?.error] || '';
+  if ($('reader-error').textContent !== errorText) $('reader-error').textContent = errorText;
+  const speed = (pace?.wpm ?? 150) + ' WPM';
+  if ($('wpm').textContent !== speed) $('wpm').textContent = speed;
   $('slower').disabled = !script || pace?.wpm <= 80;
+  $('slower').title = hint('slower');
   $('faster').disabled = !script || pace?.wpm >= 300;
+  $('faster').title = hint('faster');
   $('next').disabled = !next || busy;
   $('next-title').textContent = next?.title ?? '';
-  $('next').title = next ? 'Next · ' + next.title : 'End of the reading list';
+  $('next').title = next ? 'Next · ' + next.title + ' · ' + hint('next') : 'End of the reading list';
+  $('restart').disabled = !script;
   $('line-up').disabled = lines.adjacentLine(pace?.wordIndex, -1) === undefined;
   $('line-down').disabled = lines.adjacentLine(pace?.wordIndex, 1) === undefined;
   $('paragraph-up').disabled = !pace?.paragraph;
@@ -62,20 +178,21 @@ function draw() {
 
 async function run(action, value) {
   if (busy) return;
-  const switching = ['next', 'restart', 'main', 'hide'].includes(action);
+  const switching = ['next', 'restart', 'main', 'hide', 'choose'].includes(action);
   busy = switching;
+  readerError = '';
   if (switching) draw();
   try {
     const result = await bridge.request(action, value);
     if (result?.error) throw Error(result.error);
     if (result) update(result);
   } catch (error) {
-    $('reader-error').textContent = error.message || 'Could not complete that reader action.';
+    readerError = error.message || 'Could not complete that reader action.';
   } finally {
     busy = false;
-    if (switching) {
-      draw();
-      if (document.activeElement === document.body || document.activeElement.disabled) main.focus();
+    draw();
+    if (switching && (document.activeElement === document.body || document.activeElement.disabled)) {
+      (finder.hidden ? main : finderSearch).focus();
     }
   }
 }
@@ -83,39 +200,97 @@ async function run(action, value) {
 const commands = {
   mic: ['mic'], slower: ['pace-step', -1], faster: ['pace-step', 1], next: ['next'], restart: ['restart'],
   'paragraph-up': ['pace-paragraph', -1], 'paragraph-down': ['pace-paragraph', 1], main: ['main'], hide: ['hide'],
+  find: ['find'], 'cancel-find': ['dismiss-find'],
 };
-for (const [id, command] of Object.entries(commands)) $(id).onclick = () => run(...command);
+for (const [id, command] of Object.entries(commands)) $(id).onclick = () => {
+  if (!menu.hidden) showMenu(false);
+  void run(...command);
+};
 for (const [id, step] of [['line-up', -1], ['line-down', 1]]) {
   $(id).onclick = () => {
     const word = lines.adjacentLine(state?.pace?.wordIndex, step);
+    if (!menu.hidden) showMenu(false);
     if (word !== undefined) void run('pace-line', word);
   };
 }
 
-function showCommands(open) {
-  $('commands').hidden = !open;
-  $('more').setAttribute('aria-expanded', String(open));
-  void bridge.request('resize', open);
-  (open ? $('restart') : $('more')).focus();
+function showMenu(open, focus = true) {
+  menu.hidden = !open;
+  more.setAttribute('aria-expanded', String(open));
+  if (finder.hidden) legend.hidden = open || !pinned;
+  if (focus) (open ? $('find') : more).focus();
+  sizePopup();
 }
-$('more').onclick = () => showCommands($('commands').hidden);
-document.addEventListener('keydown', event => {
-  if (event.isComposing || event.defaultPrevented) return;
-  const command = {ArrowUp: 'line-up', ArrowDown: 'line-down', PageUp: 'paragraph-up', PageDown: 'paragraph-down',
-    '-': 'slower', '+': 'faster', F7: 'mic', F8: 'hide', F9: 'next'}[event.key];
-  const target = event.key === ' ' && !event.target.closest('button') ? 'mic'
-    : event.ctrlKey && event.key === 'Home' ? 'restart'
-    : !event.ctrlKey && !event.altKey && !event.metaKey ? command : undefined;
-  if (event.key === 'Escape' && !$('commands').hidden) {
-    event.preventDefault();
-    showCommands(false);
-  } else if (target && !event.repeat) {
-    event.preventDefault();
-    $(target).click();
+
+function showLegend(open) {
+  if (!menu.hidden) showMenu(false, false);
+  if (!open && pinned) void run('pin', false);
+  legend.hidden = !open;
+  (open ? $('pin') : more).focus();
+  sizePopup();
+}
+
+function showFinder(open, restoreFocus) {
+  if (!open && finder.hidden) return;
+  finder.hidden = !open;
+  footer.inert = open;
+  if (open) {
+    showMenu(false, false);
+    legend.hidden = true;
+    finderSearch.value = '';
+    titleList.update(scripts, currentId, currentId);
+    finderSearch.focus();
+  } else {
+    legend.hidden = !pinned;
+    if (restoreFocus) main.focus();
   }
+  sizePopup();
+}
+
+more.onclick = () => showMenu(menu.hidden);
+$('help').onclick = () => showLegend(!menu.hidden || legend.hidden);
+$('close-legend').onclick = () => showLegend(false);
+$('pin').onclick = () => { void run('pin', !pinned); };
+
+function dismiss() {
+  if (!finder.hidden) $('cancel-find').click();
+  else if (!menu.hidden) showMenu(false);
+  else if (!legend.hidden) showLegend(false);
+}
+
+function eventKey(event) {
+  const symbols = {' ': 'Space', '-': 'Minus', '−': 'Minus', '+': 'Plus'};
+  const key = symbols[event.key] ?? (event.key.length === 1 && /^[a-z]$/i.test(event.key) ? event.key.toUpperCase() : event.key);
+  return (event.ctrlKey ? 'Ctrl+' : '') + (event.altKey ? 'Alt+' : '') +
+    (event.shiftKey && key !== '?' && key !== 'Plus' ? 'Shift+' : '') + key;
+}
+
+document.addEventListener('keydown', event => {
+  if (event.isComposing || event.defaultPrevented || event.metaKey || event.getModifierState('AltGraph')) return;
+  if (!finder.hidden && event.key === 'Tab') {
+    event.preventDefault();
+    (document.activeElement === finderSearch ? $('cancel-find') : finderSearch).focus();
+    return;
+  }
+  const binding = shortcuts.find(entry => entry.key === eventKey(event) && (!entry.global || entry.unavailable));
+  if (!binding) return;
+  const id = binding.id;
+  if (id === 'dismiss') {
+    if (finder.hidden && legend.hidden && menu.hidden) return;
+    event.preventDefault();
+    if (!event.repeat) dismiss();
+    return;
+  }
+  if (!finder.hidden || event.target.closest('input, textarea, select, [contenteditable]') ||
+      (event.key === ' ' && event.target.closest('button'))) return;
+  const button = $(id === 'readerMic' ? 'mic' : id === 'find-global' ? 'find' : id);
+  if (!button) return;
+  event.preventDefault();
+  if (!event.repeat) button.click();
 });
 
 bridge.onUpdate(update);
 new ResizeObserver(() => { if (script) lines.layout(script.words); }).observe(main);
+showHints();
 void bridge.request('reader').then(update);
 main.focus();

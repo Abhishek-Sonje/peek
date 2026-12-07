@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {maxWpm, minWpm} from './voicePace';
+import {readShortcutOverrides, type ShortcutOverrides} from './peekShortcuts';
 
 export const defaultSettings = {
   defaultWpm: 150,
@@ -21,6 +22,7 @@ export type PeekSettings = {
   motion: 'system' | 'reduce';
   transparency: 'system' | 'reduce';
   pinHelp: boolean;
+  shortcuts: ShortcutOverrides;
 };
 
 function parseSettings(value: unknown): PeekSettings {
@@ -35,6 +37,7 @@ function parseSettings(value: unknown): PeekSettings {
     motion: input.motion === 'reduce' ? 'reduce' : defaultSettings.motion,
     transparency: input.transparency === 'reduce' ? 'reduce' : defaultSettings.transparency,
     pinHelp: input.pinHelp === true,
+    shortcuts: readShortcutOverrides(input.shortcuts),
   };
 }
 
