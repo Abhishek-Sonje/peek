@@ -29,7 +29,7 @@ def main():
     )
     user.RegisterHotKey.argtypes = (wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT)
     user.UnregisterHotKey.argtypes = (wintypes.HWND, ctypes.c_int)
-    user.PeekMessageW.argtypes = (ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT)
+    user.PeekMessageW.argtypes = (ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT, wintypes.UINT)
     user.GetMessageW.argtypes = (ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT)
     user.PostThreadMessageW.argtypes = (wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
     event_proc = ctypes.WINFUNCTYPE(
@@ -56,6 +56,9 @@ def main():
     commands = SimpleQueue()
     active = {}
     desired = {}
+    unavailable = set()
+    visible = False
+    reader_only = {"mic", "next"}
     user.PeekMessageW(ctypes.byref(message), None, 0, 0, 0)
 
     def reply(**payload):
@@ -76,17 +79,29 @@ def main():
                 missing.append(key)
         return missing
 
+    def visible_bindings():
+        return {key: binding for key, binding in desired.items() if visible or key not in reader_only}
+
     def configure(command):
-        nonlocal desired
+        nonlocal desired, unavailable
         target = command["bindings"]
-        failed = update(target)
-        if command["atomic"] and any(desired.get(key) != target[key] for key in failed):
-            update(desired)
+        unavailable = set(update(target))
+        rejected = sorted(key for key in unavailable if desired.get(key) != target[key]) if command["atomic"] else []
+        if rejected:
+            unavailable = set(update(desired))
         else:
             desired = target
-            failed = []
-        reply(type="bindings", request=command["request"], failed=failed,
-              unavailable=[key for key in desired if key not in active])
+        update(visible_bindings())
+        reply(type="bindings", request=command["request"], failed=rejected,
+              unavailable=sorted(unavailable))
+
+    def set_visible(show):
+        nonlocal visible
+        visible = show
+        target = visible_bindings()
+        unavailable.difference_update(target)
+        unavailable.update(update(target))
+        reply(type="availability", unavailable=sorted(unavailable))
 
     def raise_reader(foreground=None):
         if not user.IsWindowVisible(reader) or user.IsIconic(reader):
@@ -103,11 +118,20 @@ def main():
 
     def restore_foreground(value):
         window = wintypes.HWND(int(value))
-        if not user.IsWindow(window) or user.GetForegroundWindow() == window.value:
+        foreground = user.GetForegroundWindow()
+        if not user.IsWindow(window) or foreground == window.value:
+            return
+        returning_from_reader = window.value != reader.value and foreground == reader.value
+        if window.value != reader.value and not returning_from_reader:
             return
         if user.SetForegroundWindow(window):
             return
-        foreground = user.GetForegroundWindow()
+        if returning_from_reader and user.GetForegroundWindow() == reader.value:
+            # Windows can lock foreground changes after the picker gets keyboard input.
+            # A complete Alt tap releases that lock while our menu-less popup owns focus.
+            if not user.GetAsyncKeyState(0x12) & 0x8000:
+                user.keybd_event(0x12, 0, 0, 0)
+                user.keybd_event(0x12, 0, 2, 0)
         foreground_thread = user.GetWindowThreadProcessId(foreground, None) if foreground else 0
         if foreground_thread and user.AttachThreadInput(thread_id, foreground_thread, True):
             try:
@@ -135,8 +159,12 @@ def main():
                 command = commands.get()
                 if command["type"] == "bindings":
                     configure(command)
+                elif command["type"] == "visibility":
+                    set_visible(command["visible"])
                 elif command["type"] == "raise":
                     raise_reader()
+                elif command["type"] == "focus":
+                    restore_foreground(reader.value)
                 elif command["type"] == "restore":
                     restore_foreground(command["foreground"])
             elif message.message == wm_hotkey:

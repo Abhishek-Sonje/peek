@@ -75,7 +75,9 @@ textarea { display: block; resize: vertical; }
 .shortcut-row .actions button { padding-inline: 7px; }
 .shortcut-row .binding-input { width: 100%; }
 .shortcut-row .scope { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
-.shortcut-row .scope[data-unavailable] { color: #912936; }
+.shortcut-row .scope[data-unavailable], .shortcut-row .binding-error { color: #912936; }
+.shortcut-row .binding-error { grid-column: 1 / -1; margin: 0; font-size: 13px; }
+.shortcut-row .binding-error:empty { display: none; }
 #shortcut-status { color: var(--muted); }
 @media (max-width: 460px) {
   .shortcut-row { grid-template-columns: 1fr 1fr; }

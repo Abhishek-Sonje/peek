@@ -147,7 +147,7 @@ $('library-tab').onclick = () => {
   (editor.hidden ? search : $('title')).focus();
 };
 $('settings-tab').onclick = showSettings;
-$('return-reader').onclick = () => { if (editor.hidden) void run('resume'); };
+$('return-reader').onclick = () => { void run('resume'); };
 $('present').onclick = () => { if (selected) void run('present', {id: selected.id}); };
 $('paste').onclick = () => openEditor();
 $('edit').onclick = async () => {
@@ -242,6 +242,10 @@ function updateShortcuts(shortcuts) {
       const scope = document.createElement('span');
       scope.className = 'scope';
       label.append(scope);
+      const error = document.createElement('p');
+      error.className = 'binding-error';
+      error.id = input.id + '-error';
+      error.setAttribute('role', 'status');
       const actions = document.createElement('div');
       actions.className = 'actions';
       for (const [name, action] of [['Clear', 'shortcut'], ['Reset', 'reset-shortcut']]) {
@@ -252,13 +256,13 @@ function updateShortcuts(shortcuts) {
         button.onclick = () => saveBinding(action, binding.id, null);
         actions.append(button);
       }
-      form.append(label, input, actions);
+      form.append(label, input, actions, error);
       form.onsubmit = event => {
         event.preventDefault();
         void saveBinding('shortcut', binding.id, normalizeBinding(input.value));
       };
       $('shortcuts').append(form);
-      row = {form, input, scope};
+      row = {input, scope, error};
       bindingRows.set(binding.id, row);
     }
     if (!bindingBusy || document.activeElement !== row.input) row.input.value = binding.key ?? '';
@@ -274,22 +278,24 @@ async function saveBinding(action, id, key) {
   bindingBusy = true;
   const status = $('shortcut-status');
   status.textContent = '';
+  const row = bindingRows.get(id);
+  for (const {input, error} of bindingRows.values()) {
+    input.removeAttribute('aria-invalid');
+    input.removeAttribute('aria-describedby');
+    error.textContent = '';
+  }
   try {
     const data = await bridge.request(action, {id, key});
     if (!data || data.error) {
-      const input = bindingRows.get(id)?.input;
-      input?.setAttribute('aria-invalid', 'true');
-      input?.setAttribute('aria-describedby', 'binding-guide shortcut-status');
-      status.textContent = data?.error ?? 'Could not change the shortcut.';
-      if (status.getBoundingClientRect().bottom > window.innerHeight) status.scrollIntoView({block: 'nearest'});
+      if (row) {
+        row.input.setAttribute('aria-invalid', 'true');
+        row.input.setAttribute('aria-describedby', 'binding-guide ' + row.error.id);
+      }
+      (row?.error ?? status).textContent = data?.error ?? 'Could not change the shortcut.';
       return;
     }
     bindingBusy = false;
     updateShortcuts(data.shortcuts);
-    for (const {input} of bindingRows.values()) {
-      input.removeAttribute('aria-invalid');
-      input.removeAttribute('aria-describedby');
-    }
     status.textContent = action === 'reset-shortcuts' ? 'Default shortcuts restored.' : 'Shortcut saved.';
   } catch {
     status.textContent = 'Could not change the shortcut.';

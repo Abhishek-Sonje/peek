@@ -5,7 +5,8 @@ import {globalHotkeys, type ShortcutOverrides, type ShortcutId} from '../peekSho
 type HotkeyReply = {failed: string[]; unavailable: string[]};
 
 export function createWindowsReaderControls(python: string, path: string, hwnd: string,
-  onKey: (id: ShortcutId, foreground: string) => void, onExit: () => void) {
+  onKey: (id: ShortcutId, foreground: string) => void,
+  onAvailability: (unavailable: string[]) => void, onExit: () => void) {
   const child = spawn(python, [path, hwnd], {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
   const lines = createInterface({input: child.stdout});
   let stopped = false;
@@ -27,9 +28,14 @@ export function createWindowsReaderControls(python: string, path: string, hwnd: 
   }
 
   lines.on('line', line => {
-    const message = JSON.parse(line);
-    if (message.type === 'key') onKey(message.key, message.foreground);
-    if (message.type === 'bindings') pending.get(message.request)?.(message);
+    try {
+      const message = JSON.parse(line);
+      if (message.type === 'key') onKey(message.key, message.foreground);
+      if (message.type === 'bindings') pending.get(message.request)?.(message);
+      if (message.type === 'availability') onAvailability(message.unavailable);
+    } catch {
+      failed();
+    }
   });
   child.stderr.resume();
   child.on('exit', failed);
@@ -55,6 +61,8 @@ export function createWindowsReaderControls(python: string, path: string, hwnd: 
       });
     },
     raise: () => send({type: 'raise'}),
+    focus: () => send({type: 'focus'}),
+    setVisible: (visible: boolean) => send({type: 'visibility', visible}),
     restore: (foreground: string) => send({type: 'restore', foreground}),
     stop,
   };
