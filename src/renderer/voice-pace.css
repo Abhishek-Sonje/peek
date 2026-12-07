@@ -102,7 +102,7 @@
 .voice-pace :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .voice-pace button:enabled:not([aria-disabled='true']):hover, .voice-pace select:enabled:hover { background: var(--control-hover); }
 .voice-pace button:enabled:not([aria-disabled='true']):active { background: var(--control-active); }
-.voice-pace #cue-mode, .voice-pace #restart-script, .voice-pace #edit-script {
+.voice-pace #cue-mode {
   padding: 3px 5px;
   font-size: 12px;
   white-space: nowrap;

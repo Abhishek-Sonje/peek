@@ -161,8 +161,8 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   }
 
   return {
-    async load(source: unknown) {
-      if (closing || selectingScript || (script && !editingScript)) return {error: 'A script is already open.'};
+    async load(source: unknown, replace = false) {
+      if (closing || selectingScript || micTransition || (script && !editingScript && !(voicePace && replace))) return {error: 'A script is already open.'};
       if (typeof source !== 'string' || source.length > 24000) {
         return {error: 'Paste a script of 24,000 characters or fewer.'};
       }
@@ -178,7 +178,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
         ...(phraseExperiment && {phraseExperiment: true}), ...(voicePace && {voicePaceExperiment: true})};
     },
     async editScript() {
-      if (!voicePace || !script || closing || micTransition || selectingScript || editingScript) return false;
+      if (!voicePace || closing || micTransition || selectingScript || editingScript) return false;
       editingScript = true;
       if (snapshot.runId) {
         await pause();

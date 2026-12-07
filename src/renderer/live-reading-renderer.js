@@ -2,9 +2,6 @@ const bridge = window.peekLiveReading;
 const pasteForm = document.querySelector('form');
 const scriptInput = document.querySelector('#script');
 const loadButton = pasteForm.querySelector('button');
-const cancelEditButton = document.querySelector('#cancel-edit');
-const editScriptButton = document.querySelector('#edit-script');
-const restartScriptButton = document.querySelector('#restart-script');
 const readingPanel = document.querySelector('#reading');
 const toggleButton = document.querySelector('#toggle');
 const cueMode = document.querySelector('#cue-mode');
@@ -82,8 +79,7 @@ const phases = {
 };
 let state = {phase: 'idle', wordIndex: 0};
 let changing = false;
-let scriptAction = false;
-let loadedSource;
+let scriptLibrary;
 let closing = false;
 let renderedWord;
 let renderedCue;
@@ -112,14 +108,13 @@ function render() {
   const micChanging = state.mic === 'starting' || state.mic === 'stopping';
   const action = isListening() ? 'Pause' : state.phase === 'paused' ? 'Resume' : 'Start';
   if (toggleButton.textContent !== action) toggleButton.textContent = action;
-  const micTransition = changing || micChanging || scriptAction;
+  const micTransition = changing || micChanging;
   toggleButton.disabled = (!voicePaceWindow && micTransition) || state.phase === 'completed' ||
     state.error === 'model-invalid' || state.error === 'worker-exited';
   paceControls.hidden = !voicePaceWindow;
   if (voicePaceWindow) {
     const micBusy = micTransition || isListening();
-    editScriptButton.disabled = micTransition;
-    restartScriptButton.disabled = micTransition;
+    scriptLibrary?.setMicChanging(micTransition);
     toggleButton.setAttribute('aria-disabled', String(micTransition || toggleButton.disabled));
     cueMode.disabled = micBusy;
     document.body.toggleAttribute('data-mic-busy', micBusy);
@@ -162,46 +157,14 @@ function setStatus(message, visible = false) {
   statusText.toggleAttribute('data-visible', visible);
 }
 
-function showScriptEditor(editing) {
-  pasteForm.hidden = !editing;
-  readingPanel.hidden = editing;
-  if (voicePaceWindow) {
-    document.body.classList.toggle('script-loaded', !editing);
-    editScriptButton.hidden = restartScriptButton.hidden = cueMode.hidden = editing;
-    cancelEditButton.hidden = !editing;
-  }
-}
-
-bridge.onState(next => {
-  state = next;
-  render();
-});
-
-pasteForm.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (loadButton.disabled || scriptAction || closing) return;
-  loadButton.disabled = true;
-  cancelEditButton.disabled = true;
-  scriptInput.readOnly = true;
-  const replacing = loadedSource !== undefined;
-  setStatus(replacing ? 'Loading script…' : 'Preparing the local speech model…', true);
-  const source = scriptInput.value;
-  try {
-    const result = await bridge.load(source);
-    if (closing) return;
-    if (result.error) {
-      setStatus(result.error, true);
-      scriptInput.focus();
-      return;
-    }
-    if (voicePaceWindow) loadedSource = source;
-    else scriptInput.value = '';
-    showScriptEditor(false);
+function showReader(result) {
+  pasteForm.hidden = true;
+  readingPanel.hidden = false;
+  statusText.hidden = false;
+  if (voicePaceWindow) document.body.classList.add('script-loaded');
+  if (result) {
     hasPhraseGuide = Boolean(result.phraseExperiment);
-    if (voicePaceWindow && !replacing) {
-      cueMode.setAttribute('aria-label', 'Reading mode');
-      cueMode.replaceChildren(new Option('Voice pace', 'voice-pace', true, true), new Option('Current reader', 'current'));
-    } else if (hasPhraseGuide) {
+    if (hasPhraseGuide) {
       cueMode.setAttribute('aria-label', 'Reading display');
       cueMode.replaceChildren(new Option('Phrase guide', 'phrase', true, true), new Option('Word highlight', 'current'));
     } else if (result.slidingExperiment) {
@@ -217,71 +180,44 @@ pasteForm.addEventListener('submit', async event => {
       paceStrip.layout(result.words);
     }
     if (hasPhraseGuide) {
-      // Reserve the phrase row's horizontal padding when measuring breaks.
+      // Reserve the phrase row’s horizontal padding when measuring breaks.
       phraseGuide.layout(result.words, readerElement.clientWidth - 12);
       readerElement.hidden = true;
       phraseElement.hidden = false;
     }
-    render();
+  }
+  if (voicePaceWindow) cueMode.hidden = false;
+  render();
+}
+
+bridge.onState(next => {
+  state = next;
+  render();
+});
+
+pasteForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (loadButton.disabled || closing) return;
+  loadButton.disabled = true;
+  scriptInput.readOnly = true;
+  setStatus('Preparing the local speech model…', true);
+  try {
+    const result = await bridge.load(scriptInput.value);
+    if (closing) return;
+    if (result.error) {
+      setStatus(result.error, true);
+      scriptInput.focus();
+      return;
+    }
+    scriptInput.value = '';
+    showReader(result);
     (toggleButton.disabled ? closeButton : toggleButton).focus();
   } catch {
     if (!closing) setStatus('Could not load the script. Try again.', true);
   } finally {
     scriptInput.readOnly = false;
     loadButton.disabled = false;
-    cancelEditButton.disabled = false;
   }
-});
-
-editScriptButton.addEventListener('click', async () => {
-  if (scriptAction || closing) return;
-  scriptAction = true;
-  render();
-  let opened = false;
-  try { opened = await bridge.editScript(); }
-  catch { /* Keep the reader open if the editor cannot be opened. */ }
-  finally { scriptAction = false; }
-  if (closing) return;
-  if (opened) {
-    showScriptEditor(true);
-    setStatus('');
-    scriptInput.focus();
-  } else {
-    render();
-    setStatus('Could not open the script editor. Try again.', true);
-  }
-});
-
-cancelEditButton.addEventListener('click', async () => {
-  if (scriptAction || loadButton.disabled || closing) return;
-  scriptAction = true;
-  let cancelled = false;
-  try { cancelled = await bridge.cancelEdit(); }
-  catch { /* Leave the editor open if cancelling fails. */ }
-  finally { scriptAction = false; }
-  if (closing) return;
-  if (cancelled) {
-    scriptInput.value = loadedSource;
-    showScriptEditor(false);
-    render();
-    editScriptButton.focus();
-  } else setStatus('Could not return to the reader. Try again.', true);
-});
-
-restartScriptButton.addEventListener('click', async () => {
-  if (scriptAction || closing) return;
-  scriptAction = true;
-  render();
-  let restarted = false;
-  try { restarted = await bridge.restartScript(); }
-  catch { /* Keep the reader available for another attempt. */ }
-  finally {
-    scriptAction = false;
-    render();
-  }
-  if (closing) return;
-  if (restarted && !toggleButton.disabled) toggleButton.focus();
-  else if (!restarted) setStatus('Could not restart the script. Try again.', true);
 });
 
 toggleButton.addEventListener('click', async () => {
@@ -332,7 +268,7 @@ paceInput.addEventListener('change', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (!state.pace || closing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (readingPanel.hidden || !state.pace || closing || event.altKey || event.ctrlKey || event.metaKey) return;
   const editing = event.target instanceof Element && (event.target.closest('input, textarea, select') ||
     event.target.isContentEditable);
   const direction = event.key === '+' || event.code === 'NumpadAdd' ? 1
@@ -365,3 +301,19 @@ closeButton.addEventListener('click', () => {
   setStatus('Closing…', true);
   void bridge.close().catch(() => {});
 });
+
+if (voicePaceWindow) {
+  cueMode.setAttribute('aria-label', 'Reading mode');
+  cueMode.replaceChildren(new Option('Voice pace', 'voice-pace', true, true), new Option('Current reader', 'current'));
+  const showLibrary = () => {
+    pasteForm.hidden = true;
+    readingPanel.hidden = true;
+    statusText.hidden = true;
+    cueMode.hidden = true;
+    document.body.classList.remove('script-loaded');
+  };
+  document.querySelector('#script-library').hidden = false;
+  showLibrary();
+  scriptLibrary = createScriptLibraryPanel(bridge.library, showLibrary, showReader, message => setStatus(message, true));
+  void scriptLibrary.open();
+}

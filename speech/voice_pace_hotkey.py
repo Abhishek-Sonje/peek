@@ -40,7 +40,7 @@ def main():
     wm_quit, wm_hotkey = 0x0012, 0x0312
     wm_enable_mic, wm_raise_reader = 0x8001, 0x8002
     topmost = wintypes.HWND(-1)
-    gw_hwndprev, gwl_exstyle, ws_ex_topmost = 3, -20, 0x00000008
+    gw_hwndprev, gw_owner, gwl_exstyle, ws_ex_topmost = 3, 4, -20, 0x00000008
     no_move_resize_or_activate = 0x0002 | 0x0001 | 0x0010
     event_system_foreground, out_of_context = 0x0003, 0
     thread_id = kernel.GetCurrentThreadId()
@@ -52,7 +52,7 @@ def main():
             return
         if foreground and user.GetWindowLongW(reader, gwl_exstyle) & ws_ex_topmost:
             # Reorder on focus changes only if the new foreground window is above Peek.
-            if foreground == reader.value:
+            if foreground == reader.value or user.GetWindow(foreground, gw_owner) == reader.value:
                 return
             above = user.GetWindow(reader, gw_hwndprev)
             while above and above != foreground:

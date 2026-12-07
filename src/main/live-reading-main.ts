@@ -1,19 +1,24 @@
-import {spawn} from 'node:child_process';
+import {execFile, spawn} from 'node:child_process';
 import {delimiter, join} from 'node:path';
 import {createInterface} from 'node:readline';
+import {promisify} from 'node:util';
 import {app, BrowserWindow, ipcMain, screen} from 'electron';
 import {createLiveReading} from './liveReading';
 import {createProtectedWindow} from './platform/protectedWindow';
 import {createSpeechPort} from './speech/SpeechPort';
+import {createScriptLibrary} from './scriptLibrary';
+import {createVoicePaceLibrary} from './voicePaceLibrary';
 
 let reading: ReturnType<typeof createLiveReading> | undefined;
 let closeTask: Promise<void> | undefined;
 let readerWindow: BrowserWindow | undefined;
 let stopWindowControls: (() => void) | undefined;
+let picker: AbortController | undefined;
 
 function close(exitCode = 0) {
   closeTask ??= (async () => {
     stopWindowControls?.();
+    picker?.abort();
     try { await reading?.close(); }
     finally {
       if (readerWindow && !readerWindow.isDestroyed()) readerWindow.destroy();
@@ -72,6 +77,38 @@ async function open() {
     if (readerWindow && !readerWindow.isDestroyed()) readerWindow.webContents.send('live-reading:state', state);
   }, {cueExperiment, slidingExperiment, phraseExperiment, voicePaceExperiment});
 
+  async function chooseFiles() {
+    if (!readerWindow || readerWindow.isDestroyed()) throw Error('Reader window is unavailable');
+    const handle = readerWindow.getNativeWindowHandle().readBigUInt64LE().toString();
+    picker = new AbortController();
+    try {
+      const {stdout} = await promisify(execFile)(python, [join(root, 'speech/voice_pace_picker.py'), handle],
+        {windowsHide: true, encoding: 'utf8', signal: picker.signal, maxBuffer: 1_048_576});
+      const paths: unknown = JSON.parse(stdout);
+      if (!Array.isArray(paths) || !paths.every(path => typeof path === 'string')) throw Error('Invalid picker response');
+      return paths as string[];
+    } finally {
+      picker = undefined;
+    }
+  }
+
+  function resizeReader(libraryOpen: boolean) {
+    const window = readerWindow;
+    if (!window || closeTask || window.isDestroyed()) return;
+    const bounds = window.getBounds();
+    const [width, currentHeight] = window.getContentSize();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const height = libraryOpen ? Math.min(452, area.height - 16) : voicePaceExperiment ? (width < 600 ? 212 : 168) : 184;
+    if (height !== currentHeight) window.setContentSize(width, height);
+    if (libraryOpen && bounds.y + height > area.y + area.height) {
+      window.setPosition(bounds.x, area.y + area.height - height);
+    }
+  }
+
+  const library = voicePaceExperiment
+    ? createVoicePaceLibrary(createScriptLibrary(join(app.getPath('userData'), 'scripts.json')), reading, chooseFiles, resizeReader)
+    : undefined;
+
   type ShortcutStatus = 'pending' | 'available' | 'unavailable';
   let visibilityShortcut: ShortcutStatus = 'pending';
   let enableMicShortcut: (() => void) | undefined;
@@ -85,7 +122,7 @@ async function open() {
 
   function toggleVisibility() {
     const window = readerWindow;
-    if (closeTask || !window || window.isDestroyed()) return;
+    if (closeTask || picker || !window || window.isDestroyed()) return;
     if (window.isVisible() && !window.isMinimized()) {
       void reading?.pauseForHide();
       window.hide();
@@ -150,29 +187,18 @@ async function open() {
     const contents = window?.webContents;
     if (!reading || closeTask || !window || !contents || event.sender !== contents ||
         event.senderFrame !== contents.mainFrame) return;
-    function resizeForScript(editing: boolean) {
-      if (!window || closeTask || window.isDestroyed()) return;
-      const [width] = window.getContentSize();
-      window.setContentSize(width, editing ? 280 : voicePaceExperiment ? (width < 600 ? 212 : 168) : 184);
-    }
     switch (command) {
       case 'load': {
+        if (library) return;
         const result = await reading.load(source);
-        if ('words' in result && !closeTask && !window.isDestroyed()) {
-          resizeForScript(false);
-          enableMicShortcut?.();
-        }
+        if ('words' in result) resizeReader(false);
         return result;
       }
-      case 'edit-script':
-        if (!await reading.editScript()) return false;
-        resizeForScript(true);
-        return true;
-      case 'cancel-edit':
-        if (!reading.cancelEdit()) return false;
-        resizeForScript(false);
-        return true;
-      case 'restart-script': return reading.restartScript();
+      case 'library': {
+        const result = await library?.run(source);
+        if (result && 'reading' in result && result.reading) enableMicShortcut?.();
+        return result;
+      }
       case 'start':
         if (window.isVisible() && !window.isMinimized()) return reading.start();
         return;
@@ -198,7 +224,7 @@ async function open() {
       x: area.x + Math.floor((area.width - width) / 2),
       y: area.y + 8,
       width,
-      height: voicePaceExperiment ? 280 : 270,
+      height: voicePaceExperiment ? Math.min(452, area.height - 16) : 270,
       ...(voicePaceExperiment && {transparent: true, backgroundColor: '#00000000'}),
       frame: false,
       resizable: false,

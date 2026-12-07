@@ -1,8 +1,8 @@
 # Peek execution status
 
-## Current handoff (6 December 2026)
+## Current handoff (7 December 2026)
 
-The Windows Voice Pace redesign is ready to try on local branch `block-b`. Skill setup is in `d3e8b63` and the redesign is in `6188c25`, following the functionality baseline at `ba90d76`. Gate S and Gate C remain open and the rest of Block C stays gated.
+Windows Voice Pace includes a local reading list on `block-b`. Skill setup is in `d3e8b63` and the redesign is in `6188c25`, following the functionality baseline at `ba90d76`. Gate S and Gate C remain open and the rest of Block C stays gated.
 
 ### Try the Windows popup
 
@@ -13,7 +13,7 @@ Set-Location 'C:/Users/HP/Documents/Codex/2026-11-19/use-brainstorming-to-help-m
 npm run read:pace
 ```
 
-Peek opens near the top center of the display under the pointer. Drag the header grip to line it up with an offset camera. Paste and load a script. The mic stays off until **Start** or **F7**. The reading marker sits directly over the center of the strip. Upcoming words approach from the right, with extra space at paragraph breaks. When Windows requests reduced motion, the same marker centers each selected word without sliding.
+Peek opens near the top center of the display under the pointer. Drag the header grip to line it up with an offset camera. Open or add a script from **Scripts**. The mic stays off until **Start** or **F7**. The reading marker sits directly over the center of the strip. Upcoming words approach from the right, with extra space at paragraph breaks. When Windows requests reduced motion, the same marker centers each selected word without sliding.
 
 The popup uses a cool-white translucent surface, charcoal text and blue reading and focus accents. Reduced transparency uses an opaque surface. The footer shows the actual mic state and current speed. Use the line, paragraph and speed shortcuts with Peek focused. The reading mode menu is available with the mic off. **Current reader** opens the two-line comparison view.
 
@@ -29,6 +29,12 @@ The strip holds when speech goes quiet and manual moves land directly. After 640
 
 Peek fades in over 150 ms at startup and on F8 restore while keeping the reading point fixed. Reduced motion shows it immediately. Launching Voice Pace again opens the existing reader.
 
+### Local script library
+
+- **Paste a script** creates an entry with a title. **Import .txt files** opens a protected Windows multi-select picker. Peek copies UTF-8 and BOM-marked UTF-16 text locally, keeps duplicate titles distinguishable, and names any files that failed. Scripts and their order are stored in `%APPDATA%\Peek Live Reader - Voice Pace\scripts.json`.
+- Search by title, use Up and Down to highlight a result, and press Enter to read. The move buttons change the saved order. **Edit script** updates the highlighted entry in place. **Restart current** returns the active script to the first word with the mic off.
+- Opening **Scripts** releases the mic. Esc returns to the held word. If you saved changes to the current script’s text, it opens at the first word. Selecting another script or using **Next** starts it at the first word and keeps your WPM. Next is disabled at the end.
+
 ### Design and verification
 
 - The Vercel Skills CLI verified and installed project-scoped **impeccable**, **design-taste-frontend**, **apple-design** and **animate** for Codex. The sources and revisions are in `skills-lock.json`. Impeccable critique and audit used the running Electron popup. The main findings were the moving reading point, shortcut discoverability and dense controls. The post-polish detector returned no findings. Design Taste Frontend informed the type scale, aligned edges and control grouping. Apple Design and Animate informed the tinted surface, uninterrupted transform and reduced-motion treatment. [Apple HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Apple HIG Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
@@ -36,7 +42,8 @@ Peek fades in over 150 ms at startup and on F8 restore while keeping the reading
 - A Windows F7 key injection from that separate foreground window released and resumed simulated capture at the same selected word, then released it again. The real installed model separately reached Ready with the mic off through the normal launch path.
 - The native drag grip returned `HTCAPTION` in hit testing. The window kept its offset when script load reduced its height. The protected HWND reported `WDA_EXCLUDEFROMCAPTURE` and was absent from Windows desktop captures of both a white slide and a dark patterned background. For the visual review, the Electron renderer’s alpha image was composed over those captures. A renderer blur trial left the pixels unchanged, so the popup uses a tinted surface with a fine edge and subtle shadow. The native accessibility tree exposed the intended control names.
 - A Windows integration check posted simulated hotkey messages to the registered helper. It verified the F8 fade frame by frame, rapid toggles, reduced motion, capture release and saved position, and capture exclusion. Peek stayed above a regular window through focus changes, and F8 brought Peek above a competing always-on-top window.
-- All 88 JavaScript tests, typecheck, the Electron build and the staged diff check passed. The renderer uses local files and system fonts. No runtime dependency was added.
+- An isolated Windows Electron run verified paste, batch import with simulated picker results, partial failure reporting, editing, reordering, persistence after app restart and source-file changes, search, Esc, and a mid-read Next switch. The native picker reported `WDA_EXCLUDEFROMCAPTURE` in a separate window check. Completing a two-file selection through the actual picker remains unverified.
+- All 93 JavaScript tests, typecheck, the Electron build and the staged diff check passed. The renderer uses local files and system fonts. No runtime dependency was added.
 
 The remaining design check is how the fixed point and preview feel while speaking on camera at the user’s natural pace. This pass used one physical display and simulated speech for the motion checks. The Windows app-specific recording and sharing matrix remains part of Gate C.
 

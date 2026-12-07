@@ -6,9 +6,11 @@
   <title>Peek Live Reader</title>
   <link rel="stylesheet" href="./live-reading.css">
   <link rel="stylesheet" href="./voice-pace.css">
+  <link rel="stylesheet" href="./script-library.css">
   <script src="./pace-strip.js" defer></script>
   <script src="./reader-lines.js" defer></script>
   <script src="./phrase-guide.js" defer></script>
+  <script src="./script-library-panel.js" defer></script>
   <script src="./live-reading-renderer.js" defer></script>
 </head>
 <body>
@@ -16,8 +18,8 @@
     <span class="app-name">Peek<span class="pace-only mode-name" hidden>Voice Pace</span></span>
     <span class="pace-only drag-grip" hidden title="Drag the header to move Peek" aria-hidden="true"></span>
     <div id="window-controls">
-      <button id="restart-script" type="button" title="Return to the first word and turn the mic off" hidden>Restart</button>
-      <button id="edit-script" type="button" title="Edit or replace the script and turn the mic off" hidden>Edit script</button>
+      <button id="scripts" type="button" aria-controls="script-library" aria-expanded="false" hidden>Scripts</button>
+      <button id="next-script" type="button" disabled hidden>Next</button>
       <button id="visibility-toggle" class="pace-only" type="button" disabled hidden>
         <kbd>F8</kbd> <span>Hide</span>
       </button>
@@ -29,8 +31,44 @@
       <label for="script">Paste a script</label>
       <textarea id="script" rows="4" autofocus></textarea>
       <button type="submit">Load script</button>
-      <button id="cancel-edit" type="button" hidden>Cancel</button>
     </form>
+    <section id="script-library" aria-labelledby="library-heading" hidden>
+      <div class="library-heading">
+        <h1 id="library-heading">Scripts</h1>
+        <button id="library-back" type="button">Back to reader</button>
+      </div>
+      <div id="library-index">
+        <div class="library-add">
+          <button id="library-paste" type="button">Paste a script</button>
+          <button id="library-import" type="button">Import .txt files</button>
+        </div>
+        <label class="library-search-label" for="library-search">Search titles</label>
+        <input id="library-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true"
+          aria-controls="library-results" placeholder="Search titles">
+        <p id="library-empty" hidden></p>
+        <ol id="library-results" role="listbox" aria-label="Reading order"></ol>
+        <div class="library-actions">
+          <button id="library-read" type="button">Read</button>
+          <button id="library-edit" type="button">Edit script</button>
+          <div class="library-order" role="group" aria-label="Reorder selected script">
+            <button id="library-up" type="button" aria-label="Move script up" title="Move script up">↑</button>
+            <button id="library-down" type="button" aria-label="Move script down" title="Move script down">↓</button>
+          </div>
+          <button id="library-restart" type="button">Restart current</button>
+        </div>
+      </div>
+      <form id="library-editor" hidden>
+        <label for="library-title">Title</label>
+        <input id="library-title" type="text" maxlength="120" required>
+        <label for="library-text">Script</label>
+        <textarea id="library-text" maxlength="24000" rows="6" required></textarea>
+        <div class="library-actions">
+          <button type="submit">Save script</button>
+          <button id="library-cancel-edit" type="button">Cancel</button>
+        </div>
+      </form>
+      <div id="library-status" role="status"></div>
+    </section>
     <section id="reading" aria-label="Live reader" hidden>
       <div id="pace-reader" aria-label="Voice Pace script" hidden>
         <div class="pace-viewport"><div class="pace-strip"></div></div>
