@@ -4,6 +4,7 @@
 .voice-pace[data-size="small"] { --read-size: 24px; }
 .voice-pace[data-size="large"] { --read-size: 36px; }
 .voice-pace[data-opaque] { --surface-opacity: 100%; }
+.voice-pace[data-opaque] .pace-viewport { mask-image: none; }
 .voice-pace[data-reduce-motion] { transition: none; }
 .voice-pace:has(#reader-main) #reader {
   position: absolute;

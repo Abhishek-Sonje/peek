@@ -78,7 +78,9 @@ async function run(action, detail) {
     update(data, data.id ?? data.imported?.[0]);
     if (data.failures?.length) {
       libraryStatus.textContent = data.failures.map(({file, error}) => file + ' — ' + error).join(' ');
-    } else if (data.imported?.length) libraryStatus.textContent = 'Imported ' + data.imported.length + ' scripts.';
+    } else if (data.imported?.length) {
+      libraryStatus.textContent = 'Imported ' + data.imported.length + (data.imported.length === 1 ? ' script.' : ' scripts.');
+    }
     return data;
   } catch {
     libraryStatus.textContent = 'Could not complete that action. Try again.';
