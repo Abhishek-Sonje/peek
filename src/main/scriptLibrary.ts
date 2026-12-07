@@ -131,6 +131,15 @@ export function createScriptLibrary(file: string) {
         await write(rows);
       });
     },
+    remove(id: unknown) {
+      return mutate(async rows => {
+        const index = rows.findIndex(row => row.id === id);
+        if (index < 0) return {error: 'That script is no longer in the list.'};
+        rows.splice(index, 1);
+        await write(rows);
+        return {removed: true};
+      });
+    },
     import(files: readonly string[]) {
       return mutate(async rows => {
         const failures = [];

@@ -4,8 +4,8 @@ import {fillers} from '../domain/tracking/types';
 import type {PauseTail, SpeechActivity} from '../shared/speech';
 
 type Paragraph = {start: number; end: number; tokens: MatchToken[]};
-const minWpm = 80;
-const maxWpm = 300;
+export const minWpm = 80;
+export const maxWpm = 300;
 const wpmStep = 5;
 
 function locateTail(tokens: readonly MatchToken[], text: string) {

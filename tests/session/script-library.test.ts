@@ -34,6 +34,18 @@ test('title collisions, edits and reordering survive a fresh library instance', 
   expect((await reopened.get(first.id))?.source).toBe(original);
 });
 
+test('removing one script retains the relative order and content of the others', async () => {
+  const library = createScriptLibrary(libraryFile);
+  const first = await library.save('First', 'One.');
+  const middle = await library.save('Middle', 'Two.');
+  const last = await library.save('Last', 'Three.');
+  expect(await library.remove(middle.id)).toEqual({removed: true});
+  const reopened = createScriptLibrary(libraryFile);
+  expect(await reopened.list()).toEqual([{id: first.id, title: 'First'}, {id: last.id, title: 'Last'}]);
+  expect((await reopened.get(last.id))?.source).toBe('Three.');
+  expect(await reopened.remove(middle.id)).toHaveProperty('error');
+});
+
 test('batch import copies valid text and reports each failure without losing successes', async () => {
   const library = createScriptLibrary(libraryFile);
   const utf8 = join(folder, 'Opening.txt');
