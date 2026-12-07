@@ -1,6 +1,50 @@
 # Peek execution status
 
-## Current handoff (7 December 2026)
+## Current handoff (8 December 2026)
+
+Peek now opens to a protected Library. **Present** starts a new session at word one with the default WPM and mic off. **Return to reader** resumes the active session at its held word and current speed. The app still uses `%APPDATA%\Peek Live Reader - Voice Pace\scripts.json`. The Windows run used a separate profile, and the existing six scripts kept their saved order and file contents. Settings are stored alongside the library in `settings.json`.
+
+### Launch on Windows
+
+```powershell
+Set-Location 'C:/Users/HP/Documents/Codex/2026-11-19/use-brainstorming-to-help-me-clarify/work/peek-app'
+npm start
+```
+
+`npm run read:pace` opens the same app. The reader defaults to the top center of the display under the pointer. Use its grip to align the fixed reading point with the webcam. Settings includes microphone, default speed, popup text size and position, motion, transparency, and shortcuts.
+
+### Keyboard workflow
+
+- In Library search, **Up / Down** selects, **Enter** presents, and **Alt+Up / Alt+Down** reorders in the saved list. Tab reaches paste, import, edit, reorder, remove, and Present. A removal requires confirmation.
+- In Settings, type a shortcut into its assignment field and press **Enter**. Each row has Clear and Reset. Windows registration conflicts leave the previous assignment in place. If a global binding is unavailable at launch or when the popup opens, its key remains usable in the focused reader and Settings shows the fallback.
+- The footer has Mic, current WPM, Next, and More. More shows the assigned keys for its commands. Open shortcut help to pin the legend.
+- The picker pauses capture before taking focus. **Esc** holds the word and leaves the mic off. Choosing another script, using Next, or restarting goes to word one with the current WPM and mic off. Next stops at the end of the saved order.
+
+| Default | Scope | Action |
+| --- | --- | --- |
+| **Space / F7** | Space in the reader. F7 over other apps while the reader is visible. | Start or pause. Pause releases the mic and holds the word. |
+| **F8** | Works over other apps | Hide or restore. Restoring leaves the mic off and keeps the foreground app. |
+| **F9** | Works over other apps while the reader is visible | Next script. |
+| **Up / Down**, **Page Up / Page Down** | Peek focused | Previous or next displayed line or paragraph. |
+| **− / +** | Peek focused | Adjust current speed by 5 WPM. |
+| **Ctrl+Home** | Peek focused | Restart. |
+| **Ctrl+K** | Peek focused | Find a script by title. |
+| **Ctrl+Alt+K** | Works over other apps | Open the picker and return focus on cancel or selection. |
+| **?**, **Esc** | Peek focused | Show shortcut help or dismiss the topmost panel. |
+| **Ctrl+Shift+L** | Peek focused | Open the main app and pause capture. |
+
+### Windows verification
+
+- Baseline `bad34c7` opened the installed reader and displayed the six existing titles. Its selected word aligned with the centered marker and the mic was off.
+- An isolated Windows Electron run used keyboard input to prepare three scripts, select two files in the native picker, edit, reorder and relaunch. It checked the default and current WPM, line and paragraph navigation, Restart, Return to reader, the More menu, pinning, and confirm/cancel removal. Present used the installed Parakeet model and the real microphone.
+- F7, F8, F9, and Ctrl+Alt+K worked from a separate maximized slide window. Picker cancel and selection returned focus to the slide. Cancel held the same word. F8 restore and script switches left the mic off. The keyboard pass checked remap, clear, reset, and duplicate and Windows registration conflicts. When a second process held F10, the failed remap left F9 and its reader hint in use.
+- A second keyboard run verified microphone enumeration and exercised the saved large text, bottom placement, reduced motion and opaque reader settings.
+- Windows 11 build 26300 reported `WDA_EXCLUDEFROMCAPTURE` for Library/Settings, the shared reader/picker/menu window, and the separate native .txt dialog. GDI desktop-copy captures of the slide area matched with the reader shown and hidden, and with the picker open and closed. App-specific capture results remain scoped to the surfaces and sharing modes recorded in the matrix. [Capture matrix](../../evidence/capture.json)
+- All 99 Vitest tests, typecheck, and Electron build passed. Impeccable's detector reported no findings on the new surfaces.
+
+The user check is the webcam alignment and paced reading feel with their own scripts. Repeat the receiver-side check for any specific Meet, Zoom, OBS, or other capture mode that needs qualification for these new surfaces. Gate S and Gate C remain open.
+
+## Previous handoff (7 December 2026)
 
 Windows Voice Pace includes a local reading list on `block-b`. Skill setup is in `d3e8b63` and the redesign is in `6188c25`, following the functionality baseline at `ba90d76`. Gate S and Gate C remain open and the rest of Block C stays gated.
 
