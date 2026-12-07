@@ -8,6 +8,8 @@ function createPaceStrip(viewport) {
   let pace;
   let frame;
   let marked;
+  let forceReducedMotion = false;
+  const reduceMotion = () => forceReducedMotion || reducedMotion.matches;
 
   function measure() {
     const origin = strip.getBoundingClientRect().left;
@@ -37,13 +39,13 @@ function createPaceStrip(viewport) {
   }
 
   function moving() {
-    return pace?.speaking && !pace.atEnd && !reducedMotion.matches && !viewport.hidden;
+    return pace?.speaking && !pace.atEnd && !reduceMotion() && !viewport.hidden;
   }
 
   function paint(now) {
     if (!pace || !centers.length || viewport.hidden) return;
     const elapsed = moving() ? Math.max(0, performance.timeOrigin + now - pace.sampledAt) : 0;
-    const position = reducedMotion.matches ? pace.wordIndex
+    const position = reduceMotion() ? pace.wordIndex
       : Math.min(centers.length - 1, pace.position + elapsed * pace.wpm / 60_000);
     strip.style.transform = 'translate3d(' + (focusX - centerAt(position)) + 'px,0,0)';
     const current = words[pace.wordIndex];
@@ -75,6 +77,10 @@ function createPaceStrip(viewport) {
   reducedMotion.addEventListener('change', refresh);
 
   return {
+    setReducedMotion(reduced) {
+      forceReducedMotion = reduced;
+      refresh();
+    },
     layout(script) {
       const content = document.createDocumentFragment();
       words = script.map((word, index) => {

@@ -1,0 +1,28 @@
+.voice-pace header { min-height: 24px; }
+.voice-pace #pace-reader { height: 61px; }
+.voice-pace .pace-strip { font-size: var(--read-size, clamp(24px, 4.15vw, 32px)); inset-block-start: 13px; }
+.voice-pace[data-size="small"] { --read-size: 24px; }
+.voice-pace[data-size="large"] { --read-size: 36px; }
+.voice-pace[data-opaque] { --surface-opacity: 100%; }
+.voice-pace:has(#reader-main) #reader {
+  position: absolute;
+  width: calc(100% - 42px);
+  visibility: hidden;
+  pointer-events: none;
+  font: 550 var(--read-size, clamp(24px, 4.15vw, 32px))/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.022em;
+}
+#reader-main:focus { outline: none; }
+#reader-error { margin: 0; color: #912936; font-size: 12px; font-weight: 500; }
+.voice-pace #pace-controls { justify-content: start; }
+#pace-controls button { min-height: 27px; padding: 2px 8px; white-space: nowrap; }
+#mic { min-width: 74px; }
+#mic[aria-pressed="true"] { color: #145839; background: #e1f0e8; }
+.speed { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
+#wpm { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+#next { display: flex; align-items: center; gap: 6px; min-width: 0; margin-inline-start: auto; }
+#next-title { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+#next-title:not(:empty)::before { content: "· "; }
+#more { margin-inline-start: auto; }
+#commands { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+@media (max-width: 470px) { #next-title { display: none; } }

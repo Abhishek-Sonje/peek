@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>Peek Voice Pace</title>
+  <link rel="stylesheet" href="./live-reading.css">
+  <link rel="stylesheet" href="./voice-pace.css">
+  <link rel="stylesheet" href="./peek-reader.css">
+  <script src="./pace-strip.js" defer></script>
+  <script src="./reader-lines.js" defer></script>
+  <script src="./peek-reader.js" defer></script>
+</head>
+<body class="voice-pace script-loaded" data-revealed>
+  <header>
+    <span class="app-name">Peek</span>
+    <span class="drag-grip" title="Drag the popup to align with your webcam" aria-hidden="true"></span>
+    <p id="reader-error" role="status"></p>
+  </header>
+  <main id="reader-main" tabindex="-1" aria-label="Voice Pace reader">
+    <div id="pace-reader" aria-label="Script reading point">
+      <div class="pace-viewport"><div class="pace-strip"></div></div>
+      <div class="reading-target" aria-hidden="true"></div>
+    </div>
+    <div id="reader" aria-hidden="true"><div></div><div></div></div>
+    <footer id="pace-controls" aria-label="Reader controls">
+      <button id="mic" type="button" aria-pressed="false">Mic off</button>
+      <div class="speed" role="group" aria-label="Current reader speed">
+        <button id="slower" type="button" aria-label="Decrease speed by 5 WPM">−</button>
+        <output id="wpm">150 WPM</output>
+        <button id="faster" type="button" aria-label="Increase speed by 5 WPM">+</button>
+      </div>
+      <button id="next" type="button" disabled><span>Next</span><span id="next-title"></span></button>
+      <button id="more" type="button" aria-controls="commands" aria-expanded="false">More</button>
+    </footer>
+    <section id="commands" aria-label="More reader commands" hidden>
+      <button id="restart">Restart</button>
+      <button id="line-up">Previous line</button>
+      <button id="line-down">Next line</button>
+      <button id="paragraph-up">Previous paragraph</button>
+      <button id="paragraph-down">Next paragraph</button>
+      <button id="hide">Hide</button>
+      <button id="main">Open main app</button>
+    </section>
+  </main>
+</body>
+</html>

@@ -302,10 +302,10 @@ test('hiding Voice Pace while start is pending releases the microphone when star
     await reader.load(passage);
     const starting = reader.start();
     await startEntered.reached;
-    await reader.pauseForHide();
+    const hiding = reader.pauseForHide();
     expect(stop).not.toHaveBeenCalled();
     permitStart.release();
-    await starting;
+    await Promise.all([starting, hiding]);
     expect(stop).toHaveBeenCalledOnce();
     expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({phase: 'paused', mic: 'off'}));
   } finally {

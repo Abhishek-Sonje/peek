@@ -6,7 +6,7 @@ export interface ProbeWindow {
 }
 export type WindowFactory = (options: BrowserWindowConstructorOptions) => ProbeWindow;
 export interface ProtectedWindow {window:ProbeWindow;requestState:'requested'}
-export async function createProtectedWindow(factory: WindowFactory, htmlPath:string, query?: Record<string, string>):Promise<ProtectedWindow> {
+export async function createProtectedWindow(factory: WindowFactory, htmlPath:string, query?: Record<string, string>, reveal = true):Promise<ProtectedWindow> {
  const window=factory({show:false,width:620,height:240,alwaysOnTop:true,
   ...(process.platform==='win32'?{type:'toolbar' as const,skipTaskbar:true}:{}),
   webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false}});
@@ -14,7 +14,7 @@ export async function createProtectedWindow(factory: WindowFactory, htmlPath:str
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.setContentProtection(true);
   await window.loadFile(htmlPath, query && {query});
-  window.show();
+  if (reveal) window.show();
   return {window,requestState:'requested'};
  } catch(error) {window.destroy(); throw error;}
 }

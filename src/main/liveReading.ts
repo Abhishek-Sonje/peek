@@ -8,7 +8,7 @@ import {createReaderCue, isCueMode, type CueMode} from './readerCue';
 import {createSlidingHighlight} from './slidingHighlight';
 import {createVoicePace} from './voicePace';
 
-type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
+export type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   error?: string;
   cueWordIndex?: number | null;
   displayWordIndex?: number;
@@ -22,7 +22,7 @@ type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
   publish: (state: ReaderState) => void,
   options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean;
-    voicePaceExperiment?: boolean; now?: () => number} = {}) {
+    voicePaceExperiment?: boolean; currentDevice?: () => string; now?: () => number} = {}) {
   const now = options.now ?? (() => performance.now());
   const cue = options.cueExperiment ? createReaderCue() : undefined;
   const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
@@ -30,7 +30,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
   let showVoicePace = Boolean(voicePace);
   let micTransition: 'starting' | 'stopping' | undefined;
-  let pauseAfterStart = false;
+  let micTask: Promise<unknown> | undefined;
   let micShortcut: ReaderState['micShortcut'] = 'pending';
   let script: PreparedScript | undefined;
   let showPhrase = Boolean(phraseExperiment);
@@ -106,29 +106,22 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   }, 25);
   let closing: Promise<void> | undefined;
 
-  async function changeMic(transition: 'starting' | 'stopping', change: () => Promise<unknown>) {
+  function changeMic(transition: 'starting' | 'stopping', change: () => Promise<unknown>) {
     if (closing || micTransition) return;
-    if (!voicePace) {
-      await change();
-      return;
-    }
+    if (!voicePace) return change();
     micTransition = transition;
-    try {
-      send(true);
-      await change();
-    } finally {
+    send(true);
+    micTask = Promise.resolve().then(change).finally(() => {
       micTransition = undefined;
-      if (transition === 'starting' && pauseAfterStart) {
-        pauseAfterStart = false;
-        if (snapshot.runId) await pause();
-      }
+      micTask = undefined;
       if (!closing) send(true);
-    }
+    });
+    return micTask;
   }
 
   const start = () => changeMic('starting', () => {
     pausing = false;
-    return session.play(deviceId, showVoicePace ? 'voice-pace' : undefined);
+    return session.play(options.currentDevice?.() ?? deviceId, showVoicePace ? 'voice-pace' : undefined);
   });
   const pause = () => changeMic('stopping', () => {
     pausing = true;
@@ -219,9 +212,10 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       if (!editingScript && !selectingScript) return start();
     },
     pause,
-    pauseForHide() {
-      if (micTransition === 'starting') pauseAfterStart = true;
-      else if (snapshot.runId) return pause();
+    async pauseForHide() {
+      // A hide or surface switch must win even if capture is still opening.
+      while (micTask) await micTask;
+      if (snapshot.runId) await pause();
     },
     toggleMicrophone() {
       if (!voicePace || micTransition || closing || editingScript || selectingScript) return;
