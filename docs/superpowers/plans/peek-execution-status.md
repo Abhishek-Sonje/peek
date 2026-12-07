@@ -21,6 +21,7 @@ The popup uses a cool-white translucent surface, charcoal text and blue reading 
 | --- | --- |
 | **F8** | Hides or restores Peek from any app when Windows registers the key. Hiding pauses capture and keeps the script and position. Restoring keeps the mic off and leaves focus with the active app. |
 | **F7** | Starts, pauses or resumes capture. When Windows registers it, F7 works with another app focused and a held key counts once. If registration fails, the footer marks it unavailable and the on-screen mic button still works. |
+| **F9** | Opens the next script in the saved order with Peek focused. It keeps your WPM and leaves the mic off. |
 | **Up / Down** | Goes to the first word on the previous or next wrapped line. |
 | **Page Up / Page Down** | Goes to the start of the previous or next paragraph. |
 | **− / +** | Adjusts the pace by 5 WPM on the main keyboard or numpad. The range is 80–300 WPM and the default is 150. A change during speech uses the current fractional reading position. |

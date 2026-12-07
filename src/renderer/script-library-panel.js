@@ -37,7 +37,7 @@ function createScriptLibraryPanel(request, showLibrary, showReader, reportReader
     openButton.disabled = busy || micChanging;
     nextButton.disabled = busy || micChanging || !next;
     nextButton.textContent = next ? 'Next · ' + next.title : 'Next';
-    nextButton.title = next ? 'Next · ' + next.title : 'End of the reading list';
+    nextButton.title = next ? 'Next · ' + next.title + ' (F9)' : 'End of the reading list';
     backButton.hidden = !currentId;
     backButton.disabled = busy;
     for (const button of [paste, importButton, save, cancel]) button.disabled = busy;
@@ -231,7 +231,13 @@ function createScriptLibraryPanel(request, showLibrary, showReader, reportReader
     }
   });
   document.addEventListener('keydown', event => {
-    if (panel.hidden || event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (event.defaultPrevented || event.isComposing) return;
+    if (event.key === 'F9' && panel.hidden && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      if (!event.repeat) nextButton.click();
+      return;
+    }
+    if (panel.hidden || event.key !== 'Escape') return;
     event.preventDefault();
     if (busy) return;
     if (!editor.hidden) showIndex();
