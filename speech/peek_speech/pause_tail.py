@@ -6,7 +6,7 @@ import numpy as np
 
 
 # Voice Pace already waits for about 450 ms of silence before reporting quiet.
-_QUIET_BEFORE_TRANSCRIBE_MS = 350
+_QUIET_BEFORE_TRANSCRIBE_MS = 150
 
 
 class PauseTail:
