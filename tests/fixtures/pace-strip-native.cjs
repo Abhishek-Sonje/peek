@@ -63,6 +63,23 @@ function replay(source) {
   reader.setReducedMotion(true);
   const reducedMotion = x();
 
+  reader.setReducedMotion(false);
+  reader.layout(('Today I am testing a small reading assistant on my own computer. ' +
+    'The aim is to see how well it understands my normal speaking voice while keeping all of the speech processing local.')
+    .split(' ').map(text => ({text})));
+  show(0, true, 2);
+  const markedSpeeds = [];
+  let checkpoint = x();
+  for (let ms = 20; ms <= 6100; ms += 20) {
+    clock += 20;
+    frame(clock);
+    if (ms % 100 === 0) {
+      const next = x();
+      if (ms > 4400) markedSpeeds.push((checkpoint - next) * 10);
+      checkpoint = next;
+    }
+  }
+
   return {
     slow: ordered[Math.floor(ordered.length * 0.1)],
     fast: ordered[Math.floor(ordered.length * 0.9)],
@@ -71,6 +88,7 @@ function replay(source) {
     firstCenter: screenCenter - centers[0],
     lastCenter: screenCenter - centers.at(-1),
     jumpCenter: screenCenter - centers[5],
+    markedSpeedRatio: Math.max(...markedSpeeds) / Math.min(...markedSpeeds),
   };
 }
 

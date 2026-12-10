@@ -1,11 +1,11 @@
 function createPaceStrip(viewport) {
   const strip = viewport.querySelector('.pace-strip');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const wordsPerGroup = 3;
-  const maxTimingShift = 0.45;
+  const smoothingRadius = 4;
+  const maxCenterShift = 0.45;
   let words = [];
   let centers = [];
-  let arrivals = [];
+  let motionCenters = [];
   let slopes = [];
   let anchor = 0;
   let focusX = 0;
@@ -15,24 +15,31 @@ function createPaceStrip(viewport) {
   let forceReducedMotion = false;
   const reduceMotion = () => forceReducedMotion || reducedMotion.matches;
 
-  function timeWordCenters() {
-    arrivals = centers.map((_, index) => index);
-    // Keep each group's total reading time. Allow more time for wider gaps while
-    // keeping each center within half a word of its original timing.
-    for (let start = anchor; start < centers.length - 1; start += wordsPerGroup) {
-      const end = Math.min(start + wordsPerGroup, centers.length - 1);
-      const distance = centers[end] - centers[start];
-      if (!distance) continue;
-      for (let index = start + 1; index < end; index++) {
-        const evenlySpaced = start + (end - start) * (centers[index] - centers[start]) / distance;
-        arrivals[index] = Math.min(index + maxTimingShift, Math.max(index - maxTimingShift, evenlySpaced));
-      }
+  function smoothWordCenters() {
+    const last = centers.length - 1;
+    // Continue the spacing beyond both ends so the average reaches each end exactly.
+    function reflectedCenter(index) {
+      if (index < anchor) return 2 * centers[anchor] - centers[Math.min(last, 2 * anchor - index)];
+      if (index > last) return 2 * centers[last] - centers[Math.max(anchor, 2 * last - index)];
+      return centers[index];
     }
-    const speeds = centers.slice(1).map((center, index) =>
-      (center - centers[index]) / (arrivals[index + 1] - arrivals[index]));
-    slopes = centers.map((_, index) => {
-      const left = speeds[index - 1] ?? 0;
-      const right = speeds[index] ?? 0;
+
+    motionCenters = centers.map((center, index) => {
+      if (index <= anchor || index === last) return center;
+      let weightedCenter = 0;
+      for (let offset = -smoothingRadius; offset <= smoothingRadius; offset++) {
+        const weight = smoothingRadius + 1 - Math.abs(offset);
+        weightedCenter += weight * reflectedCenter(index + offset);
+      }
+      const average = weightedCenter / (smoothingRadius + 1) ** 2;
+      // At each word's scheduled time the guide stays closer to it than to either neighbor.
+      const left = center - (center - centers[index - 1]) * maxCenterShift;
+      const right = center + (centers[index + 1] - center) * maxCenterShift;
+      return Math.max(left, Math.min(right, average));
+    });
+    slopes = motionCenters.map((center, index) => {
+      const left = center - (motionCenters[index - 1] ?? center);
+      const right = (motionCenters[index + 1] ?? center) - center;
       // Match the velocity across each word center.
       return left && right ? 2 * left * right / (left + right) : left || right;
     });
@@ -45,23 +52,19 @@ function createPaceStrip(viewport) {
       const box = word.getBoundingClientRect();
       return box.left - origin + box.width / 2;
     });
-    timeWordCenters();
+    smoothWordCenters();
   }
 
   function centerAt(position) {
-    let index = Math.floor(position);
-    if (index + 1 === centers.length) return centers[index];
-    // A center can move by less than one word on the timeline.
-    if (position < arrivals[index]) index--;
-    else if (position >= arrivals[index + 1]) index++;
-
-    const span = arrivals[index + 1] - arrivals[index];
-    const fraction = (position - arrivals[index]) / span;
+    const index = Math.floor(position);
+    const start = motionCenters[index];
+    if (index + 1 === motionCenters.length) return start;
+    const fraction = position - index;
     const remaining = 1 - fraction;
-    const distance = centers[index + 1] - centers[index];
+    const distance = motionCenters[index + 1] - start;
     // Monotone cubic Hermite interpolation, in word-clock units.
-    return centers[index] + fraction * fraction * (3 - 2 * fraction) * distance +
-      fraction * remaining * span * (remaining * slopes[index] - fraction * slopes[index + 1]);
+    return start + fraction * fraction * (3 - 2 * fraction) * distance +
+      fraction * remaining * (remaining * slopes[index] - fraction * slopes[index + 1]);
   }
 
   function moving() {
@@ -125,7 +128,7 @@ function createPaceStrip(viewport) {
       const uninterrupted = moving() && next?.speaking && !next.atEnd && next.jumpCount === pace.jumpCount;
       if (next && next.jumpCount !== pace?.jumpCount) {
         anchor = next.wordIndex;
-        timeWordCenters();
+        smoothWordCenters();
       }
       pace = next;
       if (!uninterrupted || frame === undefined) refresh();

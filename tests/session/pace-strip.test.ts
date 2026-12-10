@@ -14,6 +14,7 @@ test('the voice-paced strip evens out travel without losing the reading position
   const result = JSON.parse(output.trim());
   expect(result.forward).toBe(true);
   expect(result.fast / result.slow).toBeLessThan(3);
+  expect(result.markedSpeedRatio).toBeLessThan(1.75);
   expect(result.start).toBeCloseTo(result.firstCenter, 2);
   expect(result.end).toBeCloseTo(result.lastCenter, 2);
   expect(result.stoppedAtEnd).toBe(true);
