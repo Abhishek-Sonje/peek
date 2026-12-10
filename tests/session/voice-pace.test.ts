@@ -110,6 +110,49 @@ test('a frozen pause can settle once using a unique multiword suffix', () => {
   expect(pace.snapshot().wordIndex).toBe(5);
 });
 
+test('a pause match on the current word preserves its remaining reading time', () => {
+  const {pace, speech, tail} = reader('Then we light the silver lantern before sunrise.');
+  speech(true, 0);
+  speech(false, 2330);
+  const frozen = pace.snapshot();
+  expect(frozen.position).toBeCloseTo(5.825);
+
+  tail(2330, 'then we light the silver lantern');
+  expect(pace.snapshot()).toEqual(frozen);
+  speech(true, 4000);
+  pace.tick(4069);
+  expect(pace.snapshot().wordIndex).toBe(5);
+  pace.tick(4070);
+  expect(pace.snapshot().wordIndex).toBe(6);
+});
+
+test('a misheard last word can settle on the end of a unique nearby phrase', () => {
+  const {pace, speech, tail} = reader('Then we light the silver lantern before sunrise.');
+  speech(true, 0);
+  speech(false, 800);
+  tail(800, 'then we light the silver lanterns');
+  expect(pace.snapshot()).toMatchObject({wordIndex: 4, position: 4, jumpCount: 1});
+
+  speech(true, 1900);
+  speech(false, 2000);
+  tail(2000, 'then we light the silver lantern');
+  expect(pace.snapshot()).toMatchObject({wordIndex: 5, position: 5, jumpCount: 2});
+});
+
+test.each([
+  ['a repeated phrase', 'We light the silver lantern. We light the silver candle.', 'we light the silver lanterns'],
+  ['an ambiguous exact ending', 'We light the silver lantern. We light the silver lantern.', 'we light the silver lantern'],
+  ['a distant phrase', 'Take a deep breath and walk down the path. Then we light the silver lantern.', 'we light the silver lanterns'],
+  ['fewer than three words', 'Then we light the silver lantern.', 'the silver lanterns'],
+])('a pause correction holds the position for %s', (_reason, script, heard) => {
+  const {pace, speech, tail} = reader(script);
+  speech(true, 0);
+  speech(false, 200);
+  const frozen = pace.snapshot();
+  tail(200, heard);
+  expect(pace.snapshot()).toEqual(frozen);
+});
+
 test('repeated phrases, an isolated word, resumed speech and paragraph changes cannot pull the marker', () => {
   const {pace, speech, tail} = reader('We open the red door. They open the red door.\n\nSilver birds circle overhead.');
   speech(true, 0);

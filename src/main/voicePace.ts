@@ -7,9 +7,9 @@ type Paragraph = {start: number; end: number; tokens: MatchToken[]};
 export const minWpm = 80;
 export const maxWpm = 300;
 const wpmStep = 5;
+const fallbackWordRadius = 6;
 
-function locateTail(tokens: readonly MatchToken[], text: string) {
-  const heard = normalizeSpeech(text).filter(token => !fillers.has(token)).slice(-7);
+function matchingTailEnds(tokens: readonly MatchToken[], heard: readonly string[]) {
   for (let length = heard.length; length >= 3; length--) {
     const suffix = heard.slice(-length);
     const matches = new Set<number>();
@@ -18,9 +18,19 @@ function locateTail(tokens: readonly MatchToken[], text: string) {
       if (new Set(candidate.map(token => token.wordIndex)).size >= 3 &&
           candidate.every((token, offset) => token.text === suffix[offset])) matches.add(tokens[i].wordIndex);
     }
-    if (matches.size) return matches.size === 1 ? [...matches][0] : undefined;
+    if (matches.size) return matches;
   }
-  return undefined;
+}
+
+function locateTail(tokens: readonly MatchToken[], text: string, anchor: number) {
+  const heard = normalizeSpeech(text).filter(token => !fillers.has(token)).slice(-8);
+  const exact = matchingTailEnds(tokens, heard.slice(-7));
+  if (exact) return exact.size === 1 ? [...exact][0] : undefined;
+
+  const fallback = matchingTailEnds(tokens, heard.slice(0, -1));
+  if (fallback?.size !== 1) return;
+  const [target] = fallback;
+  if (Math.abs(target - anchor) <= fallbackWordRadius) return target;
 }
 
 export function createVoicePace() {
@@ -96,12 +106,14 @@ export function createVoicePace() {
     tail(event: PauseTail) {
       if (speaking || pendingQuiet !== event.quietAtMs) return;
       pendingQuiet = undefined;
-      const paragraph = paragraphByWord[wordIndex()];
+      const anchor = wordIndex();
+      const paragraph = paragraphByWord[anchor];
       const current = paragraphs[paragraph];
       const previous = paragraphs[paragraph - 1];
-      const nearBoundary = previous && wordIndex() - current.start < 2;
-      const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text);
-      if (target !== undefined && (target >= current.start || (nearBoundary && target === previous.end))) {
+      const nearBoundary = previous && anchor - current.start < 2;
+      const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text, anchor);
+      if (target !== undefined && target !== anchor &&
+          (target >= current.start || (nearBoundary && target === previous.end))) {
         position = target;
         jumpCount++;
       }
