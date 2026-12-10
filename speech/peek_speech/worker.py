@@ -237,7 +237,8 @@ def main():
         activity_factory = None
         if args.cue_activity or args.fast_cue_activity or args.voice_pace:
             from .cue_activity import CueActivity
-            silence_seconds = .16 if args.fast_cue_activity or args.voice_pace else .45
+            # Voice Pace keeps moving through brief gaps within a phrase.
+            silence_seconds = .16 if args.fast_cue_activity else .45
             activity_factory = lambda assets: CueActivity(assets, silence_seconds=silence_seconds)
         return run_worker(sys.stdin.buffer, sys.stdout, Microphone, load_recognizer, args.assets_dir, args.replay,
                           activity_factory, fast_activity=args.fast_cue_activity,voice_pace=args.voice_pace)

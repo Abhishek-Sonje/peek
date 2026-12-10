@@ -1,6 +1,11 @@
 import io,json,time,threading
+import sys
+import wave
+from pathlib import Path
+
 import numpy as np
 import pytest
+from peek_speech import worker
 from peek_speech.worker import run_worker
 from peek_speech.audio import AudioFailure
 
@@ -147,3 +152,45 @@ def test_fast_activity_can_report_quiet_while_recognition_is_blocked():
         ("speech-activity", 20), ("speech-activity", 40),
     ]
     assert received == [(True, 20), (False, 40)]
+
+
+def test_voice_pace_bridges_short_gap_and_stops_on_long_pause(monkeypatch):
+    repo = Path(__file__).resolve().parents[2]
+    assets = repo / "tools/speech-assets"
+    if not (assets / "silero_vad.onnx").is_file():
+        pytest.skip("Verified VAD asset unavailable")
+
+    samples_per_ms = 16
+    frame_samples = 20 * samples_per_ms
+    lead_ms, speech_ms, short_gap_ms, long_gap_ms = 200, 700, 320, 800
+
+    def silence(ms):
+        return np.zeros(ms * samples_per_ms, dtype=np.float32)
+
+    # Use the same 700 ms speech excerpt on both sides of each inserted gap.
+    with wave.open(str(repo / "tests/fixtures/speech/reading.wav"), "rb") as source:
+        source.setpos(540 * samples_per_ms)
+        speech = np.frombuffer(source.readframes(speech_ms * samples_per_ms), dtype="<i2").astype(np.float32) / 32768
+    samples = np.concatenate((
+        silence(lead_ms), speech, silence(short_gap_ms), speech, silence(long_gap_ms), speech,
+    ))
+    long_pause_start_ms = lead_ms + 2 * speech_ms + short_gap_ms
+    long_pause_end_ms = long_pause_start_ms + long_gap_ms
+    events = []
+
+    def replay(_stdin, _stdout, _audio, _recognizer, assets_dir, _replay, activity_factory, **options):
+        assert options["voice_pace"]
+        detector = activity_factory(assets_dir)
+        for start in range(0, len(samples), frame_samples):
+            end = start + frame_samples
+            speaking = detector.observe(samples[start:end])
+            if speaking is not None:
+                events.append((speaking, end // samples_per_ms))
+        return 0
+
+    monkeypatch.setattr(worker, "run_worker", replay)
+    monkeypatch.setattr(sys, "argv", ["peek-speech", "--voice-pace", "--assets-dir", str(assets)])
+    assert worker.main() == 0
+    assert [speaking for speaking, _ in events] == [True, False, True]
+    assert long_pause_start_ms < events[1][1] < long_pause_end_ms
+    assert events[2][1] >= long_pause_end_ms
