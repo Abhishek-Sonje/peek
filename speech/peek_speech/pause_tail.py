@@ -5,6 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 
+# Voice Pace already waits for about 450 ms of silence before reporting quiet.
+_QUIET_BEFORE_TRANSCRIBE_MS = 350
+
+
 class PauseTail:
     def __init__(self, transcribe, publish):
         self.transcribe = transcribe
@@ -44,7 +48,7 @@ class PauseTail:
                 self.publish(quiet, result.result())
 
         if (self.job is None and self.quiet_at_ms is not None and self.snapshot is not None
-                and end_ms - self.quiet_at_ms >= 640):
+                and end_ms - self.quiet_at_ms >= _QUIET_BEFORE_TRANSCRIBE_MS):
             self.job = (self.quiet_at_ms, self.pool.submit(self.transcribe, self.snapshot))
             self.snapshot = None
 

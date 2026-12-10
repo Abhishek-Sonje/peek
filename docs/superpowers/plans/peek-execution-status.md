@@ -71,7 +71,7 @@ The popup uses a cool-white translucent surface, charcoal text and blue reading 
 | **Page Up / Page Down** | Goes to the start of the previous or next paragraph. |
 | **− / +** | Adjusts the pace by 5 WPM on the main keyboard or numpad. The range is 80–300 WPM and the default is 150. A change during speech uses the current fractional reading position. |
 
-The strip holds when speech goes quiet and manual moves land directly. After 640 ms of detected quiet, the local Parakeet worker can use the last four seconds of audio to correct once from a unique ending of at least three words. The match stays within the selected paragraph, with an allowance for the previous paragraph’s final word when the cursor is within the first two words of the next paragraph. Resumed speech, manual navigation and mic-off cancel pending corrections. The audio tail stays in memory.
+The strip holds when speech goes quiet and manual moves land directly. After Peek reports quiet, the local Parakeet worker waits 350 ms before using the last four seconds of audio to correct once from a unique ending of at least three words. The match stays within the selected paragraph, with an allowance for the previous paragraph’s final word when the cursor is within the first two words of the next paragraph. Resumed speech, manual navigation and mic-off cancel pending corrections. The audio tail stays in memory.
 
 Peek fades in over 150 ms at startup and on F8 restore while keeping the reading point fixed. Reduced motion shows it immediately. Launching Voice Pace again opens the existing reader.
 
