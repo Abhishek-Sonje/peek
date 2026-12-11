@@ -19,6 +19,10 @@ export type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   micShortcut?: 'pending' | 'available' | 'unavailable';
 };
 
+function isMicRetryError(code: string | undefined) {
+  return code === 'permission-denied' || code === 'device-unavailable';
+}
+
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
   publish: (state: ReaderState) => void,
   options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean;
@@ -80,7 +84,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     if (next.error?.code === 'worker-exited') modelReady = false;
     if (next.runId !== snapshot.runId) {
       cue?.reset();
-      voicePace?.reset(now());
+      voicePace?.reset(now(), isMicRetryError(next.error?.code) || isMicRetryError(snapshot.error?.code));
       if (next.runId) slider?.reset(next.wordIndex);
     }
     snapshot = next;
@@ -220,7 +224,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     toggleMicrophone() {
       if (!voicePace || micTransition || closing || editingScript || selectingScript) return;
       if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();
-      if (snapshot.phase === 'ready' || snapshot.phase === 'paused') return start();
+      if (snapshot.phase === 'ready' || snapshot.phase === 'paused' || isMicRetryError(snapshot.error?.code)) return start();
     },
     setMicShortcut(status: 'available' | 'unavailable') {
       micShortcut = status;

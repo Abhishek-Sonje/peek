@@ -154,9 +154,10 @@ function draw() {
   const pace = state?.pace;
   if (script && pace) strip.show(pace);
   const mic = state?.mic ?? 'off';
-  $('mic').textContent = {on: 'Mic on', off: 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
+  const retryMic = mic === 'off' && ['permission-denied', 'device-unavailable'].includes(state?.error);
+  $('mic').textContent = {on: 'Mic on', off: retryMic ? 'Retry mic' : 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
   $('mic').setAttribute('aria-pressed', String(mic === 'on'));
-  $('mic').title = (mic === 'on' ? 'Pause and release microphone' : 'Start listening') + ' · ' + hint('mic') + ' / ' + hint('readerMic');
+  $('mic').title = (mic === 'on' ? 'Pause and release microphone' : retryMic ? 'Retry the selected microphone' : 'Start listening') + ' · ' + hint('mic') + ' / ' + hint('readerMic');
   $('mic').disabled = !script || busy || mic === 'starting' || mic === 'stopping' ||
     state?.phase === 'completed' || ['model-invalid', 'worker-exited'].includes(state?.error);
   const errorText = readerError || errors[state?.error] || '';

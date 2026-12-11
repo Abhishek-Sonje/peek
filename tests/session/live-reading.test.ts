@@ -1,6 +1,6 @@
 import {expect, test, vi} from 'vitest';
-import {createLiveReading} from '../../src/main/liveReading';
-import type {ModelRef, PauseTail, SpeechActivity, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
+import {createLiveReading, type ReaderState} from '../../src/main/liveReading';
+import type {ModelRef, PauseTail, SpeechActivity, SpeechError, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
 import {passage, u} from '../fixtures/tracking/cases';
 
 const model: ModelRef = {id: 'test', runtime: 'parakeet-vulkan-live', modelFile: '', deviceName: 'test'};
@@ -279,6 +279,102 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
     await reader.close();
   }
 });
+
+test.each(['permission-denied', 'device-unavailable'] as const)(
+  'Voice Pace retries %s from the held position on the configured mic',
+  async code => {
+    let runId = '';
+    let now = 0;
+    let available = code !== 'permission-denied';
+    let activity!: (event: SpeechActivity) => void;
+    let fail!: (error: SpeechError) => void;
+    let signalFailure!: () => void;
+    const failed = new Promise<void>(resolve => {signalFailure = resolve;});
+    const publish = vi.fn((state: ReaderState) => {
+      if (state.phase === 'error' && state.mic === 'off') signalFailure();
+    });
+    const speech: SpeechPort = {
+      loadModel: vi.fn(async () => {}),
+      listDevices: vi.fn(async () => []),
+      start: vi.fn(async input => {
+        if (!available) throw {code, message: 'Input unavailable'};
+        runId = input.runId;
+      }),
+      stop: vi.fn(async id => {expect(id).toBe(runId); runId = '';}),
+      close: vi.fn(async () => {expect(runId).toBe('');}),
+      onUpdate() {return () => {};},
+      onActivity(fn) {activity = fn; return () => {};},
+      onError(fn) {fail = fn; return () => {};},
+    };
+    const reader = createLiveReading(speech, model, 'default', publish, {
+      voicePaceExperiment: true, currentDevice: () => 'selected-mic', now: () => now,
+    });
+
+    try {
+      await reader.load(passage);
+      reader.controlVoicePace('pace-line', 2);
+      await reader.toggleMicrophone();
+      if (available) {
+        activity({runId, speaking: true, audioEndMs: 100});
+        now = 230;
+        fail({code, message: 'Input disconnected', runId});
+        available = false;
+      }
+      await failed;
+      expect(runId).toBe('');
+      const position = code === 'device-unavailable' ? 2.575 : 2;
+      expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+        error: code, mic: 'off', displayWordIndex: 2,
+        pace: expect.objectContaining({position, speaking: false}),
+      }));
+
+      available = true;
+      expect(speech.start).toHaveBeenCalledTimes(1);
+      await reader.toggleMicrophone();
+      expect(speech.start).toHaveBeenCalledTimes(2);
+      expect(speech.start).toHaveBeenLastCalledWith(expect.objectContaining({deviceId: 'selected-mic'}));
+      expect(speech.loadModel).toHaveBeenCalledTimes(1);
+      expect(speech.listDevices).not.toHaveBeenCalled();
+      expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+        error: undefined, mic: 'on', displayWordIndex: 2,
+        pace: expect.objectContaining({position, speaking: false}),
+      }));
+
+      await reader.toggleMicrophone();
+      expect(runId).toBe('');
+      await reader.toggleMicrophone();
+      expect(runId).not.toBe('');
+      await reader.close();
+      expect(speech.close).toHaveBeenCalledTimes(1);
+    } finally {
+      await reader.close();
+    }
+  },
+);
+
+test.each(['model-invalid', 'worker-exited'] as const)('Voice Pace does not retry %s as a mic error', async code => {
+  const speech: SpeechPort = {
+    async loadModel() {if (code === 'model-invalid') throw {code, message: 'Missing model'};},
+    async listDevices() {return [];},
+    start: vi.fn(async () => {throw {code, message: 'Worker terminated'};}),
+    async stop() {},
+    async close() {},
+    onUpdate() {return () => {};},
+    onError() {return () => {};},
+  };
+  const publish = vi.fn();
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true});
+  try {
+    await reader.load(passage);
+    await reader.toggleMicrophone();
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({error: code, mic: 'off'}));
+    expect(reader.toggleMicrophone()).toBeUndefined();
+    expect(speech.start).toHaveBeenCalledTimes(code === 'worker-exited' ? 1 : 0);
+  } finally {
+    await reader.close();
+  }
+});
+
 
 test('Voice Pace rejects a previous run’s pause result during a new pause', async () => {
   let activity!: (event: SpeechActivity) => void;

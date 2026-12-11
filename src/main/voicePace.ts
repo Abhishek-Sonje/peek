@@ -78,8 +78,9 @@ export function createVoicePace() {
     wpm = value;
   }
 
-  function reset(now: number) {
-    position = wordIndex();
+  function reset(now: number, preservePosition = false) {
+    if (preservePosition) tick(now);
+    else position = wordIndex();
     speaking = false;
     pendingQuiet = undefined;
     eligible = false;
