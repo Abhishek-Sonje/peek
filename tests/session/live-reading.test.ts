@@ -1,6 +1,6 @@
 import {expect, test, vi} from 'vitest';
 import {createLiveReading} from '../../src/main/liveReading';
-import type {ModelRef, SpeechActivity, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
+import type {ModelRef, PauseTail, SpeechActivity, SpeechPort, SpeechUpdate} from '../../src/shared/speech';
 import {passage, u} from '../fixtures/tracking/cases';
 
 const model: ModelRef = {id: 'test', runtime: 'parakeet-vulkan-live', modelFile: '', deviceName: 'test'};
@@ -279,6 +279,49 @@ test('Voice Pace preserves the selected word through live speed steps and mic to
     await reader.close();
   }
 });
+
+test('Voice Pace rejects a previous run’s pause result during a new pause', async () => {
+  let activity!: (event: SpeechActivity) => void;
+  let tail!: (event: PauseTail) => void;
+  let runId = '';
+  let now = 0;
+  const publish = vi.fn();
+  const speech: SpeechPort = {
+    async loadModel() {}, async listDevices() {return [];},
+    async start(input) {runId = input.runId;},
+    async stop() {},
+    async close() {},
+    onUpdate() {return () => {};},
+    onError() {return () => {};},
+    onActivity(fn) {activity = fn; return () => {};},
+    onPauseTail(fn) {tail = fn; return () => {};},
+  };
+  const reader = createLiveReading(speech, model, 'default', publish, {voicePaceExperiment: true, now: () => now});
+  try {
+    await reader.load('Today we open the red door and walk through.');
+    await reader.start();
+    const previousRun = runId;
+    await reader.pause();
+    await reader.start();
+    expect(runId).not.toBe(previousRun);
+    activity({runId, speaking: true, audioEndMs: 100});
+    now = 400;
+    activity({runId, speaking: false, audioEndMs: 500});
+
+    publish.mockClear();
+    const result = {quietAtMs: 500, text: 'we open the red door'};
+    tail({runId: previousRun, ...result});
+    expect(publish).not.toHaveBeenCalled();
+    tail({runId, ...result});
+    expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+      displayWordIndex: 5,
+      pace: expect.objectContaining({jumpCount: 1}),
+    }));
+  } finally {
+    await reader.close();
+  }
+});
+
 
 test('hiding Voice Pace while start is pending releases the microphone when start completes', async () => {
   const startEntered = barrier();

@@ -110,6 +110,45 @@ test('a frozen pause can settle once using a unique multiword suffix', () => {
   expect(pace.snapshot().wordIndex).toBe(5);
 });
 
+test.each([
+  'we cross the silver bridge',
+  'we cross the silver bridge please',
+])('a contradictory pause transcript holds the drifted cursor (%s)', text => {
+  const {pace, speech, tail} = reader('They paint the silver bridge. Then we wait for the morning train.');
+  speech(true, 0);
+  speech(false, 2600);
+  const frozen = pace.snapshot();
+  expect(frozen.position).toBe(6.5);
+
+  tail(2600, text);
+  expect(pace.snapshot()).toEqual(frozen);
+});
+
+test.each([
+  ['the silver bridge', 4],
+  ['they paint the silver bridge', 4],
+  ['they painted the silver bridge', 4],
+])('a valid pause transcript still corrects to another word (%s)', (text, target) => {
+  const {pace, speech, tail} = reader('They paint the silver bridge. Then we wait for the morning train.');
+  speech(true, 0);
+  speech(false, 2600);
+
+  tail(2600, text);
+  expect(pace.snapshot()).toMatchObject({position: target, wordIndex: target, jumpCount: 1});
+});
+
+test('loading another script clears a pending pause correction', () => {
+  const {pace, speech, tail} = reader();
+  speech(true, 0);
+  speech(false, 200);
+  pace.load(prepareScript('next', 'Next we open the red door and walk through.', 1), 250);
+  const loaded = pace.snapshot();
+
+  tail(200, 'we open the red door');
+  expect(pace.snapshot()).toEqual(loaded);
+});
+
+
 test('a pause match on the current word preserves its remaining reading time', () => {
   const {pace, speech, tail} = reader('Then we light the silver lantern before sunrise.');
   speech(true, 0);

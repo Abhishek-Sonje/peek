@@ -9,28 +9,37 @@ export const maxWpm = 300;
 const wpmStep = 5;
 const fallbackWordRadius = 6;
 
-function matchingTailEnds(tokens: readonly MatchToken[], heard: readonly string[]) {
+function matchTailEnd(tokens: readonly MatchToken[], heard: readonly string[]) {
   for (let length = heard.length; length >= 3; length--) {
     const suffix = heard.slice(-length);
-    const matches = new Set<number>();
+    const matches = new Map<number, number>();
     for (let i = length - 1; i < tokens.length; i++) {
       const candidate = tokens.slice(i - length + 1, i + 1);
       if (new Set(candidate.map(token => token.wordIndex)).size >= 3 &&
-          candidate.every((token, offset) => token.text === suffix[offset])) matches.add(tokens[i].wordIndex);
+          candidate.every((token, offset) => token.text === suffix[offset])) matches.set(tokens[i].wordIndex, i);
     }
-    if (matches.size) return matches;
+    if (matches.size) {
+      if (matches.size !== 1) return null;
+      const [wordIndex, end] = matches.entries().next().value!;
+      const prefixLength = heard.length - length;
+      const start = end - length + 1;
+      // Two preceding words can contradict a bare three-word match.
+      if (length === 3 && prefixLength >= 2 && start >= 2 &&
+          tokens[start - 2].wordIndex !== tokens[start - 1].wordIndex &&
+          tokens[start - 2].text !== heard[prefixLength - 2] &&
+          tokens[start - 1].text !== heard[prefixLength - 1]) return null;
+      return wordIndex;
+    }
   }
 }
 
 function locateTail(tokens: readonly MatchToken[], text: string, anchor: number) {
   const heard = normalizeSpeech(text).filter(token => !fillers.has(token)).slice(-8);
-  const exact = matchingTailEnds(tokens, heard.slice(-7));
-  if (exact) return exact.size === 1 ? [...exact][0] : undefined;
+  const exact = matchTailEnd(tokens, heard.slice(-7));
+  if (exact !== undefined) return exact ?? undefined;
 
-  const fallback = matchingTailEnds(tokens, heard.slice(0, -1));
-  if (fallback?.size !== 1) return;
-  const [target] = fallback;
-  if (Math.abs(target - anchor) <= fallbackWordRadius) return target;
+  const fallback = matchTailEnd(tokens, heard.slice(0, -1));
+  if (typeof fallback === 'number' && Math.abs(fallback - anchor) <= fallbackWordRadius) return fallback;
 }
 
 export function createVoicePace() {
