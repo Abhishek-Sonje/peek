@@ -85,7 +85,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     await reader.pauseForHide();
   }
 
-  async function present(id: unknown, command: 'present' | 'switch' | 'restart') {
+  async function present(id: unknown, command: 'present' | 'switch' | 'restart' | 'resume') {
     if (transitioning || closing) return {error: 'Wait for the current reader action to finish.'};
     transitioning = true;
     try {
@@ -94,7 +94,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
       await reader.pauseForHide();
       const fresh = command === 'present' || !active;
       if (fresh || command === 'restart' || entry.id !== active?.id || entry.source !== active?.source) {
-        const reading = await reader.load(entry.source, true);
+        const reading = await reader.load(entry.source, command === 'resume' ? 'resume-edit' : true);
         if ('error' in reading) return reading;
         active = {id: entry.id, source: entry.source, reading};
         if (fresh) reader.controlVoicePace('pace-wpm', preferences.get().defaultWpm);
@@ -103,7 +103,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
       const view = await publishLibrary();
       const currentWpm = state?.pace?.wpm;
       send(main, {...view, currentWpm});
-      if (command === 'present') revealReader(true);
+      if (command === 'present' || command === 'resume') revealReader(true);
       return {...view, currentWpm};
     } finally {
       transitioning = false;
@@ -316,7 +316,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
           case 'present': return await present(detail.id, 'present');
           case 'resume':
             if (visibilityTask) await visibilityTask;
-            if (active && !transitioning && !importing && !finder) revealReader(true);
+            if (active && !transitioning && !importing && !finder) return await present(active.id, 'resume');
             return libraryView();
         }
       }

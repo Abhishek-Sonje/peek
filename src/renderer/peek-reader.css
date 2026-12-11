@@ -15,7 +15,8 @@
   letter-spacing: -.022em;
 }
 #reader-main:focus { outline: none; }
-#reader-error { margin: 0; color: #912936; font-size: 12px; font-weight: 500; }
+#reader-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+#reader-status[data-error] { color: #912936; }
 .voice-pace #pace-controls { justify-content: start; }
 #pace-controls button { min-height: 27px; padding: 2px 8px; white-space: nowrap; }
 #mic { min-width: 74px; }

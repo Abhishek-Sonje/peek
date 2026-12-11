@@ -88,12 +88,13 @@ export function createVoicePace() {
   }
 
   return {
-    load(script: PreparedScript, now = 0) {
+    load(script: PreparedScript, now = 0, initialPosition = 0) {
       if (paragraphByWord.length) jumpCount++;
       paragraphs.length = 0;
       paragraphByWord.length = 0;
       position = 0;
       reset(now);
+      position = initialPosition;
       for (const word of script.words) {
         paragraphByWord[word.index] = word.paragraph;
         paragraphs[word.paragraph] ??= {start: word.index, end: word.index, tokens: []};

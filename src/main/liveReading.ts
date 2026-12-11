@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {lexicalTokens} from '../domain/script/normalize';
 import {prepareScript} from '../domain/script/prepare';
 import type {PreparedScript} from '../domain/script/types';
 import {createSessionController} from '../domain/session/controller';
@@ -21,6 +22,42 @@ export type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
 
 function isMicRetryError(code: string | undefined) {
   return code === 'permission-denied' || code === 'device-unavailable';
+}
+
+function uniqueWindow(words: readonly string[], phrase: readonly string[]) {
+  let match: number | undefined;
+  for (let start = 0; start <= words.length - phrase.length; start++) {
+    if (!phrase.every((word, offset) => words[start + offset] === word)) continue;
+    if (match !== undefined) return;
+    match = start;
+  }
+  return match;
+}
+
+function mapEditedWord(before: PreparedScript, after: PreparedScript, held: number) {
+  const keys = (script: PreparedScript) => script.words.map(({start, end}) => {
+    const word = script.source.slice(start, end);
+    return lexicalTokens(word).join(' ') || word;
+  });
+  const oldWords = keys(before);
+  const newWords = keys(after);
+  if (oldWords.length === newWords.length && oldWords.every((word, index) => word === newWords[index])) return held;
+
+  // Prefer the longest unchanged local context that occurs once in each version.
+  for (let length = 5; length >= 2; length--) {
+    let target: number | undefined;
+    for (let left = Math.max(0, length - 3); left <= Math.min(2, length - 1); left++) {
+      const start = held - left;
+      if (start < 0 || start + length > oldWords.length) continue;
+      const phrase = oldWords.slice(start, start + length);
+      if (uniqueWindow(oldWords, phrase) !== start) continue;
+      const match = uniqueWindow(newWords, phrase);
+      if (match === undefined) continue;
+      if (target !== undefined && target !== match + left) return;
+      target = match + left;
+    }
+    if (target !== undefined) return target;
+  }
 }
 
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
@@ -137,7 +174,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     return session.pause(showSliding || showPhrase ? {drain: true} : undefined);
   });
 
-  async function selectScript(prepared: PreparedScript) {
+  async function selectScript(prepared: PreparedScript, position = 0) {
     selectingScript = true;
     try {
       if (snapshot.runId) {
@@ -147,7 +184,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       const next = await session.select(prepared);
       if (next.phase !== 'ready' || closing) return false;
       script = prepared;
-      voicePace?.load(prepared, now());
+      voicePace?.load(prepared, now(), position);
       wordCount = prepared.words.length;
       if (!modelReady) modelReady = (await session.prepare(model)).phase === 'ready';
       else send(true);
@@ -158,7 +195,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   }
 
   return {
-    async load(source: unknown, replace = false) {
+    async load(source: unknown, replace: boolean | 'resume-edit' = false) {
       if (closing || selectingScript || micTransition || (script && !editingScript && !(voicePace && replace))) return {error: 'A script is already open.'};
       if (typeof source !== 'string' || source.length > 24000) {
         return {error: 'Paste a script of 24,000 characters or fewer.'};
@@ -169,9 +206,14 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
         text: source.slice(start, end),
         startsParagraph: paragraph !== prepared.words[index - 1]?.paragraph,
       }));
-      if (!await selectScript(prepared)) return {error: 'Could not load the script. Try again.'};
+      const held = replace === 'resume-edit' && voicePace?.snapshot();
+      const mappedWord = held && script ? mapEditedWord(script, prepared, held.wordIndex) : undefined;
+      const position = held && mappedWord !== undefined
+        ? Math.min(prepared.words.length - 1, mappedWord + Math.max(0, held.position - held.wordIndex)) : 0;
+      if (!await selectScript(prepared, position)) return {error: 'Could not load the script. Try again.'};
       editingScript = false;
-      return {words, ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true}),
+      return {words, ...(held && {restartedAfterEdit: mappedWord === undefined}),
+        ...(cue && {cueExperiment: true}), ...(slider && {slidingExperiment: true}),
         ...(phraseExperiment && {phraseExperiment: true}), ...(voicePace && {voicePaceExperiment: true})};
     },
     async editScript() {

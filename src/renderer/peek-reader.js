@@ -28,6 +28,7 @@ let scripts = [];
 let busy = false;
 let pinned = false;
 let readerError = '';
+let editNotice = '';
 let revealFrame;
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let shortcuts = [
@@ -89,9 +90,13 @@ function update(data) {
   }
   if (data.reading) {
     script = data.reading;
+    editNotice = script.restartedAfterEdit ? 'Script changed. Restarted at the beginning.' : '';
     layout();
   }
-  if (data.state) state = data.state;
+  if (data.state) {
+    state = data.state;
+    if (state.mic === 'on') editNotice = '';
+  }
   if (data.error) readerError = data.error;
   if (data.closeCommands) {
     showMenu(false, false);
@@ -161,7 +166,12 @@ function draw() {
   $('mic').disabled = !script || busy || mic === 'starting' || mic === 'stopping' ||
     state?.phase === 'completed' || ['model-invalid', 'worker-exited'].includes(state?.error);
   const errorText = readerError || errors[state?.error] || '';
-  if ($('reader-error').textContent !== errorText) $('reader-error').textContent = errorText;
+  const status = $('reader-status');
+  const message = errorText && editNotice ? errorText + ' ' + editNotice : errorText || editNotice;
+  if (status.textContent !== message) {
+    status.textContent = message;
+    status.toggleAttribute('data-error', Boolean(errorText));
+  }
   const speed = (pace?.wpm ?? 150) + ' WPM';
   if ($('wpm').textContent !== speed) $('wpm').textContent = speed;
   $('slower').disabled = !script || pace?.wpm <= 80;
