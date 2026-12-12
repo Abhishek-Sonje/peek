@@ -8,6 +8,7 @@ export type SessionSnapshot = {
   phase: 'idle' | 'selecting' | 'preparing' | 'ready' | 'following' | 'holding' | 'paused' | 'hidden' | 'completed' | 'error';
   wordIndex: number;
   runId: string | null;
+  captureStopping?: true;
   error: SpeechError | null;
 };
 

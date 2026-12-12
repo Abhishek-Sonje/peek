@@ -28,7 +28,8 @@ export function createSessionController(deps: {
   const listeners = new Set<(snapshot: SessionSnapshot) => void>();
 
   function snapshot() {
-    return {...state, runId: run, error: state.error && {...state.error}};
+    return {...state, runId: run, ...(stopping && {captureStopping: true as const}),
+      error: state.error && {...state.error}};
   }
 
   function publish(change: Partial<SessionSnapshot>) {
@@ -131,7 +132,10 @@ export function createSessionController(deps: {
         run = null;
         stopping = null;
       }
-      else await stop();
+      else {
+        if (error.code === 'overloaded' && stopping) publish({});
+        await stop();
+      }
       fail(error);
     });
   });

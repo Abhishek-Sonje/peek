@@ -352,6 +352,78 @@ test.each(['permission-denied', 'device-unavailable'] as const)(
   },
 );
 
+test.each(['overloaded', 'worker-exited'] as const)(
+  'Voice Pace waits for overload capture to stop before handling %s',
+  async outcome => {
+    const stopEntered = barrier();
+    const allowStop = barrier();
+    let fail!: (event: SpeechError) => void;
+    let activity!: (event: SpeechActivity) => void;
+    let runId = '';
+    let now = 0;
+    const publish = vi.fn();
+    const speech: SpeechPort = {
+      loadModel: vi.fn(async () => {}),
+      async listDevices() {return [];},
+      start: vi.fn(async input => {runId = input.runId;}),
+      stop: vi.fn(async () => {
+        stopEntered.release();
+        await allowStop.reached;
+        if (outcome === 'worker-exited') {
+          const error = {code: 'worker-exited', message: 'Worker exited while stopping'} as const;
+          fail(error);
+          throw error;
+        }
+      }),
+      async close() {},
+      onUpdate() {return () => {};},
+      onActivity(fn) {activity = fn; return () => {};},
+      onError(fn) {fail = fn; return () => {};},
+    };
+    const reader = createLiveReading(speech, model, 'default', publish, {
+      voicePaceExperiment: true, now: () => now,
+    });
+    try {
+      await reader.load(passage);
+      reader.controlVoicePace('pace-line', 2);
+      await reader.toggleMicrophone();
+      const firstRun = runId;
+      activity({runId, speaking: true, audioEndMs: 100});
+      now = 230;
+      fail({code: 'overloaded', message: 'Speech worker fell behind', runId});
+      await stopEntered.reached;
+      expect(speech.stop).toHaveBeenCalledExactlyOnceWith(firstRun);
+      expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+        mic: 'stopping', pace: expect.objectContaining({position: 2.575, speaking: false}),
+      }));
+      expect(reader.toggleMicrophone()).toBeUndefined();
+      expect(speech.start).toHaveBeenCalledOnce();
+
+      now = 800;
+      allowStop.release();
+      await vi.waitFor(() => expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+        error: outcome, mic: 'off', pace: expect.objectContaining({position: 2.575, speaking: false}),
+      })));
+      expect(speech.start).toHaveBeenCalledOnce();
+      if (outcome === 'worker-exited') {
+        expect(reader.toggleMicrophone()).toBeUndefined();
+        expect(speech.start).toHaveBeenCalledOnce();
+      } else {
+        await reader.toggleMicrophone();
+        expect(speech.start).toHaveBeenCalledTimes(2);
+        expect(runId).not.toBe(firstRun);
+        expect(speech.loadModel).toHaveBeenCalledOnce();
+        expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
+          error: undefined, mic: 'on', pace: expect.objectContaining({position: 2.575, speaking: false}),
+        }));
+      }
+    } finally {
+      allowStop.release();
+      await reader.close();
+    }
+  },
+);
+
 test.each(['model-invalid', 'worker-exited'] as const)('Voice Pace does not retry %s as a mic error', async code => {
   const speech: SpeechPort = {
     async loadModel() {if (code === 'model-invalid') throw {code, message: 'Missing model'};},

@@ -21,7 +21,7 @@ export type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
 };
 
 function isMicRetryError(code: string | undefined) {
-  return code === 'permission-denied' || code === 'device-unavailable';
+  return code === 'permission-denied' || code === 'device-unavailable' || code === 'overloaded';
 }
 
 function uniqueWindow(words: readonly string[], phrase: readonly string[]) {
@@ -113,7 +113,8 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
         ...((showSliding || pace) && {displayWordIndex}),
         ...(pace && {pace: {...pace, sampledAt: performance.timeOrigin + pace.sampledAt}}),
-        ...(voicePace && {mic: micTransition ?? (snapshot.runId ? 'on' : 'off'), micShortcut}),
+        ...(voicePace && {mic: micTransition ?? (snapshot.runId ? 'on' :
+          snapshot.captureStopping && phase !== 'error' ? 'stopping' : 'off'), micShortcut}),
         ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
   }
@@ -121,7 +122,8 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     if (next.error?.code === 'worker-exited') modelReady = false;
     if (next.runId !== snapshot.runId) {
       cue?.reset();
-      voicePace?.reset(now(), isMicRetryError(next.error?.code) || isMicRetryError(snapshot.error?.code));
+      voicePace?.reset(now(), next.captureStopping || isMicRetryError(next.error?.code) ||
+        isMicRetryError(snapshot.error?.code));
       if (next.runId) slider?.reset(next.wordIndex);
     }
     snapshot = next;
@@ -261,10 +263,12 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     async pauseForHide() {
       // A hide or surface switch must win even if capture is still opening.
       while (micTask) await micTask;
-      if (snapshot.runId) await pause();
+      if (session.snapshot().captureStopping) await session.pause();
+      else if (snapshot.runId) await pause();
     },
     toggleMicrophone() {
       if (!voicePace || micTransition || closing || editingScript || selectingScript) return;
+      if (session.snapshot().captureStopping) return;
       if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();
       if (snapshot.phase === 'ready' || snapshot.phase === 'paused' || isMicRetryError(snapshot.error?.code)) return start();
     },
