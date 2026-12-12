@@ -95,14 +95,31 @@ export function createScriptLibrary(file: string) {
     return action;
   }
 
+  const titles = (rows: Script[]) => rows.map(({id, title}) => ({id, title}));
+
   return {
     async list() {
       await writes;
-      return (await read()).map(({id, title}) => ({id, title}));
+      return titles(await read());
     },
     async get(id: unknown) {
       await writes;
       return (await read()).find(row => row.id === id);
+    },
+    async withCurrentScript<Result>(id: unknown,
+      apply: (entry: Script | undefined, scripts: ReturnType<typeof titles>) => Promise<Result>) {
+      let pending: Promise<void>;
+      let rows: Script[];
+      do {
+        pending = writes;
+        await pending;
+        rows = await read();
+      } while (pending !== writes);
+
+      // Retry the read if a write overlaps it, then keep the snapshot current through the reveal.
+      const action = Promise.resolve().then(() => apply(rows.find(row => row.id === id), titles(rows)));
+      writes = action.then(() => {}, () => {});
+      return action;
     },
     save(title: unknown, source: unknown, id?: unknown) {
       return mutate(async rows => {

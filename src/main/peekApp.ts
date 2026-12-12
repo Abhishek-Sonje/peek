@@ -25,6 +25,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
   let state: ReaderState | undefined;
   let closing = false;
   let transitioning = false;
+  let loadingScript = false;
   let importing: AbortController | undefined;
   let placed = false;
   let baseY: number | undefined;
@@ -33,11 +34,13 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
   let unavailable = new Set<string>();
   let bindingPending = false;
   let visibilityTask: Promise<void> | undefined;
+  let inactiveRestore: {reveal: boolean} | undefined;
   const shortcuts = () => shortcutRows(preferences.get().shortcuts, unavailable);
 
   const reader = createLiveReading(speech, model, device, next => {
     const speedChanged = state?.pace?.wpm !== next.pace?.wpm;
     state = next;
+    if (loadingScript) return;
     send(popup, {state});
     if (active && speedChanged) send(main, {currentWpm: next.pace?.wpm});
   }, {voicePaceExperiment: true, currentDevice: () => preferences.get().deviceId});
@@ -46,10 +49,13 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     if (window && !window.isDestroyed()) window.webContents.send('peek:update', message);
   }
 
-  async function libraryView() {
-    const scripts = await library.list();
+  function viewOf(scripts: Awaited<ReturnType<typeof library.list>>) {
     const index = scripts.findIndex(script => script.id === active?.id);
     return {scripts, currentId: active?.id, next: index >= 0 ? scripts[index + 1] : undefined};
+  }
+
+  async function libraryView() {
+    return viewOf(await library.list());
   }
 
   async function publishLibrary() {
@@ -78,6 +84,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
 
   async function showMain() {
     if (closing || !main || main.isDestroyed()) return;
+    if (inactiveRestore) inactiveRestore.reveal = false;
     if (finder) dismissFinder(false, false);
     popup?.hide();
     main.show();
@@ -85,26 +92,46 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     await reader.pauseForHide();
   }
 
-  async function present(id: unknown, command: 'present' | 'switch' | 'restart' | 'resume') {
+  function clearActiveScript() {
+    active = undefined;
+    if (!finder) popup.hide();
+    send(popup, {reading: null});
+  }
+
+  async function present(id: unknown, command: 'present' | 'switch' | 'restart' | 'resume',
+    options: {inactiveRestore?: {reveal: boolean}} = {}) {
     if (transitioning || closing) return {error: 'Wait for the current reader action to finish.'};
     transitioning = true;
     try {
-      const entry = await library.get(id);
-      if (!entry) return {error: 'Choose a script from the library.'};
       await reader.pauseForHide();
-      const fresh = command === 'present' || !active;
-      if (fresh || command === 'restart' || entry.id !== active?.id || entry.source !== active?.source) {
-        const reading = await reader.load(entry.source, command === 'resume' ? 'resume-edit' : true);
-        if ('error' in reading) return reading;
-        active = {id: entry.id, source: entry.source, reading};
-        if (fresh) reader.controlVoicePace('pace-wpm', preferences.get().defaultWpm);
-        send(popup, {reading, state});
-      }
-      const view = await publishLibrary();
-      const currentWpm = state?.pace?.wpm;
-      send(main, {...view, currentWpm});
-      if (command === 'present' || command === 'resume') revealReader(true);
-      return {...view, currentWpm};
+      return await library.withCurrentScript(id, async (entry, scripts) => {
+        if (closing) return {error: 'The reader is closing.'};
+        if (!entry) {
+          if (command !== 'resume') return {error: 'Choose a script from the library.'};
+          if (id === active?.id) clearActiveScript();
+        } else {
+          const fresh = command === 'present' || !active;
+          if (fresh || command === 'restart' || entry.id !== active?.id || entry.source !== active?.source) {
+            loadingScript = true;
+            try {
+              const reading = await reader.load(entry.source, command === 'resume' ? 'resume-edit' : true);
+              if ('error' in reading) return reading;
+              active = {id: entry.id, source: entry.source, reading};
+              if (fresh) reader.controlVoicePace('pace-wpm', preferences.get().defaultWpm);
+              send(popup, {reading, state});
+            } finally {
+              loadingScript = false;
+            }
+          }
+        }
+        const view = viewOf(scripts);
+        send(popup, view);
+        const currentWpm = active ? state?.pace?.wpm : undefined;
+        send(main, {...view, currentWpm});
+        if (entry && !closing && (command === 'present' || command === 'resume') &&
+            (options.inactiveRestore?.reveal ?? true)) revealReader(!options.inactiveRestore);
+        return {...view, currentWpm};
+      });
     } finally {
       transitioning = false;
     }
@@ -169,8 +196,14 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     try {
       await reader.pauseForHide();
       if (finder !== request || closing) return;
-      const view = await libraryView();
+      const scripts = await library.list();
       if (finder !== request || closing) return;
+      if (active && !scripts.some(script => script.id === active?.id)) {
+        clearActiveScript();
+        request.wasVisible = false;
+        send(main, {...viewOf(scripts), currentWpm: undefined});
+      }
+      const view = viewOf(scripts);
       if (!placed) positionPopup();
       resizePopup(343);
       popup.show();
@@ -203,13 +236,26 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
 
   async function toggleVisibility() {
     if (closing || (!active && !finder) || importing || !popup) return;
+    if (inactiveRestore) {
+      inactiveRestore.reveal = !inactiveRestore.reveal;
+      return;
+    }
     if (popup.isVisible()) {
       visibilityTask ??= hideReader().finally(() => { visibilityTask = undefined; });
       await visibilityTask;
       return;
     }
-    if (visibilityTask) await visibilityTask;
-    if (!closing && active && !transitioning && !popup.isVisible()) revealReader(false);
+    if (transitioning) return;
+    const restore = inactiveRestore = {reveal: true};
+    try {
+      if (visibilityTask) await visibilityTask;
+      if (!closing && active && !popup.isVisible()) {
+        const result = await present(active.id, 'resume', {inactiveRestore: restore});
+        if ('error' in result) send(popup, result);
+      }
+    } finally {
+      inactiveRestore = undefined;
+    }
   }
 
   async function nextScript() {
@@ -308,9 +354,10 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
             await library.move(detail.id, detail.direction);
             return await publishLibrary();
           case 'remove': {
+            if (transitioning) return {error: 'Wait for the current reader action to finish.'};
             const result = await library.remove(detail.id);
             if ('error' in result) return result;
-            if (detail.id === active?.id) active = undefined;
+            if (detail.id === active?.id) clearActiveScript();
             return {...await publishLibrary(), currentWpm: active ? state?.pace?.wpm : undefined};
           }
           case 'present': return await present(detail.id, 'present');
@@ -321,7 +368,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
         }
       }
       if (popup && contents === popup.webContents) {
-        if (action === 'reader') return {...await libraryView(), state, reading: active?.reading,
+        if (action === 'reader') return {...await libraryView(), state, reading: active?.reading ?? null,
           settings: preferences.get(), shortcuts: shortcuts()};
         if (action === 'resize') { resizePopup(argument); return; }
         if (action === 'pin') return await changeSettings({pinHelp: argument === true});

@@ -51,9 +51,9 @@ let shortcuts = [
 ];
 
 function layout() {
-  if (!script) return;
-  strip.layout(script.words);
-  lines.layout(script.words);
+  const words = script?.words ?? [];
+  strip.layout(words);
+  lines.layout(words);
 }
 
 function sizePopup() {
@@ -88,9 +88,9 @@ function update(data) {
     currentId = data.currentId;
     if (!finder.hidden) titleList.update(scripts, currentId);
   }
-  if (data.reading) {
+  if ('reading' in data) {
     script = data.reading;
-    editNotice = script.restartedAfterEdit ? 'Script changed. Restarted at the beginning.' : '';
+    editNotice = script?.restartedAfterEdit ? 'Script changed. Restarted at the beginning.' : '';
     layout();
   }
   if (data.state) {
@@ -156,9 +156,9 @@ function showHints() {
 }
 
 function draw() {
-  const pace = state?.pace;
-  if (script && pace) strip.show(pace);
-  const mic = state?.mic ?? 'off';
+  const pace = script ? state?.pace : undefined;
+  if (pace) strip.show(pace);
+  const mic = script ? state?.mic ?? 'off' : 'off';
   const retryMic = mic === 'off' && ['permission-denied', 'device-unavailable'].includes(state?.error);
   $('mic').textContent = {on: 'Mic on', off: retryMic ? 'Retry mic' : 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
   $('mic').setAttribute('aria-pressed', String(mic === 'on'));
