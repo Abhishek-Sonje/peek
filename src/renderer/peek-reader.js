@@ -10,7 +10,9 @@ const menu = $('commands');
 const strip = createPaceStrip($('pace-reader'));
 const lines = createReaderLines($('reader'));
 const errors = {
-  'model-invalid': 'Local speech model unavailable',
+  'model-invalid': 'Local speech assets unavailable. Reinstall Peek if installed.',
+  'vulkan-unavailable': 'Voice Pace needs a compatible dedicated Vulkan GPU. Check your graphics driver and available GPU memory.',
+  'runtime-unavailable': 'Could not load the bundled speech runtime. Reinstall Peek.',
   'device-unavailable': 'Microphone unavailable. Check Settings.',
   'permission-denied': 'Windows denied microphone access',
   overloaded: 'Speech worker fell behind. Try again.',

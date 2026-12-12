@@ -1,0 +1,2 @@
+transcribe-cpp==0.4.1 --hash=sha256:a4bb6ffb8eac16875daec12a8b3b9598024a34d1c10507cff51f0c42400eab5d
+transcribe-cpp-native==0.4.1 --hash=sha256:ed0df2783c70c08eca406cbab5b79e2f0da3cac575cbc562b402b953fff508df

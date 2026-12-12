@@ -73,7 +73,7 @@ export function createSpeechPort(options:Options):SpeechPort {
   }
   if(row.event==='error') {
    const e=row.data as SpeechError;
-   if(!e||typeof e.message!=='string'||!['device-unavailable','permission-denied','overloaded','model-invalid','worker-exited'].includes(e.code)){fail(error('Invalid worker error'));return;}
+   if(!e||typeof e.message!=='string'||!['device-unavailable','permission-denied','overloaded','vulkan-unavailable','runtime-unavailable','model-invalid','worker-exited'].includes(e.code)){fail(error('Invalid worker error'));return;}
    if(e.runId&&e.runId!==active)return;
    active=undefined;for(const fn of errors)fn(e);return;
   }
@@ -101,7 +101,7 @@ export function createSpeechPort(options:Options):SpeechPort {
   async loadModel(model:ModelRef){
    try {
     if (model.runtime === 'parakeet-vulkan-replay' || model.runtime === 'parakeet-vulkan-live') {
-     if (!isAbsolute(model.modelFile) || !model.deviceName.trim()) throw Error('Parakeet requires an absolute model file and Vulkan device');
+     if (!isAbsolute(model.modelFile) || (model.deviceName !== undefined && !model.deviceName.trim())) throw Error('Parakeet requires an absolute model file and Vulkan device');
      realpathSync(model.modelFile);
     } else {
      if(model.runtime!=='sherpa-online-transducer'||!isAbsolute(model.root))throw Error('Absolute model root required');

@@ -1,7 +1,8 @@
-"""Parakeet on the reference laptop's Vulkan device for the live benchmark."""
+"""Parakeet recognition on Vulkan for live reading and replay."""
 from array import array
 from contextlib import ExitStack
 
+from .audio import AudioFailure
 from .models import verify_file
 
 MODEL_ID = "parakeet-unified-en-0.6b-Q4_K_M"
@@ -13,14 +14,41 @@ MODEL_ASSET = {
 
 class ParakeetReadingRecognizer:
     def __init__(self, model_path, device_name, resources):
+        verify_file(model_path, MODEL_ASSET)
+        try:
+            from transcribe_cpp import BackendError, ModelFileNotFound, ModelLoadError, OutOfMemory
+        except Exception as exc:
+            if device_name is not None:
+                raise
+            raise AudioFailure("runtime-unavailable", str(exc)) from exc
+        try:
+            self._open(model_path, device_name, resources)
+        except AudioFailure:
+            raise
+        except Exception as exc:
+            if device_name is not None:
+                raise
+            if isinstance(exc, (BackendError, OutOfMemory)):
+                raise AudioFailure("vulkan-unavailable", str(exc)) from exc
+            if isinstance(exc, (ModelFileNotFound, ModelLoadError)):
+                raise
+            raise AudioFailure("runtime-unavailable", str(exc)) from exc
+
+    def _open(self, model_path, device_name, resources):
         from transcribe_cpp import Model, ParakeetBufferedStreamOptions, backends
 
-        verify_file(model_path, MODEL_ASSET)
-        devices = [entry for entry in backends()
-                   if entry.kind == "vulkan" and device_name.lower() in entry.description.lower()]
-        if len(devices) != 1:
-            raise ValueError(f"Cannot select the benchmark graphics device: {device_name}")
-        model = resources.enter_context(Model(model_path, backend="vulkan", device=devices[0]))
+        devices = [entry for entry in backends() if entry.kind == "vulkan"]
+        if device_name is None:
+            device = max((entry for entry in devices if entry.device_type == "gpu"),
+                         key=lambda entry: entry.memory_free, default=None)
+            if device is None:
+                raise AudioFailure("vulkan-unavailable", "No dedicated Vulkan GPU is available")
+        else:
+            matches = [entry for entry in devices if device_name.lower() in entry.description.lower()]
+            if len(matches) != 1:
+                raise ValueError(f"Cannot select the benchmark graphics device: {device_name}")
+            device = matches[0]
+        model = resources.enter_context(Model(model_path, backend="vulkan", device=device))
         session = resources.enter_context(model.session(n_threads=4))
         options = ParakeetBufferedStreamOptions(left_ms=5600, chunk_ms=160, right_ms=160)
         # Exercise the full buffered window and its smaller startup shapes.

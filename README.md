@@ -4,6 +4,21 @@ Peek is an offline English teleprompter for Windows and macOS. It will let a spe
 
 **Resume work from the [current execution handoff](docs/superpowers/plans/peek-execution-status.md).** The repository has the Block A feasibility probe and speech worker and the Block B tracker and CLI. Speech and capture qualification are in progress. The desktop library, reading island, settings, and packaging are planned for Block C. See the [approved design](docs/superpowers/specs/2026-11-19-peek-design.md) and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md).
 
+## Windows x64 beta installer
+
+Install `Peek-Voice-Pace-0.1.0-beta.2-Windows-x64-Setup.exe` and open **Peek Voice Pace** from Start. Setup includes the Parakeet Q4 model and Silero VAD and can run offline. Voice Pace requires a dedicated GPU with a working Vulkan driver and enough available graphics memory to load and warm the model. On systems with multiple dedicated Vulkan GPUs, Peek selects the one with the most free memory reported by the runtime.
+
+The beta uses the current reader profile at `%APPDATA%\Peek Live Reader - Voice Pace`. Scripts and preferences live there across installation, upgrades, and uninstall. Close the development reader before opening the beta because they share a profile.
+
+To build an unsigned installer locally on Windows x64, use Node.js, PowerShell 7, and uv.
+
+```powershell
+npm ci
+npm run package:windows-beta
+```
+
+The build uses uv-managed Python 3.12 and the pinned Windows transcribe.cpp wheels. It verifies the byte count and SHA-256 of the [Parakeet model](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) and [Silero VAD](https://github.com/snakers4/silero-vad) before bundling. The reader verifies both assets again when preparing speech. Build files go to `build/windows-beta` and the installer goes to `release`.
+
 ## Run on this Windows laptop
 
 From this repository root:

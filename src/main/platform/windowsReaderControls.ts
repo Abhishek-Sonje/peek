@@ -4,10 +4,10 @@ import {globalHotkeys, type ShortcutOverrides, type ShortcutId} from '../peekSho
 
 type HotkeyReply = {failed: string[]; unavailable: string[]};
 
-export function createWindowsReaderControls(python: string, path: string, hwnd: string,
+export function createWindowsReaderControls(executable: string, entryArg: string, hwnd: string,
   onKey: (id: ShortcutId, foreground: string) => void,
   onAvailability: (unavailable: string[]) => void, onExit: () => void) {
-  const child = spawn(python, [path, hwnd], {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
+  const child = spawn(executable, [entryArg, hwnd], {stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true});
   const lines = createInterface({input: child.stdout});
   let stopped = false;
   let sequence = 0;

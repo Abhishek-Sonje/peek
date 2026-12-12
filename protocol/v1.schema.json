@@ -41,6 +41,8 @@
             "permission-denied",
             "overloaded",
             "model-invalid",
+            "vulkan-unavailable",
+            "runtime-unavailable",
             "worker-exited"
           ]
         },

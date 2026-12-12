@@ -1,15 +1,17 @@
 import {spawn} from 'node:child_process';
 import {delimiter, join, resolve} from 'node:path';
-import {app, BrowserWindow, ipcMain, screen} from 'electron';
+import {app, BrowserWindow, dialog, ipcMain, screen} from 'electron';
 import {createLiveReading} from './liveReading';
 import {openPeek} from './peekApp';
 import {createProtectedWindow} from './platform/protectedWindow';
 import {createSpeechPort} from './speech/SpeechPort';
+import {model as betaModel} from '../../tools/windows-beta-assets.json';
 import type {ParakeetModelRef} from '../shared/speech';
 
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
-  const voicePaceExperiment = process.argv.includes('--voice-pace-experiment');
+  const packaged = app.isPackaged;
+  const voicePaceExperiment = packaged || process.argv.includes('--voice-pace-experiment');
   const phraseExperiment = !voicePaceExperiment && process.argv.includes('--phrase-experiment');
   const slidingExperiment = !voicePaceExperiment && !phraseExperiment && process.argv.includes('--sliding-experiment');
   const cueExperiment = !voicePaceExperiment && !phraseExperiment && !slidingExperiment && process.argv.includes('--cue-experiment');
@@ -25,30 +27,40 @@ async function open() {
   }
   await app.whenReady();
 
-  const root = process.cwd();
+  const root = packaged ? app.getAppPath() : process.cwd();
   const assets = join(root, 'src/renderer');
   const cache = 'D:/PeekCache/handy-reference';
   const pythonPath = [process.env.PEEK_TRANSCRIBE_PYTHONPATH ?? join(cache, 'python'), process.env.PYTHONPATH]
     .filter(Boolean).join(delimiter);
+  const env = {...process.env};
+  if (packaged) {
+    for (const name of Object.keys(env)) {
+      if (/^(PYTHON|TRANSCRIBE_|GGML_|VK_)/i.test(name)) delete env[name];
+    }
+  } else env.PYTHONPATH = pythonPath;
   const activityArg = voicePaceExperiment ? ['--voice-pace']
     : slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
-  const python = process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe');
+  const executable = packaged ? join(process.resourcesPath, 'bin/peek-runtime/peek-runtime.exe')
+    : process.env.PEEK_PYTHON ?? join(root, 'speech/.venv/Scripts/python.exe');
+  const speechAssets = packaged ? join(process.resourcesPath, 'speech-assets') : join(root, 'tools/speech-assets');
   const port = createSpeechPort({
-    executable: python,
-    args: [join(root, 'speech/entrypoint.py'), '--parakeet-live', ...activityArg],
-    assetDirectory: join(root, 'tools/speech-assets'),
+    executable,
+    args: [...(packaged ? [] : [join(root, 'speech/entrypoint.py')]), '--parakeet-live', ...activityArg],
+    assetDirectory: speechAssets,
     requestTimeoutMs: phraseExperiment || voicePaceExperiment ? 75_000 : 25_000,
-    spawn: (file, args, options) => spawn(file, args, {...options, env: {...process.env, PYTHONPATH: pythonPath}}),
+    spawn: (file, args, options) => spawn(file, args, {...options, env}),
   });
   const model: ParakeetModelRef = {
-    id: 'parakeet-unified-en-0.6b-Q4_K_M',
+    id: betaModel.id,
     runtime: 'parakeet-vulkan-live',
-    modelFile: process.env.PEEK_PARAKEET_MODEL ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
-    deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti',
+    modelFile: packaged ? join(speechAssets, betaModel.name)
+      : process.env.PEEK_PARAKEET_MODEL ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
+    ...(packaged ? {} : {deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti'}),
   };
   const device = process.env.PEEK_MIC_DEVICE ?? 'default';
   if (voicePaceExperiment) {
-    try { await openPeek(root, python, port, model, device); }
+    const helpers = packaged ? {hotkeys: '--hotkeys', picker: '--picker'} : undefined;
+    try { await openPeek(root, executable, port, model, device, helpers); }
     catch (error) {
       await port.close().catch(() => {});
       throw error;
@@ -112,6 +124,8 @@ async function open() {
 }
 
 void open().catch(cause => {
-  console.error(cause instanceof Error ? cause.message : 'Peek could not open the live reader.');
+  const message = cause instanceof Error ? cause.message : 'Peek could not open the live reader.';
+  if (app.isPackaged) dialog.showErrorBox('Could not open Peek', message);
+  else console.error(message);
   app.exit(1);
 });

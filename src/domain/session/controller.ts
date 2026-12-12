@@ -4,7 +4,7 @@ import type {Tracker, TrackingResult} from '../tracking/types';
 import type {AcceptedSpeech, SessionController, SessionSnapshot, SpeechDecision} from './types';
 
 const idle: SessionSnapshot = {sessionId: null, scriptId: null, phase: 'idle', wordIndex: 0, runId: null, error: null};
-const errorCodes = new Set(['model-invalid', 'device-unavailable', 'permission-denied', 'overloaded', 'worker-exited']);
+const errorCodes = new Set(['model-invalid', 'vulkan-unavailable', 'runtime-unavailable', 'device-unavailable', 'permission-denied', 'overloaded', 'worker-exited']);
 
 export function createSessionController(deps: {
   speech: SpeechPort;

@@ -14,7 +14,8 @@ type Reading = Exclude<Awaited<ReturnType<ReturnType<typeof createLiveReading>['
 type ActiveScript = {id: string; source: string; reading: Reading};
 const popupHeight = 144;
 
-export async function openPeek(root: string, python: string, speech: SpeechPort, model: ModelRef, device: string) {
+export async function openPeek(root: string, helperExecutable: string, speech: SpeechPort, model: ModelRef, device: string,
+  helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')}) {
   const assets = join(root, 'src/renderer');
   const userData = app.getPath('userData');
   const library = createScriptLibrary(join(userData, 'scripts.json'));
@@ -142,7 +143,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
     const handle = main.getNativeWindowHandle().readBigUInt64LE().toString();
     importing = new AbortController();
     try {
-      const {stdout} = await promisify(execFile)(python, [join(root, 'speech/voice_pace_picker.py'), handle],
+      const {stdout} = await promisify(execFile)(helperExecutable, [helpers.picker, handle],
         {windowsHide: true, encoding: 'utf8', signal: importing.signal, maxBuffer: 1_048_576});
       const files: unknown = JSON.parse(stdout);
       if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) throw Error('Invalid picker response');
@@ -425,7 +426,7 @@ export async function openPeek(root: string, python: string, speech: SpeechPort,
 
   const hwnd = popup!.getNativeWindowHandle().readBigUInt64LE().toString();
   unavailable = new Set(Object.keys(globalHotkeys(preferences.get().shortcuts)));
-  hotkeys = createWindowsReaderControls(python, join(root, 'speech/voice_pace_hotkey.py'), hwnd,
+  hotkeys = createWindowsReaderControls(helperExecutable, helpers.hotkeys, hwnd,
     (id, foreground) => { void onHotkey(id, foreground).catch(() => send(popup, {error: 'Could not complete the shortcut action.'})); },
     unavailableKeys => {
       unavailable = new Set(unavailableKeys);

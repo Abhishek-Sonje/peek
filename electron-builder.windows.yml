@@ -1,0 +1,25 @@
+appId: app.peek.voicepace
+productName: Peek Voice Pace
+artifactName: Peek-Voice-Pace-${version}-Windows-${arch}-Setup.${ext}
+directories:
+  output: release
+files:
+  - out/main/live-reading.js
+  - out/main/chunks/**
+  - src/renderer/**
+extraResources:
+  - from: build/windows-beta/runtime/peek-runtime
+    to: bin/peek-runtime
+  - from: build/windows-beta/assets
+    to: speech-assets
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  createDesktopShortcut: false
+  differentialPackage: false
+publish: null

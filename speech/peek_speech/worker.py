@@ -169,6 +169,7 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                     try:
                         activity = activity_factory(assets_dir) if activity_factory is not None else None
                         recognizer=recognizer_factory(params["model"],assets_dir)
+                    except AudioFailure:raise
                     except Exception as exc:raise AudioFailure("model-invalid",str(exc)) from exc
                 elif method=="start":
                     if active:raise AudioFailure("device-unavailable","Capture already active")
@@ -230,7 +231,7 @@ def main():
             if runtime != allowed_runtime or model.get("id") != MODEL_ID:
                 raise ValueError("Parakeet requires an explicit input mode and the verified model")
             with ExitStack() as loading:
-                recognizer = ParakeetReadingRecognizer(Path(model["modelFile"]), model["deviceName"], loading)
+                recognizer = ParakeetReadingRecognizer(Path(model["modelFile"]), model.get("deviceName"), loading)
                 resources.enter_context(loading.pop_all())
                 return recognizer
 
