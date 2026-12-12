@@ -352,9 +352,16 @@ test.each(['permission-denied', 'device-unavailable'] as const)(
   },
 );
 
-test.each(['overloaded', 'worker-exited'] as const)(
-  'Voice Pace waits for overload capture to stop before handling %s',
-  async outcome => {
+test.each([
+  {name: 'acknowledged stop', error: 'overloaded', micRetry: 'available'},
+  {name: 'acknowledged stop after a pending start', error: 'overloaded', micRetry: 'available', pendingStart: true},
+  {name: 'rejected stop', error: 'device-unavailable', micRetry: 'stop-failed'},
+  {name: 'worker exit', error: 'worker-exited', micRetry: undefined},
+] as const)(
+  'Voice Pace handles overload with $name',
+  async ({error, micRetry, pendingStart}) => {
+    const startEntered = barrier();
+    const allowStart = barrier();
     const stopEntered = barrier();
     const allowStop = barrier();
     let fail!: (event: SpeechError) => void;
@@ -365,11 +372,16 @@ test.each(['overloaded', 'worker-exited'] as const)(
     const speech: SpeechPort = {
       loadModel: vi.fn(async () => {}),
       async listDevices() {return [];},
-      start: vi.fn(async input => {runId = input.runId;}),
+      start: vi.fn(async input => {
+        runId = input.runId;
+        startEntered.release();
+        if (pendingStart) await allowStart.reached;
+      }),
       stop: vi.fn(async () => {
         stopEntered.release();
         await allowStop.reached;
-        if (outcome === 'worker-exited') {
+        if (error === 'device-unavailable') throw {code: error, message: 'Wrong active run'};
+        if (error === 'worker-exited') {
           const error = {code: 'worker-exited', message: 'Worker exited while stopping'} as const;
           fail(error);
           throw error;
@@ -386,26 +398,31 @@ test.each(['overloaded', 'worker-exited'] as const)(
     try {
       await reader.load(passage);
       reader.controlVoicePace('pace-line', 2);
-      await reader.toggleMicrophone();
+      const starting = reader.toggleMicrophone();
+      await startEntered.reached;
+      if (!pendingStart) await starting;
       const firstRun = runId;
       activity({runId, speaking: true, audioEndMs: 100});
       now = 230;
       fail({code: 'overloaded', message: 'Speech worker fell behind', runId});
-      await stopEntered.reached;
-      expect(speech.stop).toHaveBeenCalledExactlyOnceWith(firstRun);
       expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
-        mic: 'stopping', pace: expect.objectContaining({position: 2.575, speaking: false}),
+        mic: 'stopping', micRetry: undefined, pace: expect.objectContaining({position: 2.575, speaking: false}),
       }));
+      if (pendingStart) expect(speech.stop).not.toHaveBeenCalled();
       expect(reader.toggleMicrophone()).toBeUndefined();
       expect(speech.start).toHaveBeenCalledOnce();
 
       now = 800;
+      allowStart.release();
+      await starting;
+      await stopEntered.reached;
+      expect(speech.stop).toHaveBeenCalledExactlyOnceWith(firstRun);
       allowStop.release();
       await vi.waitFor(() => expect(publish).toHaveBeenLastCalledWith(expect.objectContaining({
-        error: outcome, mic: 'off', pace: expect.objectContaining({position: 2.575, speaking: false}),
+        error, micRetry, mic: 'off', pace: expect.objectContaining({position: 2.575, speaking: false}),
       })));
       expect(speech.start).toHaveBeenCalledOnce();
-      if (outcome === 'worker-exited') {
+      if (micRetry !== 'available') {
         expect(reader.toggleMicrophone()).toBeUndefined();
         expect(speech.start).toHaveBeenCalledOnce();
       } else {
@@ -418,6 +435,7 @@ test.each(['overloaded', 'worker-exited'] as const)(
         }));
       }
     } finally {
+      allowStart.release();
       allowStop.release();
       await reader.close();
     }

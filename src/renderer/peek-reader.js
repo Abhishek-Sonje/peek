@@ -159,13 +159,15 @@ function draw() {
   const pace = script ? state?.pace : undefined;
   if (pace) strip.show(pace);
   const mic = script ? state?.mic ?? 'off' : 'off';
-  const retryMic = mic === 'off' && ['permission-denied', 'device-unavailable', 'overloaded'].includes(state?.error);
+  const retryMic = mic === 'off' && state?.micRetry === 'available';
   $('mic').textContent = {on: 'Mic on', off: retryMic ? 'Retry mic' : 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
   $('mic').setAttribute('aria-pressed', String(mic === 'on'));
   $('mic').title = (mic === 'on' ? 'Pause and release microphone' : retryMic ? 'Retry the selected microphone' : 'Start listening') + ' · ' + hint('mic') + ' / ' + hint('readerMic');
   $('mic').disabled = !script || busy || mic === 'starting' || mic === 'stopping' ||
-    state?.phase === 'completed' || ['model-invalid', 'worker-exited'].includes(state?.error);
-  const errorText = readerError || errors[state?.error] || '';
+    state?.phase === 'completed' || (state?.phase === 'error' && !retryMic);
+  const errorText = state?.micRetry === 'stop-failed'
+    ? 'Could not confirm the microphone stopped. Reopen Peek.'
+    : readerError || errors[state?.error] || '';
   const status = $('reader-status');
   const message = errorText && editNotice ? errorText + ' ' + editNotice : errorText || editNotice;
   if (status.textContent !== message) {

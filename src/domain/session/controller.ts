@@ -32,9 +32,13 @@ export function createSessionController(deps: {
       error: state.error && {...state.error}};
   }
 
+  function notify() {
+    for (const listener of listeners) listener(snapshot());
+  }
+
   function publish(change: Partial<SessionSnapshot>) {
     state = {...state, ...change};
-    for (const listener of listeners) listener(snapshot());
+    notify();
   }
 
   function fail(cause: unknown, fallback: SpeechError['code'] = 'worker-exited') {
@@ -132,12 +136,10 @@ export function createSessionController(deps: {
         run = null;
         stopping = null;
       }
-      else {
-        if (error.code === 'overloaded' && stopping) publish({});
-        await stop();
-      }
+      else await stop();
       fail(error);
     });
+    if (error.code === 'overloaded' && failedRun) notify();
   });
 
   return {

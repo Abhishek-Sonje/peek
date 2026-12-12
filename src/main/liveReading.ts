@@ -17,11 +17,18 @@ export type ReaderState = Pick<SessionSnapshot, 'phase' | 'wordIndex'> & {
   holdPhrase?: boolean;
   pace?: ReturnType<ReturnType<typeof createVoicePace>['snapshot']>;
   mic?: 'off' | 'starting' | 'on' | 'stopping';
+  micRetry?: 'available' | 'stop-failed';
   micShortcut?: 'pending' | 'available' | 'unavailable';
 };
 
 function isMicRetryError(code: string | undefined) {
   return code === 'permission-denied' || code === 'device-unavailable' || code === 'overloaded';
+}
+
+function micRetryStatus({phase, captureStopping, error}: SessionSnapshot): ReaderState['micRetry'] {
+  if (phase !== 'error' || error?.code === 'worker-exited') return;
+  if (captureStopping) return 'stop-failed';
+  if (isMicRetryError(error?.code)) return 'available';
 }
 
 function uniqueWindow(words: readonly string[], phrase: readonly string[]) {
@@ -113,8 +120,8 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       publish({phase, wordIndex, error: error?.code, ...(cue && {cueWordIndex}),
         ...((showSliding || pace) && {displayWordIndex}),
         ...(pace && {pace: {...pace, sampledAt: performance.timeOrigin + pace.sampledAt}}),
-        ...(voicePace && {mic: micTransition ?? (snapshot.runId ? 'on' :
-          snapshot.captureStopping && phase !== 'error' ? 'stopping' : 'off'), micShortcut}),
+        ...(voicePace && {mic: snapshot.captureStopping && phase !== 'error' ? 'stopping' :
+          micTransition ?? (snapshot.runId ? 'on' : 'off'), micRetry: micRetryStatus(snapshot), micShortcut}),
         ...(phraseExperiment && {positionConfirmed, holdPhrase: pausing})});
     }
   }
@@ -268,9 +275,10 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     },
     toggleMicrophone() {
       if (!voicePace || micTransition || closing || editingScript || selectingScript) return;
-      if (session.snapshot().captureStopping) return;
-      if (snapshot.phase === 'following' || snapshot.phase === 'holding') return pause();
-      if (snapshot.phase === 'ready' || snapshot.phase === 'paused' || isMicRetryError(snapshot.error?.code)) return start();
+      const current = session.snapshot();
+      if (current.captureStopping) return;
+      if (current.phase === 'following' || current.phase === 'holding') return pause();
+      if (current.phase === 'ready' || current.phase === 'paused' || micRetryStatus(current) === 'available') return start();
     },
     setMicShortcut(status: 'available' | 'unavailable') {
       micShortcut = status;
