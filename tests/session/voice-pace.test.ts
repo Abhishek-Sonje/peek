@@ -1,9 +1,9 @@
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 import {prepareScript} from '../../src/domain/script/prepare';
 import {createVoicePace} from '../../src/main/voicePace';
 
-function reader(source = 'Today we open the red door.\n\nSilver birds circle overhead.') {
-  const pace = createVoicePace();
+function reader(source = 'Today we open the red door.\n\nSilver birds circle overhead.', rewind?: boolean) {
+  const pace = createVoicePace(rewind);
   pace.load(prepareScript('pace', source, 1));
   const speech = (speaking: boolean, at: number) => pace.activity({speaking, audioEndMs: at, runId: 'one'}, at);
   const tail = (quietAtMs: number, text: string) => pace.tail({runId: 'one', quietAtMs, text});
@@ -108,6 +108,94 @@ test('a frozen pause can settle once using a unique multiword suffix', () => {
   expect(pace.snapshot().wordIndex).toBe(5);
   tail(500, 'today we open');
   expect(pace.snapshot().wordIndex).toBe(5);
+});
+
+const previous = 'I can pause briefly and continue with the next sentence.';
+const current = 'The window beside my presentation should help me find my place.';
+const ending = 'and continue with the next sentence';
+
+test.each([[3, true], [8, true], [9, false]])(
+  'the rewind trial uses the existing pause at a distance of %i words',
+  (distance, corrects) => {
+    const {pace, speech, tail} = reader(`${previous}\n\n${current}`, true);
+    const anchor = 9 + distance;
+    speech(true, 0);
+    speech(false, anchor * 400);
+    tail(anchor * 400, 'Continue with the next sentence.');
+    expect(pace.snapshot()).toMatchObject({wordIndex: corrects ? 9 : anchor, jumpCount: corrects ? 1 : 0});
+  },
+);
+
+test.each([
+  ['disabled trial', previous, current, ending, false],
+  ['repeated previous ending', `${previous} ${previous}`, current, ending, true],
+  ['equally strong current ending', previous, `Please ${ending}. ${current}`, ending, true],
+  ['repeated ending across the boundary', 'We read every sentence. We read every sentence.',
+    'We read every sentence before looking up.', 'read every sentence we read every sentence', true],
+  ['missing final word', previous, current, 'pause briefly and continue with the next', true],
+  ['substituted final word', previous, current, 'and continue with the next phrase', true],
+  ['extra final word', previous, current, `${ending} please`, true],
+  ['fewer than five script words', "We'll read the sentence.", current, 'we will read the sentence', true],
+  ['empty transcript', previous, current, '', true],
+])('a pause four words past the boundary holds for %s', (_case, prior, next, text, rewind) => {
+  const source = `${prior}\n\n${next}`;
+  const script = prepareScript('pace', source, 1);
+  const anchor = script.words.findIndex(word => word.paragraph === 1) + 3;
+  const {pace, speech, tail} = reader(source, rewind);
+  speech(true, 0);
+  speech(false, anchor * 400);
+  const frozen = pace.snapshot();
+  tail(anchor * 400, text);
+  expect(pace.snapshot()).toEqual(frozen);
+});
+
+test.each([
+  ['a stronger exact current match', 'Please read and continue with the next sentence.', 'read and continue with the next sentence', 17],
+  ['a weaker exact current match', 'Please wait with the next sentence.', ending, 9],
+  ['a current match without a competing ending', current, 'the window beside my presentation', 14],
+])('the rewind trial resolves %s', (_case, next, text, target) => {
+  const {pace, speech, tail} = reader(`${previous}\n\n${next}`, true);
+  speech(true, 0);
+  speech(false, 5200);
+  tail(5200, text);
+  expect(pace.snapshot()).toMatchObject({wordIndex: target, jumpCount: 1});
+});
+
+test('a stronger current match keeps scripted fillers when compared against the previous ending', () => {
+  const {pace, speech, tail} = reader(
+    'We should pause um before the next sentence.\n\nPlease pause um before the next sentence.', true);
+  speech(true, 0);
+  speech(false, 4400);
+  tail(4400, 'Please pause um before the next sentence.');
+  expect(pace.snapshot()).toMatchObject({wordIndex: 14, jumpCount: 1});
+});
+
+test.each([[undefined, 13], ['1', 9]] as const)('the launch flag %s controls the trial', (flag, target) => {
+  vi.stubEnv('PEEK_CROSS_PARAGRAPH_REWIND', flag);
+  try {
+    const {pace, speech, tail} = reader(`${previous}\n\n${current}`);
+    speech(true, 0);
+    speech(false, 5200);
+    tail(5200, ending);
+    expect(pace.snapshot().wordIndex).toBe(target);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test('the rewind trial ignores results from an earlier quiet interval or before manual navigation', () => {
+  const {pace, speech, tail} = reader(`${previous}\n\n${current}`, true);
+  speech(true, 0);
+  speech(false, 5200);
+  speech(true, 5300);
+  tail(5200, ending);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 13, jumpCount: 0});
+  speech(false, 5400);
+  tail(5200, ending);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 13, jumpCount: 0});
+  pace.jump(14, 5500);
+  tail(5400, ending);
+  expect(pace.snapshot()).toMatchObject({wordIndex: 14, jumpCount: 1});
 });
 
 test.each([

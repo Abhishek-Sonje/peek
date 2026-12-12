@@ -8,18 +8,23 @@ export const minWpm = 80;
 export const maxWpm = 300;
 const wpmStep = 5;
 const fallbackWordRadius = 6;
+const maxTailWords = 7;
 
-function matchTailEnd(tokens: readonly MatchToken[], heard: readonly string[]) {
+function matchesSuffix(candidate: readonly MatchToken[], suffix: readonly string[], minWords: number) {
+  return candidate.every((token, offset) => token.text === suffix[offset]) &&
+    new Set(candidate.map(token => token.wordIndex)).size >= minWords;
+}
+
+function matchTailEnd(tokens: readonly MatchToken[], heard: readonly string[], firstEnd = 0) {
   for (let length = heard.length; length >= 3; length--) {
     const suffix = heard.slice(-length);
     const matches = new Map<number, number>();
-    for (let i = length - 1; i < tokens.length; i++) {
+    for (let i = Math.max(length - 1, firstEnd); i < tokens.length; i++) {
       const candidate = tokens.slice(i - length + 1, i + 1);
-      if (new Set(candidate.map(token => token.wordIndex)).size >= 3 &&
-          candidate.every((token, offset) => token.text === suffix[offset])) matches.set(tokens[i].wordIndex, i);
+      if (matchesSuffix(candidate, suffix, 3)) matches.set(tokens[i].wordIndex, i);
     }
     if (matches.size) {
-      if (matches.size !== 1) return null;
+      if (matches.size !== 1) return {wordIndex: undefined, length};
       const [wordIndex, end] = matches.entries().next().value!;
       const prefixLength = heard.length - length;
       const start = end - length + 1;
@@ -27,22 +32,45 @@ function matchTailEnd(tokens: readonly MatchToken[], heard: readonly string[]) {
       if (length === 3 && prefixLength >= 2 && start >= 2 &&
           tokens[start - 2].wordIndex !== tokens[start - 1].wordIndex &&
           tokens[start - 2].text !== heard[prefixLength - 2] &&
-          tokens[start - 1].text !== heard[prefixLength - 1]) return null;
-      return wordIndex;
+          tokens[start - 1].text !== heard[prefixLength - 1]) return {wordIndex: undefined, length};
+      return {wordIndex, length};
     }
   }
 }
 
-function locateTail(tokens: readonly MatchToken[], text: string, anchor: number) {
-  const heard = normalizeSpeech(text).filter(token => !fillers.has(token)).slice(-8);
-  const exact = matchTailEnd(tokens, heard.slice(-7));
-  if (exact !== undefined) return exact ?? undefined;
+function matchParagraphEnding({tokens, end}: Paragraph, heard: readonly string[]) {
+  if (tokens.at(-1)?.wordIndex !== end) return;
+  for (let length = Math.min(heard.length, tokens.length); length >= 5; length--) {
+    const suffix = heard.slice(-length);
+    if (matchesSuffix(tokens.slice(-length), suffix, 5)) return suffix;
+  }
+}
 
-  const fallback = matchTailEnd(tokens, heard.slice(0, -1));
+function locateTail(tokens: readonly MatchToken[], text: string, anchor: number, previous?: Paragraph) {
+  const normalized = normalizeSpeech(text);
+  if (previous) {
+    const suffix = normalized.slice(-maxTailWords);
+    const ending = matchParagraphEnding(previous, suffix);
+    if (ending) {
+      // Matches can start before the boundary, but must end in the current paragraph.
+      const prefix = previous.tokens.slice(-(maxTailWords - 1));
+      const current = matchTailEnd([...prefix, ...tokens], suffix, prefix.length);
+      if (current && current.length > ending.length) return current.wordIndex;
+      if (current?.length === ending.length) return;
+      // The whole suffix must identify a single landing in the previous paragraph.
+      if (matchTailEnd(previous.tokens, ending)?.wordIndex === previous.end) return previous.end;
+      return;
+    }
+  }
+  const heard = normalized.filter(token => !fillers.has(token)).slice(-(maxTailWords + 1));
+  const exact = matchTailEnd(tokens, heard.slice(-maxTailWords));
+  if (exact) return exact.wordIndex;
+
+  const fallback = matchTailEnd(tokens, heard.slice(0, -1))?.wordIndex;
   if (typeof fallback === 'number' && Math.abs(fallback - anchor) <= fallbackWordRadius) return fallback;
 }
 
-export function createVoicePace() {
+export function createVoicePace(crossParagraphRewind = process.env.PEEK_CROSS_PARAGRAPH_REWIND === '1') {
   const paragraphs: Paragraph[] = [];
   const paragraphByWord: number[] = [];
   let position = 0;
@@ -122,9 +150,12 @@ export function createVoicePace() {
       const current = paragraphs[paragraph];
       const previous = paragraphs[paragraph - 1];
       const nearBoundary = previous && anchor - current.start < 2;
-      const target = locateTail(nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens, event.text, anchor);
+      const rewindDistance = previous ? anchor - previous.end : 0;
+      const rewind = crossParagraphRewind && rewindDistance >= 3 && rewindDistance <= 8;
+      const tokens = nearBoundary ? [...previous.tokens, ...current.tokens] : current.tokens;
+      const target = locateTail(tokens, event.text, anchor, rewind ? previous : undefined);
       if (target !== undefined && target !== anchor &&
-          (target >= current.start || (nearBoundary && target === previous.end))) {
+          (target >= current.start || ((nearBoundary || rewind) && target === previous.end))) {
         position = target;
         jumpCount++;
       }
