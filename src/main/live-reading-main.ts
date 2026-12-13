@@ -2,6 +2,7 @@ import {spawn} from 'node:child_process';
 import {delimiter, join, resolve} from 'node:path';
 import {app, BrowserWindow, dialog, ipcMain, screen} from 'electron';
 import {createLiveReading} from './liveReading';
+import {createModelDownload} from './modelDownload';
 import {openPeek} from './peekApp';
 import {createProtectedWindow} from './platform/protectedWindow';
 import {createSpeechPort} from './speech/SpeechPort';
@@ -11,6 +12,7 @@ import type {ParakeetModelRef} from '../shared/speech';
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
   const packaged = app.isPackaged;
+  if (packaged) process.env.PEEK_ALIGNED_PAUSE ??= '1';
   const voicePaceExperiment = packaged || process.argv.includes('--voice-pace-experiment');
   const phraseExperiment = !voicePaceExperiment && process.argv.includes('--phrase-experiment');
   const slidingExperiment = !voicePaceExperiment && !phraseExperiment && process.argv.includes('--sliding-experiment');
@@ -50,19 +52,22 @@ async function open() {
     requestTimeoutMs: phraseExperiment || voicePaceExperiment ? 75_000 : 25_000,
     spawn: (file, args, options) => spawn(file, args, {...options, env}),
   });
+  const modelDirectory = dataOverride || !process.env.LOCALAPPDATA ? join(app.getPath('userData'), 'models')
+    : join(process.env.LOCALAPPDATA, 'Peek Voice Pace', 'models');
+  const modelDownload = packaged ? createModelDownload(modelDirectory, betaModel) : undefined;
   const model: ParakeetModelRef = {
     id: betaModel.id,
     runtime: 'parakeet-vulkan-live',
-    modelFile: packaged ? join(speechAssets, betaModel.name)
-      : process.env.PEEK_PARAKEET_MODEL ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
+    modelFile: modelDownload?.modelFile ?? process.env.PEEK_PARAKEET_MODEL
+      ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
     ...(packaged ? {} : {deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti'}),
   };
   const device = process.env.PEEK_MIC_DEVICE ?? 'default';
   if (voicePaceExperiment) {
     const helpers = packaged ? {hotkeys: '--hotkeys', picker: '--picker'} : undefined;
-    try { await openPeek(root, executable, port, model, device, helpers); }
+    try { await openPeek(root, executable, port, model, device, helpers, modelDownload); }
     catch (error) {
-      await port.close().catch(() => {});
+      await Promise.allSettled([port.close(), modelDownload?.close()]);
       throw error;
     }
     return;

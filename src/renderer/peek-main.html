@@ -27,6 +27,22 @@
           <button id="paste">Paste a script</button>
         </div>
       </div>
+      <section id="model-setup" aria-labelledby="model-heading" hidden>
+        <div class="model-heading">
+          <div>
+            <h2 id="model-heading">Parakeet for Voice Pace</h2>
+            <p id="model-status" class="note" aria-live="polite"></p>
+          </div>
+          <div class="actions">
+            <button id="download-model" class="primary" type="button" hidden></button>
+            <button id="cancel-model-download" type="button" hidden>Cancel download</button>
+          </div>
+        </div>
+        <div id="model-transfer" hidden>
+          <progress id="model-progress" aria-label="Parakeet download progress"></progress>
+          <span id="model-progress-text" aria-hidden="true"></span>
+        </div>
+      </section>
       <div id="script-index">
         <label for="search">Search titles</label>
         <input id="search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true"

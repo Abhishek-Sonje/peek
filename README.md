@@ -6,9 +6,9 @@ Peek is an offline English teleprompter for Windows and macOS. It will let a spe
 
 ## Windows x64 beta installer
 
-Install `Peek-Voice-Pace-0.1.0-beta.2-Windows-x64-Setup.exe` and open **Peek Voice Pace** from Start. Setup includes the Parakeet Q4 model and Silero VAD and can run offline. Voice Pace requires a dedicated GPU with a working Vulkan driver and enough available graphics memory to load and warm the model. On systems with multiple dedicated Vulkan GPUs, Peek selects the one with the most free memory reported by the runtime.
+Install `Peek-Voice-Pace-0.1.0-beta.4-Windows-x64-Setup.exe` and open **Peek Voice Pace** from Start. In the Library, choose **Download Parakeet (477 MB)** to install the model inside Peek. You can use Voice Pace offline once the model is ready. Setup bundles the speech runtime and Silero VAD. Voice Pace requires a dedicated GPU with a working Vulkan driver and enough available graphics memory to load and warm the model. On systems with multiple dedicated Vulkan GPUs, Peek selects the one with the most free memory reported by the runtime.
 
-The beta uses the current reader profile at `%APPDATA%\Peek Live Reader - Voice Pace`. Scripts and preferences live there across installation, upgrades, and uninstall. Close the development reader before opening the beta because they share a profile.
+The beta uses the current reader profile at `%APPDATA%\Peek Live Reader - Voice Pace`. Scripts and preferences live there across installation, upgrades, and uninstall. The downloaded model is kept in `%LOCALAPPDATA%\Peek Voice Pace\models` across app updates. Close the development reader before opening the beta because they share a profile.
 
 To build an unsigned installer locally on Windows x64, use Node.js, PowerShell 7, and uv.
 
@@ -17,7 +17,7 @@ npm ci
 npm run package:windows-beta
 ```
 
-The build uses uv-managed Python 3.12 and the pinned Windows transcribe.cpp wheels. It verifies the byte count and SHA-256 of the [Parakeet model](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) and [Silero VAD](https://github.com/snakers4/silero-vad) before bundling. The reader verifies both assets again when preparing speech. Build files go to `build/windows-beta` and the installer goes to `release`.
+The build uses uv-managed Python 3.12 and the pinned Windows transcribe.cpp wheels. The build verifies the byte count and SHA-256 of [Silero VAD](https://github.com/snakers4/silero-vad) before bundling. Peek verifies the downloaded [Parakeet model](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) before marking it ready. The reader verifies both assets when preparing speech. Build files go to `build/windows-beta` and the installer goes to `release`.
 
 ## Run on this Windows laptop
 

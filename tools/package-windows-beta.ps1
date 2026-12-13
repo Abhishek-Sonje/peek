@@ -1,6 +1,3 @@
-[CmdletBinding()]
-param([string]$ModelFile)
-
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 if (-not [Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([Runtime.InteropServices.OSPlatform]::Windows) -or
@@ -14,7 +11,7 @@ try {
     $assets = Join-Path $stage 'assets'
     New-Item -Path $assets -ItemType Directory -Force | Out-Null
 
-    function Install-VerifiedAsset($Entry, [string]$Seed) {
+    function Install-VerifiedAsset($Entry) {
         $destination = Join-Path $assets $Entry.name
         function Test-VerifiedFile([string]$Path) {
             (Test-Path -LiteralPath $Path -PathType Leaf) -and
@@ -25,12 +22,8 @@ try {
 
         $temporary = "$destination.partial"
         try {
-            if ($Seed) {
-                Copy-Item -LiteralPath $Seed -Destination $temporary -Force
-            } else {
-                & curl.exe --fail --location --retry 2 --output $temporary $Entry.url
-                if ($LASTEXITCODE -ne 0) { throw "Download failed for $($Entry.name)." }
-            }
+            & curl.exe --fail --location --retry 2 --output $temporary $Entry.url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed for $($Entry.name)." }
             if (-not (Test-VerifiedFile $temporary)) { throw "Verification failed for $($Entry.name)." }
             Move-Item -LiteralPath $temporary -Destination $destination -Force
         } finally {
@@ -40,7 +33,6 @@ try {
 
     $models = Get-Content tools/models.lock.json -Raw | ConvertFrom-Json
     $beta = Get-Content tools/windows-beta-assets.json -Raw | ConvertFrom-Json
-    Install-VerifiedAsset $beta.model $ModelFile
     Install-VerifiedAsset $models.vad
     $models.vad | ConvertTo-Json | Set-Content (Join-Path $assets 'vad.lock.json') -Encoding ascii
     foreach ($notice in $beta.notices) { Install-VerifiedAsset $notice }

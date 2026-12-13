@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import {app, BrowserWindow, ipcMain, screen} from 'electron';
 import type {ModelRef, SpeechPort} from '../shared/speech';
 import {createLiveReading, type ReaderState} from './liveReading';
+import type {ModelDownload} from './modelDownload';
 import {openPeekSettings, type PeekSettings} from './peekSettings';
 import {createProtectedWindow} from './platform/protectedWindow';
 import {createScriptLibrary} from './scriptLibrary';
@@ -15,7 +16,8 @@ type ActiveScript = {id: string; source: string; reading: Reading};
 const popupHeight = 144;
 
 export async function openPeek(root: string, helperExecutable: string, speech: SpeechPort, model: ModelRef, device: string,
-  helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')}) {
+  helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')},
+  modelDownload?: ModelDownload) {
   const assets = join(root, 'src/renderer');
   const userData = app.getPath('userData');
   const library = createScriptLibrary(join(userData, 'scripts.json'));
@@ -49,6 +51,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   function send(window: BrowserWindow | undefined, message: object) {
     if (window && !window.isDestroyed()) window.webContents.send('peek:update', message);
   }
+
+  modelDownload?.onUpdate(status => send(main, {modelDownload: status}));
 
   function viewOf(scripts: Awaited<ReturnType<typeof library.list>>) {
     const index = scripts.findIndex(script => script.id === active?.id);
@@ -102,6 +106,9 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   async function present(id: unknown, command: 'present' | 'switch' | 'restart' | 'resume',
     options: {inactiveRestore?: {reveal: boolean}} = {}) {
     if (transitioning || closing) return {error: 'Wait for the current reader action to finish.'};
+    if (modelDownload && modelDownload.snapshot().phase !== 'ready') {
+      return {error: 'Download Parakeet from the Library before presenting.'};
+    }
     transitioning = true;
     try {
       await reader.pauseForHide();
@@ -316,7 +323,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     closing = true;
     importing?.abort();
     hotkeys?.stop();
-    try { await reader.close(); }
+    try { await Promise.allSettled([reader.close(), modelDownload?.close()]); }
     finally { app.exit(exitCode); }
   }
 
@@ -334,7 +341,9 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       if (main && contents === main.webContents) {
         switch (action) {
           case 'library': return {...await libraryView(), settings: preferences.get(), shortcuts: shortcuts(),
-            currentWpm: active ? state?.pace?.wpm : undefined};
+            currentWpm: active ? state?.pace?.wpm : undefined, modelDownload: modelDownload?.snapshot()};
+          case 'download-model': return {modelDownload: await modelDownload?.start()};
+          case 'cancel-model-download': modelDownload?.cancel(); return {};
           case 'shortcut':
           case 'reset-shortcut':
           case 'reset-shortcuts': return await updateBindings(action, detail);

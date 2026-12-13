@@ -11,6 +11,7 @@ let selected;
 let currentId;
 let editingId;
 let settings;
+let modelDownload;
 let sessionSpeed;
 let busy = false;
 let settingsBusy = false;
@@ -30,7 +31,8 @@ const titles = createScriptTitleList(search, $('titles'), $('empty'), {
 
 function updateControls() {
   const index = scripts.findIndex(script => script.id === selected?.id);
-  for (const key of ['present', 'edit', 'remove']) $(key).disabled = busy || index < 0;
+  for (const key of ['edit', 'remove']) $(key).disabled = busy || index < 0;
+  $('present').disabled = busy || index < 0 || (modelDownload && modelDownload.phase !== 'ready');
   $('move-up').disabled = busy || index <= 0;
   $('move-down').disabled = busy || index < 0 || index >= scripts.length - 1;
   $('paste').disabled = $('import').disabled = busy || !editor.hidden;
@@ -40,6 +42,7 @@ function updateControls() {
 }
 
 function update(data, preferred) {
+  if (data.modelDownload) updateModelDownload(data.modelDownload);
   if (data.scripts) {
     scripts = data.scripts;
     currentId = data.currentId;
@@ -63,6 +66,41 @@ function update(data, preferred) {
   }
 }
 
+function updateModelDownload(download) {
+  modelDownload = download;
+  const {phase, received, total, message} = download;
+  const downloading = phase === 'downloading';
+  const size = Math.round(total / 1_000_000);
+  const downloadButton = $('download-model');
+  const cancelButton = $('cancel-model-download');
+  const focus = document.activeElement;
+  $('model-setup').hidden = false;
+  downloadButton.hidden = phase !== 'missing' && phase !== 'error';
+  downloadButton.textContent = phase === 'error' ? 'Retry download' : 'Download Parakeet (' + size + ' MB)';
+  cancelButton.hidden = !downloading;
+  $('model-transfer').hidden = !downloading;
+  const modelStatus = $('model-status');
+  const statuses = {
+    checking: 'Checking for a saved model…',
+    missing: 'Download once to use Voice Pace offline.',
+    downloading: received ? 'Downloading Parakeet…' : 'Starting download…',
+    ready: 'Model ready. Voice Pace works offline.',
+    error: message,
+  };
+  const nextStatus = statuses[phase];
+  if (modelStatus.textContent !== nextStatus) modelStatus.textContent = nextStatus;
+  if (downloading) {
+    const progress = $('model-progress');
+    progress.max = total;
+    progress.value = received;
+    $('model-progress-text').textContent = Math.floor(100 * received / total) + '% · '
+      + Math.floor(received / 1_000_000) + ' of ' + size + ' MB';
+  }
+  if (focus === downloadButton && downloadButton.hidden) cancelButton.focus();
+  if (focus === cancelButton && cancelButton.hidden) (downloadButton.hidden ? search : downloadButton).focus();
+  updateControls();
+}
+
 function updateOpacityLabel() {
   const slider = $('opacity');
   const label = slider.value + '%';
@@ -72,6 +110,11 @@ function updateOpacityLabel() {
 
 async function run(action, detail) {
   if (busy) return;
+  if (action === 'present' && modelDownload && modelDownload.phase !== 'ready') {
+    libraryStatus.textContent = 'Download Parakeet before presenting.';
+    if (!$('download-model').hidden) $('download-model').focus();
+    return;
+  }
   busy = true;
   updateControls();
   libraryStatus.textContent = action === 'present' ? 'Preparing the reader…' : '';
@@ -158,6 +201,8 @@ $('library-tab').onclick = () => {
 };
 $('settings-tab').onclick = showSettings;
 $('return-reader').onclick = () => { void run('resume'); };
+$('download-model').onclick = () => { void run('download-model'); };
+$('cancel-model-download').onclick = () => { void run('cancel-model-download'); };
 $('present').onclick = () => { if (selected) void run('present', {id: selected.id}); };
 $('paste').onclick = () => openEditor();
 $('edit').onclick = async () => {

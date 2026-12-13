@@ -12,6 +12,12 @@ extraResources:
     to: bin/peek-runtime
   - from: build/windows-beta/assets
     to: speech-assets
+    filter:
+      - silero_vad.onnx
+      - vad.lock.json
+      - Silero-LICENSE.txt
+      - Parakeet-LICENSE.txt
+      - Parakeet-NOTICE.txt
 win:
   target:
     - target: nsis
