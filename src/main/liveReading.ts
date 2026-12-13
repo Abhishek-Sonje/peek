@@ -5,6 +5,7 @@ import type {PreparedScript} from '../domain/script/types';
 import {createSessionController} from '../domain/session/controller';
 import type {SessionSnapshot} from '../domain/session/types';
 import type {ModelRef, SpeechPort} from '../shared/speech';
+import {createPauseTrace} from './pauseTrace';
 import {createReaderCue, isCueMode, type CueMode} from './readerCue';
 import {createSlidingHighlight} from './slidingHighlight';
 import {createVoicePace} from './voicePace';
@@ -76,6 +77,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
   const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
   const {phraseExperiment} = options;
   const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
+  const trace = voicePace ? createPauseTrace(process.env.PEEK_TRACE_DIR) : undefined;
   let showVoicePace = Boolean(voicePace);
   let micTransition: 'starting' | 'stopping' | undefined;
   let micTask: Promise<unknown> | undefined;
@@ -140,12 +142,17 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
     if (event.runId !== snapshot.runId || pausing) return;
     cue?.activity(event.speaking, event.audioEndMs);
     slider?.activity(event.speaking, event.audioEndMs, now());
-    if (showVoicePace) voicePace?.activity(event, now());
+    const quiet = showVoicePace ? voicePace?.activity(event, now()) : undefined;
+    if (quiet && script) {
+      trace?.({type: 'quiet', runId: event.runId, quietAtMs: event.audioEndMs, ...quiet, source: script.source});
+    }
     send(false);
   });
   const unsubscribeTail = voicePace && speech.onPauseTail?.(event => {
     if (showVoicePace && !pausing && event.runId === snapshot.runId) {
       voicePace.tail(event);
+      trace?.({type: 'tail', runId: event.runId, quietAtMs: event.quietAtMs, text: event.text,
+        displayed: voicePace.snapshot().wordIndex});
       send(false);
     }
   });
