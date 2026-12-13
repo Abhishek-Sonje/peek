@@ -1,5 +1,6 @@
 import {normalizeSpeech} from '../domain/script/normalize';
 import type {MatchToken, PreparedScript} from '../domain/script/types';
+import {alignPause} from '../domain/tracking/pauseAligner';
 import {fillers} from '../domain/tracking/types';
 import type {PauseTail, SpeechActivity} from '../shared/speech';
 
@@ -8,6 +9,8 @@ export const minWpm = 80;
 export const maxWpm = 300;
 const wpmStep = 5;
 const fallbackWordRadius = 6;
+// Quiet is reported later than speech onset is, so the highlight runs about this long past the last word.
+const overrunMs = 480;
 
 function matchTailEnd(tokens: readonly MatchToken[], heard: readonly string[]) {
   for (let length = heard.length; length >= 3; length--) {
@@ -42,7 +45,9 @@ function locateTail(tokens: readonly MatchToken[], text: string, anchor: number)
   if (typeof fallback === 'number' && Math.abs(fallback - anchor) <= fallbackWordRadius) return fallback;
 }
 
-export function createVoicePace() {
+export function createVoicePace(alignedPause = process.env.PEEK_ALIGNED_PAUSE === '1') {
+  let script: PreparedScript | undefined;
+  let burstStart = 0;
   const paragraphs: Paragraph[] = [];
   const paragraphByWord: number[] = [];
   let position = 0;
@@ -88,36 +93,56 @@ export function createVoicePace() {
   }
 
   return {
-    load(script: PreparedScript, now = 0, initialPosition = 0) {
+    load(next: PreparedScript, now = 0, initialPosition = 0) {
+      script = next;
       if (paragraphByWord.length) jumpCount++;
       paragraphs.length = 0;
       paragraphByWord.length = 0;
       position = 0;
       reset(now);
       position = initialPosition;
-      for (const word of script.words) {
+      for (const word of next.words) {
         paragraphByWord[word.index] = word.paragraph;
         paragraphs[word.paragraph] ??= {start: word.index, end: word.index, tokens: []};
         paragraphs[word.paragraph].end = word.index;
       }
-      for (const token of script.tokens) paragraphs[script.words[token.wordIndex].paragraph].tokens.push(token);
+      for (const token of next.tokens) paragraphs[next.words[token.wordIndex].paragraph].tokens.push(token);
     },
     tick,
     reset,
     activity(event: SpeechActivity, now: number) {
       tick(now);
+      let quiet: {frozen: number; burstStart: number; wpm: number} | undefined;
       if (event.speaking) {
+        if (!speaking) burstStart = position;
         eligible = true;
         pendingQuiet = undefined;
       } else {
         pendingQuiet = speaking && eligible ? event.audioEndMs : undefined;
+        if (pendingQuiet !== undefined) {
+          quiet = {frozen: position, burstStart, wpm};
+          if (alignedPause) {
+            const before = wordIndex();
+            position = Math.max(burstStart, position - overrunMs * wpm / 60_000);
+            if (wordIndex() !== before) jumpCount++;
+          }
+        }
       }
       speaking = event.speaking;
+      return quiet;
     },
     tail(event: PauseTail) {
       if (speaking || pendingQuiet !== event.quietAtMs) return;
       pendingQuiet = undefined;
       const anchor = wordIndex();
+      if (alignedPause && script) {
+        const decision = alignPause(script, position, event.text);
+        if (decision.reason === 'match' && decision.target !== anchor) {
+          position = decision.target;
+          jumpCount++;
+        }
+        return;
+      }
       const paragraph = paragraphByWord[anchor];
       const current = paragraphs[paragraph];
       const previous = paragraphs[paragraph - 1];

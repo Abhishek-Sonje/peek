@@ -1,8 +1,10 @@
+import json
 from threading import Event
+import wave
 
 import numpy as np
 
-from peek_speech.pause_tail import PauseTail
+from peek_speech.pause_tail import PauseRecorder, PauseTail
 
 
 SAMPLES = np.ones(320, dtype=np.float32)
@@ -74,3 +76,34 @@ def test_one_tail_uses_pre_pause_audio_and_drops_a_result_after_resumed_speech()
     finally:
         release.set()
         tail.close()
+
+
+def test_an_enabled_recorder_keeps_the_audio_and_text_even_when_the_result_is_stale(tmp_path):
+    began, release = Event(), Event()
+    published = []
+
+    def transcribe(_samples):
+        began.set()
+        assert release.wait(2)
+        return "the red door"
+
+    tail = PauseTail(transcribe, lambda *result: published.append(result), PauseRecorder(tmp_path, "run"))
+    try:
+        tail.activity(True, 20)
+        tail.feed(SAMPLES, 20)
+        tail.activity(False, 40)
+        tail.feed(SAMPLES, 40)
+        tail.feed(np.zeros_like(SAMPLES), 200)
+        assert began.wait(2)
+        tail.activity(True, 700)
+        release.set()
+        tail.job[1].result(timeout=2)
+        tail.feed(SAMPLES, 720)
+    finally:
+        release.set()
+        tail.close()
+    assert not published
+    with wave.open(str(tmp_path / "pause-run-40.wav")) as saved:
+        assert (saved.getframerate(), saved.getnframes()) == (16000, 640)
+    row = json.loads((tmp_path / "decoder.jsonl").read_text())
+    assert (row["runId"], row["quietAtMs"], row["text"]) == ("run", 40, "the red door")

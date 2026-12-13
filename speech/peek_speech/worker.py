@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack
 import json
+import os
 from pathlib import Path
 import sys
 import threading
@@ -38,8 +39,10 @@ def run_worker(stdin,stdout,audio_factory,recognizer_factory,assets_dir=None,rep
                 activity.reset()
             try:
                 if paced:
-                    from .pause_tail import PauseTail
-                    self.pause_tail = PauseTail(recognizer.recognize_tail, self.report_tail)
+                    from .pause_tail import PauseRecorder, PauseTail
+                    trace_dir = os.environ.get("PEEK_TRACE_DIR")
+                    self.pause_tail = PauseTail(recognizer.recognize_tail, self.report_tail,
+                                                PauseRecorder(trace_dir, run_id) if trace_dir else None)
                 if activity is not None and (paced or fast_activity):
                     from .cue_activity import CaptureActivity
                     self.capture_activity = CaptureActivity(activity, self.report_activity, self.record_decode_error,
