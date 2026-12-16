@@ -1,4 +1,4 @@
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {app, BrowserWindow, ipcMain, type IpcMainInvokeEvent} from 'electron';
@@ -166,6 +166,24 @@ test.each([
     isPackaged.mockRestore();
     vi.unstubAllEnvs();
   }
+});
+
+test('first presentation keeps setup open on a GPU error and completes after recovery with the mic off', async () => {
+  await withPeek(async ({dir, popup, main, request, speech}) => {
+    vi.mocked(speech.loadModel).mockRejectedValueOnce({code: 'vulkan-unavailable', message: 'No Vulkan GPU'});
+    expect(await request(main, 'library')).toMatchObject({setupComplete: false});
+    const {id} = await request(main, 'save', {title: 'First script', source: original});
+
+    expect(await request(main, 'present', {id})).toMatchObject({error: expect.stringContaining('Vulkan GPU')});
+    expect(popup.isVisible()).toBe(false);
+    expect(await request(main, 'library')).toMatchObject({setupComplete: false});
+
+    expect(await request(main, 'present', {id})).toMatchObject({setupComplete: true});
+    expect(popup.isVisible()).toBe(true);
+    expect(await request(popup, 'reader')).toMatchObject({state: {mic: 'off', phase: 'ready'}});
+    expect(speech.start).not.toHaveBeenCalled();
+    expect(JSON.parse(await readFile(join(dir, 'settings.json'), 'utf8'))).toMatchObject({setupComplete: true});
+  });
 });
 
 test.each(restoreCases)('$restore reconciles saved words after $name', async ({restore, source, saved, held, target, restarted}) => {

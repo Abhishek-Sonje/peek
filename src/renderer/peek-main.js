@@ -12,6 +12,8 @@ let currentId;
 let editingId;
 let settings;
 let modelDownload;
+let libraryLoaded = false;
+let setupComplete = false;
 let sessionSpeed;
 let busy = false;
 let settingsBusy = false;
@@ -29,21 +31,71 @@ const titles = createScriptTitleList(search, $('titles'), $('empty'), {
   reorder: move,
 });
 
+function showSetupStep(id, number, complete, current) {
+  const step = $(id);
+  step.toggleAttribute('data-complete', complete);
+  if (current) step.setAttribute('aria-current', 'step');
+  else step.removeAttribute('aria-current');
+  step.querySelector('.setup-step-number').textContent = complete ? '✓' : number;
+}
+
+function placeControl(control, destination, first = false) {
+  if (control.parentElement === destination) return;
+  if (first) destination.prepend(control);
+  else destination.append(control);
+}
+
+function updateSetup(hasSelection) {
+  const modelReady = !modelDownload || modelDownload.phase === 'ready';
+  const show = libraryLoaded && (!setupComplete || !scripts.length || !modelReady);
+  $('setup-guide').hidden = !show;
+  $('script-index').hidden = !editor.hidden || !libraryLoaded || !scripts.length;
+  placeControl($('script-actions'), $(show ? 'setup-add-slot' : 'library-add-slot'));
+  placeControl($('present'), $(show ? 'setup-present-slot' : 'library-actions'), !show);
+  if (show) $('present').setAttribute('aria-describedby', 'setup-present-note');
+  else $('present').removeAttribute('aria-describedby');
+  $('paste').classList.toggle('primary', show && !scripts.length);
+  $('download-model').classList.toggle('primary', Boolean(scripts.length));
+  if (!show) return;
+
+  showSetupStep('setup-script', '1', Boolean(scripts.length), !scripts.length);
+  showSetupStep('model-setup', '2', modelReady, Boolean(scripts.length) && !modelReady);
+  showSetupStep('setup-present', '3', false, Boolean(scripts.length) && modelReady);
+  $('setup-script-status').textContent = scripts.length
+    ? scripts.length + (scripts.length === 1 ? ' script saved.' : ' scripts saved.')
+    : 'Paste your text or import a .txt file.';
+  if (!modelDownload) $('model-status').textContent = 'Using the local development model.';
+  $('model-requirements').hidden = !modelDownload || modelReady;
+  const waitForModel = {
+    checking: 'Wait while Peek checks for a saved model.',
+    downloading: 'Available when the model download finishes.',
+    missing: 'Download Parakeet to enable Present.',
+    error: 'Retry the model download to enable Present.',
+  };
+  $('setup-present-note').textContent = !scripts.length ? 'Add a script to continue.'
+    : !modelReady ? waitForModel[modelDownload.phase]
+    : !hasSelection ? 'Select a script from the Library.'
+    : 'Opens the reader near your camera with the mic off.';
+}
+
 function updateControls() {
   const index = scripts.findIndex(script => script.id === selected?.id);
   for (const key of ['edit', 'remove']) $(key).disabled = busy || index < 0;
-  $('present').disabled = busy || index < 0 || (modelDownload && modelDownload.phase !== 'ready');
+  $('present').disabled = busy || index < 0 || Boolean(modelDownload && modelDownload.phase !== 'ready');
   $('move-up').disabled = busy || index <= 0;
   $('move-down').disabled = busy || index < 0 || index >= scripts.length - 1;
   $('paste').disabled = $('import').disabled = busy || !editor.hidden;
   $('return-reader').hidden = !currentId;
   $('return-reader').disabled = busy;
   editor.querySelector('[type=submit]').disabled = busy;
+  updateSetup(index >= 0);
 }
 
 function update(data, preferred) {
+  if ('setupComplete' in data) setupComplete = data.setupComplete;
   if (data.modelDownload) updateModelDownload(data.modelDownload);
   if (data.scripts) {
+    libraryLoaded = true;
     scripts = data.scripts;
     currentId = data.currentId;
     titles.update(scripts, currentId, preferred);
@@ -64,6 +116,7 @@ function update(data, preferred) {
     }
     updateOpacityLabel();
   }
+  updateControls();
 }
 
 function updateModelDownload(download) {
@@ -74,7 +127,6 @@ function updateModelDownload(download) {
   const downloadButton = $('download-model');
   const cancelButton = $('cancel-model-download');
   const focus = document.activeElement;
-  $('model-setup').hidden = false;
   downloadButton.hidden = phase !== 'missing' && phase !== 'error';
   downloadButton.textContent = phase === 'error' ? 'Retry download' : 'Download Parakeet (' + size + ' MB)';
   cancelButton.hidden = !downloading;
@@ -82,9 +134,9 @@ function updateModelDownload(download) {
   const modelStatus = $('model-status');
   const statuses = {
     checking: 'Checking for a saved model…',
-    missing: 'Download once to use Voice Pace offline.',
+    missing: 'A one-time ' + size + ' MB download. Internet required for setup.',
     downloading: received ? 'Downloading Parakeet…' : 'Starting download…',
-    ready: 'Model ready. Voice Pace works offline.',
+    ready: 'Saved on this PC and ready to use offline.',
     error: message,
   };
   const nextStatus = statuses[phase];
@@ -96,9 +148,9 @@ function updateModelDownload(download) {
     $('model-progress-text').textContent = Math.floor(100 * received / total) + '% · '
       + Math.floor(received / 1_000_000) + ' of ' + size + ' MB';
   }
-  if (focus === downloadButton && downloadButton.hidden) cancelButton.focus();
-  if (focus === cancelButton && cancelButton.hidden) (downloadButton.hidden ? search : downloadButton).focus();
   updateControls();
+  if (focus === downloadButton && downloadButton.hidden && !cancelButton.hidden) cancelButton.focus();
+  if (focus === cancelButton && cancelButton.hidden) focusLibraryAction(true);
 }
 
 function updateOpacityLabel() {
@@ -115,16 +167,20 @@ async function run(action, detail) {
     if (!$('download-model').hidden) $('download-model').focus();
     return;
   }
+  const setupStatus = $('setup-presentation-status');
+  const status = action === 'present' && !$('setup-guide').hidden ? setupStatus : libraryStatus;
+  setupStatus.textContent = '';
+  libraryStatus.textContent = '';
   busy = true;
   updateControls();
-  libraryStatus.textContent = action === 'present' ? 'Preparing the reader…' : '';
+  if (action === 'present') status.textContent = 'Preparing the reader…';
   try {
     const data = await bridge.request(action, detail);
     if (!data || data.error) {
-      libraryStatus.textContent = data?.error ?? 'Could not complete that action.';
+      status.textContent = data?.error ?? 'Could not complete that action.';
       return;
     }
-    libraryStatus.textContent = '';
+    status.textContent = '';
     if (action === 'save' || data.imported?.length) search.value = '';
     update(data, data.id ?? data.imported?.[0]);
     if (data.failures?.length) {
@@ -134,19 +190,32 @@ async function run(action, detail) {
     }
     return data;
   } catch {
-    libraryStatus.textContent = 'Could not complete that action. Try again.';
+    status.textContent = 'Could not complete that action. Try again.';
   } finally {
     busy = false;
     updateControls();
   }
 }
 
-function finishEdit() {
+function focusLibraryAction(advance = false) {
+  if (!editor.hidden) {
+    $('title').focus();
+  } else if (!scripts.length) {
+    $('paste').focus();
+  } else if (advance && !$('setup-guide').hidden && !$('download-model').hidden) {
+    $('download-model').focus();
+  } else if (advance && !$('setup-guide').hidden && !$('present').disabled) {
+    $('present').focus();
+  } else {
+    search.focus();
+  }
+}
+
+function finishEdit(advance = false) {
   editor.reset();
   editor.hidden = true;
-  $('script-index').hidden = false;
   updateControls();
-  search.focus();
+  focusLibraryAction(advance);
 }
 
 function openEditor(entry) {
@@ -155,7 +224,6 @@ function openEditor(entry) {
   $('editor-heading').textContent = entry ? 'Edit script' : 'Paste a script';
   $('title').value = entry?.title ?? '';
   $('source').value = entry?.source ?? '';
-  $('script-index').hidden = true;
   editor.hidden = false;
   updateControls();
   $('title').focus();
@@ -197,7 +265,7 @@ $('library-tab').onclick = () => {
   $('settings').hidden = true;
   $('library-tab').setAttribute('aria-current', 'page');
   $('settings-tab').removeAttribute('aria-current');
-  (editor.hidden ? search : $('title')).focus();
+  focusLibraryAction();
 };
 $('settings-tab').onclick = showSettings;
 $('return-reader').onclick = () => { void run('resume'); };
@@ -210,8 +278,8 @@ $('edit').onclick = async () => {
   if (data?.entry) openEditor(data.entry);
 };
 $('import').onclick = async () => {
-  await run('import');
-  search.focus();
+  const data = await run('import');
+  focusLibraryAction(Boolean(data?.imported?.length));
 };
 $('move-up').onclick = () => move(-1);
 $('move-down').onclick = () => move(1);
@@ -224,12 +292,12 @@ $('remove').onclick = () => {
 confirmRemove.addEventListener('close', async () => {
   if (confirmRemove.returnValue !== 'remove' || !selected) return;
   await run('remove', {id: selected.id});
-  search.focus();
+  focusLibraryAction();
 });
-$('cancel-edit').onclick = finishEdit;
+$('cancel-edit').onclick = () => finishEdit();
 editor.addEventListener('submit', async event => {
   event.preventDefault();
-  if (await run('save', {id: editingId, title: $('title').value, source: $('source').value})) finishEdit();
+  if (await run('save', {id: editingId, title: $('title').value, source: $('source').value})) finishEdit(!editingId);
 });
 editor.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit();
@@ -370,5 +438,6 @@ bridge.onUpdate(data => {
   if (data.focusLibrary) $('library-tab').click();
 });
 updateControls();
-void run('library');
-search.focus();
+void run('library').then(data => {
+  if (data && document.activeElement === document.body) focusLibraryAction();
+});

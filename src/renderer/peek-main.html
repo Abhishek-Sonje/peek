@@ -23,28 +23,64 @@
     <section id="library" aria-labelledby="library-heading">
       <div class="heading">
         <h1 id="library-heading">Library</h1>
-        <div class="actions">
-          <button id="import">Import .txt files</button>
-          <button id="paste">Paste a script</button>
+        <div id="library-add-slot">
+          <div id="script-actions" class="actions">
+            <button id="paste">Paste a script</button>
+            <button id="import">Import .txt files</button>
+          </div>
         </div>
       </div>
-      <section id="model-setup" aria-labelledby="model-heading" hidden>
-        <div class="model-heading">
+      <section id="setup-guide" aria-labelledby="setup-heading" hidden>
+        <div class="setup-intro">
           <div>
-            <h2 id="model-heading">Parakeet for Voice Pace</h2>
-            <p id="model-status" class="note" aria-live="polite"></p>
+            <h2 id="setup-heading">Get ready to present</h2>
+            <p>Save a script and set up Voice Pace on this PC.</p>
           </div>
-          <div class="actions">
-            <button id="download-model" class="primary" type="button" hidden></button>
-            <button id="cancel-model-download" type="button" hidden>Cancel download</button>
+          <div class="setup-reader-preview" aria-hidden="true">
+            <div class="setup-preview-header">
+              <img src="./brand/eye.png" alt="">
+              <span class="setup-preview-grip"></span>
+            </div>
+            <p><span>When you're ready,</span> <strong>begin.</strong></p>
           </div>
         </div>
-        <div id="model-transfer" hidden>
-          <progress id="model-progress" aria-label="Parakeet download progress"></progress>
-          <span id="model-progress-text" aria-hidden="true"></span>
-        </div>
+        <ol class="setup-steps">
+          <li id="setup-script">
+            <span class="setup-step-number" aria-hidden="true">1</span>
+            <div class="setup-step-copy">
+              <h3>Add a script</h3>
+              <p id="setup-script-status">Paste your text or import a .txt file.</p>
+            </div>
+            <div id="setup-add-slot" class="setup-step-action"></div>
+          </li>
+          <li id="model-setup">
+            <span class="setup-step-number" aria-hidden="true">2</span>
+            <div class="setup-step-copy">
+              <h3>Download Parakeet</h3>
+              <p id="model-status" role="status"></p>
+              <p id="model-requirements">Voice Pace needs a dedicated Vulkan GPU. After setup, it works offline.</p>
+            </div>
+            <div class="setup-step-action actions">
+              <button id="download-model" class="primary" type="button" aria-describedby="model-status model-requirements" hidden></button>
+              <button id="cancel-model-download" type="button" hidden>Cancel download</button>
+            </div>
+            <div id="model-transfer" hidden>
+              <progress id="model-progress" aria-label="Parakeet download progress"></progress>
+              <span id="model-progress-text" aria-hidden="true"></span>
+            </div>
+          </li>
+          <li id="setup-present">
+            <span class="setup-step-number" aria-hidden="true">3</span>
+            <div class="setup-step-copy">
+              <h3>Present</h3>
+              <p id="setup-present-note">Add a script to continue.</p>
+              <p id="setup-presentation-status" role="status"></p>
+            </div>
+            <div id="setup-present-slot" class="setup-step-action"></div>
+          </li>
+        </ol>
       </section>
-      <div id="script-index">
+      <div id="script-index" hidden>
         <label for="search">Search titles</label>
         <input id="search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true"
           aria-controls="titles" placeholder="Search your scripts">

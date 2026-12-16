@@ -13,6 +13,7 @@ export const defaultSettings = {
   opacity: 96,
   transparency: 'system',
   pinHelp: false,
+  setupComplete: false,
 } as const;
 
 export type PeekSettings = {
@@ -24,6 +25,7 @@ export type PeekSettings = {
   opacity: number;
   transparency: 'system' | 'reduce';
   pinHelp: boolean;
+  setupComplete: boolean;
   shortcuts: ShortcutOverrides;
 };
 
@@ -41,6 +43,7 @@ function parseSettings(value: unknown): PeekSettings {
       input.opacity >= 80 && input.opacity <= 100 ? input.opacity : defaultSettings.opacity,
     transparency: input.transparency === 'reduce' ? 'reduce' : defaultSettings.transparency,
     pinHelp: input.pinHelp === true,
+    setupComplete: input.setupComplete === true,
     shortcuts: readShortcutOverrides(input.shortcuts),
   };
 }

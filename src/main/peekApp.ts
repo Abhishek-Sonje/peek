@@ -30,6 +30,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   let closing = false;
   let transitioning = false;
   let loadingScript = false;
+  let setupComplete = preferences.get().setupComplete;
   let importing: AbortController | undefined;
   let placed = false;
   let baseY: number | undefined;
@@ -129,6 +130,15 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
             try {
               const reading = await reader.load(entry.source, command === 'resume' ? 'resume-edit' : true);
               if ('error' in reading) return reading;
+              if (command === 'present' && !setupComplete && state?.phase === 'error') {
+                if (state.error === 'vulkan-unavailable') {
+                  return {error: 'Voice Pace needs a dedicated Vulkan GPU. Check your graphics driver and available GPU memory, then try Present again.'};
+                }
+                if (state.error === 'runtime-unavailable') {
+                  return {error: 'Peek could not start the bundled speech runtime. Reinstall Peek and try again.'};
+                }
+                return {error: 'Peek could not prepare the model. Reopen Peek and try Present again.'};
+              }
               active = {id: entry.id, source: entry.source, reading};
               if (fresh) reader.controlVoicePace('pace-wpm', preferences.get().defaultWpm);
               send(popup, {reading, state});
@@ -143,7 +153,11 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
         send(main, {...view, currentWpm});
         if (entry && !closing && (command === 'present' || command === 'resume') &&
             (options.inactiveRestore?.reveal ?? true)) revealReader(!options.inactiveRestore);
-        return {...view, currentWpm};
+        if (command === 'present' && !setupComplete && state?.phase === 'ready') {
+          setupComplete = true;
+          await preferences.update({setupComplete: true}).catch(() => {});
+        }
+        return {...view, currentWpm, setupComplete};
       });
     } finally {
       transitioning = false;
@@ -346,7 +360,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       if (main && contents === main.webContents) {
         switch (action) {
           case 'library': return {...await libraryView(), settings: preferences.get(), shortcuts: shortcuts(),
-            currentWpm: active ? state?.pace?.wpm : undefined, modelDownload: modelDownload?.snapshot()};
+            currentWpm: active ? state?.pace?.wpm : undefined, modelDownload: modelDownload?.snapshot(), setupComplete};
           case 'download-model': return {modelDownload: await modelDownload?.start()};
           case 'cancel-model-download': modelDownload?.cancel(); return {};
           case 'shortcut':
