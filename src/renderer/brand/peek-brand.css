@@ -1,0 +1,48 @@
+@font-face {
+  font-family: Inter;
+  src: url("./inter-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./jetbrains-mono-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --peek-ink: #0a0a0a;
+  --peek-muted: #6b6b70;
+  --peek-tertiary: #a1a1a6;
+  --peek-canvas: #fafafa;
+  --peek-paper: #fff;
+  --peek-control: #f5f5f7;
+  --peek-border: #e5e5e7;
+  --peek-ink-hover: #1f1f23;
+  --peek-signal: #ff4d1a;
+  --peek-text: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --peek-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.peek-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--peek-ink);
+  font-family: var(--peek-text);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.peek-mark {
+  display: block;
+  width: var(--peek-mark-size, 1.25em);
+  height: auto;
+  flex: none;
+}

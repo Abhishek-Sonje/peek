@@ -19,6 +19,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')},
   modelDownload?: ModelDownload) {
   const assets = join(root, 'src/renderer');
+  const icon = join(assets, 'brand/peek.png');
   const userData = app.getPath('userData');
   const library = createScriptLibrary(join(userData, 'scripts.json'));
   const preferences = await openPeekSettings(join(userData, 'settings.json'), device);
@@ -418,7 +419,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
 
   await createProtectedWindow(options => {
     popup = new BrowserWindow({
-      ...options, title: 'Peek Voice Pace', width: 700, height: popupHeight,
+      ...options, title: 'Peek reader', icon, width: 700, height: popupHeight,
       frame: false, resizable: false, transparent: true, backgroundColor: '#00000000',
       webPreferences: {...options.webPreferences, preload: join(assets, 'peek-preload.cjs'), backgroundThrottling: false},
     });
@@ -456,9 +457,9 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   await createProtectedWindow(options => {
     main = new BrowserWindow({
-      ...options, title: 'Peek', type: 'normal', skipTaskbar: false, alwaysOnTop: false,
+      ...options, title: 'Peek', icon, type: 'normal', skipTaskbar: false, alwaysOnTop: false,
       width: Math.min(area.width, 860), height: Math.min(area.height, 680), minWidth: 420, minHeight: 390,
-      backgroundColor: '#fbfcfe',
+      backgroundColor: '#ffffff',
       webPreferences: {...options.webPreferences, preload: join(assets, 'peek-preload.cjs')},
     });
     bind(main);

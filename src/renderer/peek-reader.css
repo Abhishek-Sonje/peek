@@ -1,4 +1,27 @@
-.voice-pace header { min-height: 24px; }
+:root:has(.voice-pace) { color-scheme: dark; }
+
+.voice-pace {
+  --ink: var(--peek-paper);
+  --muted: #c1c1c6;
+  --edge: #353538;
+  --control: #1f1f23;
+  --control-hover: #2b2b2e;
+  --control-active: #39393d;
+  --field: #161618;
+  --focus: var(--peek-paper);
+  --word-highlight: #29292c;
+  background: color-mix(in srgb, var(--peek-ink) var(--surface-opacity), transparent);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 22%);
+  font-family: var(--peek-text);
+}
+
+.voice-pace header { --peek-mark-size: 17px; min-height: 24px; }
+.voice-pace .drag-grip { background: var(--peek-tertiary); }
+.voice-pace .reading-target { background: var(--peek-tertiary); }
+.voice-pace .pace-word { color: var(--peek-tertiary); }
+.voice-pace #pace-reader [aria-current="true"] { color: var(--ink); }
+.voice-pace[data-speaking] #pace-reader [aria-current="true"] { color: var(--peek-signal); }
+.voice-pace[data-speaking] .reading-target { background: var(--peek-signal); }
 .voice-pace #pace-reader { height: 61px; }
 .voice-pace .pace-strip { font-size: var(--read-size, clamp(24px, 4.15vw, 32px)); inset-block-start: 13px; }
 .voice-pace[data-size="small"] { --read-size: 24px; }
@@ -11,18 +34,27 @@
   width: calc(100% - 42px);
   visibility: hidden;
   pointer-events: none;
-  font: 550 var(--read-size, clamp(24px, 4.15vw, 32px))/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font: 550 var(--read-size, clamp(24px, 4.15vw, 32px))/1.35 var(--peek-text);
   letter-spacing: -.022em;
 }
 #reader-main:focus { outline: none; }
 #reader-status { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
-#reader-status[data-error] { color: #912936; }
+#reader-status[data-error] { color: #ffd0cd; }
 .voice-pace #pace-controls { justify-content: start; }
 #pace-controls button { min-height: 27px; padding: 2px 8px; white-space: nowrap; }
 #mic { min-width: 74px; }
-#mic[aria-pressed="true"] { color: #145839; background: #e1f0e8; }
+#mic[aria-pressed="true"]::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: var(--peek-signal);
+  vertical-align: .12em;
+  content: "";
+}
 .speed { display: flex; gap: 3px; align-items: center; flex-shrink: 0; }
-#wpm { min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
+#wpm { min-width: 62px; text-align: center; font: 500 11px/1.35 var(--peek-mono); }
 #next { display: flex; align-items: center; gap: 6px; min-width: 0; margin-inline-start: auto; }
 #next-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 #next-title:not(:empty)::before { content: "· "; }

@@ -6,7 +6,7 @@ Peek is an offline English teleprompter for Windows and macOS. It will let a spe
 
 ## Windows x64 beta installer
 
-Install `Peek-Voice-Pace-0.1.0-beta.4-Windows-x64-Setup.exe` and open **Peek Voice Pace** from Start. In the Library, choose **Download Parakeet (477 MB)** to install the model inside Peek. You can use Voice Pace offline once the model is ready. Setup bundles the speech runtime and Silero VAD. Voice Pace requires a dedicated GPU with a working Vulkan driver and enough available graphics memory to load and warm the model. On systems with multiple dedicated Vulkan GPUs, Peek selects the one with the most free memory reported by the runtime.
+Install the Windows x64 setup and open **Peek** from Start. The earlier beta.4 installer was named `Peek-Voice-Pace-0.1.0-beta.4-Windows-x64-Setup.exe` and appeared in Start as **Peek Voice Pace**. In the Library, choose **Download Parakeet (477 MB)** to install the model inside Peek. You can use Voice Pace offline once the model is ready. Setup bundles the speech runtime and Silero VAD. Voice Pace requires a dedicated GPU with a working Vulkan driver and enough available graphics memory to load and warm the model. On systems with multiple dedicated Vulkan GPUs, Peek selects the one with the most free memory reported by the runtime.
 
 The beta uses the current reader profile at `%APPDATA%\Peek Live Reader - Voice Pace`. Scripts and preferences live there across installation, upgrades, and uninstall. The downloaded model is kept in `%LOCALAPPDATA%\Peek Voice Pace\models` across app updates. Close the development reader before opening the beta because they share a profile.
 
@@ -37,6 +37,10 @@ Node 24 LTS. The main-only electron-vite build warns that renderer/preload entri
 On the reference Windows laptop, run `npm run read:live` from this checkout. Paste one English script into the Peek window and choose **Load script**. When the local Parakeet model is ready, choose **Start** and begin reading. **Pause** releases the microphone and keeps your place. **Resume** listens again from that position. **Close** releases the microphone and shuts down the worker. The script is held in memory for the open window.
 
 The launcher uses the existing speech virtual environment, the verified Parakeet Q4 model and transcribe.cpp under `D:/PeekCache/handy-reference`, the GTX 1650 Ti Vulkan backend, and the default microphone. Set `PEEK_MIC_DEVICE` to an enumerated input ID if needed. For different local asset locations, set `PEEK_PYTHON`, `PEEK_TRANSCRIBE_PYTHONPATH`, or `PEEK_PARAKEET_MODEL`. This development entry point requests Windows capture protection before displaying the reader.
+
+## Design
+
+The [Peek design system](docs/peek_design.md) covers the desktop branding and the future landing page. Inter and JetBrains Mono are bundled with their SIL Open Font Licenses so the desktop UI can load them offline.
 
 ## Voice Pace behavior
 

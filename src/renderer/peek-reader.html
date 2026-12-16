@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
-  <title>Peek Voice Pace</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'">
+  <title>Peek reader</title>
   <link rel="stylesheet" href="./live-reading.css">
   <link rel="stylesheet" href="./voice-pace.css">
+  <link rel="stylesheet" href="./brand/peek-brand.css">
   <link rel="stylesheet" href="./peek-reader.css">
   <script src="./pace-strip.js" defer></script>
   <script src="./reader-lines.js" defer></script>
@@ -14,7 +15,7 @@
 </head>
 <body class="voice-pace script-loaded">
   <header>
-    <span class="app-name">Peek</span>
+    <img class="peek-mark" src="./brand/eye.png" alt="Peek">
     <span class="drag-grip" title="Drag the popup to align with your webcam" aria-hidden="true"></span>
     <p id="reader-status" role="status"></p>
   </header>

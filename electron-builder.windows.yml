@@ -1,6 +1,6 @@
 appId: app.peek.voicepace
-productName: Peek Voice Pace
-artifactName: Peek-Voice-Pace-${version}-Windows-${arch}-Setup.${ext}
+productName: Peek
+artifactName: Peek-${version}-Windows-${arch}-Setup.${ext}
 directories:
   output: release
 files:
@@ -19,10 +19,12 @@ extraResources:
       - Parakeet-LICENSE.txt
       - Parakeet-NOTICE.txt
 win:
+  icon: src/renderer/brand/peek.png
   target:
     - target: nsis
       arch: [x64]
 nsis:
+  shortcutName: Peek
   oneClick: true
   perMachine: false
   deleteAppDataOnUninstall: false

@@ -160,6 +160,7 @@ function showHints() {
 function draw() {
   const pace = script ? state?.pace : undefined;
   if (pace) strip.show(pace);
+  document.body.toggleAttribute('data-speaking', Boolean(pace?.speaking));
   const mic = script ? state?.mic ?? 'off' : 'off';
   const retryMic = mic === 'off' && state?.micRetry === 'available';
   $('mic').textContent = {on: 'Mic on', off: retryMic ? 'Retry mic' : 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
@@ -309,4 +310,10 @@ bridge.onUpdate(update);
 new ResizeObserver(() => { if (script) lines.layout(script.words); }).observe(main);
 showHints();
 void bridge.request('reader').then(update);
+void document.fonts.ready.then(() => {
+  if (script) {
+    layout();
+    draw();
+  }
+});
 main.focus();

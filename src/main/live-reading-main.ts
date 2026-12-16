@@ -16,12 +16,13 @@ async function open() {
   const phraseExperiment = !voicePaceExperiment && process.argv.includes('--phrase-experiment');
   const slidingExperiment = !voicePaceExperiment && !phraseExperiment && process.argv.includes('--sliding-experiment');
   const cueExperiment = !voicePaceExperiment && !phraseExperiment && !slidingExperiment && process.argv.includes('--cue-experiment');
-  const title = voicePaceExperiment ? 'Peek Live Reader - Voice Pace' : phraseExperiment ? 'Peek Live Reader - Phrase Guide'
+  // Keep the existing profile name for installed and development Voice Pace builds.
+  const profileName = voicePaceExperiment ? 'Peek Live Reader - Voice Pace' : phraseExperiment ? 'Peek Live Reader - Phrase Guide'
     : slidingExperiment ? 'Peek Live Reader - Sliding Highlight'
     : cueExperiment ? 'Peek Live Reader - Cue Experiment' : 'Peek Live Reader';
-  app.setName(title);
+  app.setName(voicePaceExperiment ? 'Peek' : profileName);
   const dataOverride = app.commandLine.getSwitchValue('user-data-dir');
-  app.setPath('userData', dataOverride ? resolve(dataOverride) : join(app.getPath('appData'), title));
+  app.setPath('userData', dataOverride ? resolve(dataOverride) : join(app.getPath('appData'), profileName));
   if (voicePaceExperiment && !app.requestSingleInstanceLock()) {
     app.exit(0);
     return;
@@ -107,7 +108,7 @@ async function open() {
   const width = Math.min(area.width, 620);
   await createProtectedWindow(options => {
     window = new BrowserWindow({
-      ...options, title, x: area.x + Math.floor((area.width - width) / 2), y: area.y + 8,
+      ...options, title: profileName, x: area.x + Math.floor((area.width - width) / 2), y: area.y + 8,
       width, height: 270, frame: false, resizable: false,
       webPreferences: {...options.webPreferences, preload: join(assets, 'live-reading-preload.cjs')},
     });
