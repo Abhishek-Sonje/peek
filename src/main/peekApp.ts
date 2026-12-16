@@ -19,7 +19,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')},
   modelDownload?: ModelDownload) {
   const assets = join(root, 'src/renderer');
-  const icon = join(assets, 'brand/peek.png');
+  const icon = join(assets, 'brand/peek-app-icon.png');
   const userData = app.getPath('userData');
   const library = createScriptLibrary(join(userData, 'scripts.json'));
   const preferences = await openPeekSettings(join(userData, 'settings.json'), device);

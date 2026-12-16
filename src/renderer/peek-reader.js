@@ -75,7 +75,8 @@ function layout() {
 
 function sizePopup() {
   const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
-  const height = document.querySelector('header').offsetHeight + main.offsetHeight + 12;
+  const frame = getComputedStyle(document.body);
+  const height = Math.ceil(main.getBoundingClientRect().bottom + parseFloat(frame.bottom) + parseFloat(frame.borderBottomWidth));
   if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen) return;
   requestedHeight = {height, panelOpen};
   void bridge.request('resize', requestedHeight);
