@@ -12,7 +12,6 @@ import type {ParakeetModelRef} from '../shared/speech';
 async function open() {
   if (process.platform !== 'win32') throw Error('This local reader is available on Windows.');
   const packaged = app.isPackaged;
-  if (packaged) process.env.PEEK_ALIGNED_PAUSE ??= '1';
   const voicePaceExperiment = packaged || process.argv.includes('--voice-pace-experiment');
   const phraseExperiment = !voicePaceExperiment && process.argv.includes('--phrase-experiment');
   const slidingExperiment = !voicePaceExperiment && !phraseExperiment && process.argv.includes('--sliding-experiment');

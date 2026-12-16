@@ -45,7 +45,7 @@ function locateTail(tokens: readonly MatchToken[], text: string, anchor: number)
   if (typeof fallback === 'number' && Math.abs(fallback - anchor) <= fallbackWordRadius) return fallback;
 }
 
-export function createVoicePace(alignedPause = process.env.PEEK_ALIGNED_PAUSE === '1') {
+export function createVoicePace(alignedPause = false) {
   let script: PreparedScript | undefined;
   let burstStart = 0;
   const paragraphs: Paragraph[] = [];

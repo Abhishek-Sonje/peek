@@ -38,6 +38,12 @@ On the reference Windows laptop, run `npm run read:live` from this checkout. Pas
 
 The launcher uses the existing speech virtual environment, the verified Parakeet Q4 model and transcribe.cpp under `D:/PeekCache/handy-reference`, the GTX 1650 Ti Vulkan backend, and the default microphone. Set `PEEK_MIC_DEVICE` to an enumerated input ID if needed. For different local asset locations, set `PEEK_PYTHON`, `PEEK_TRANSCRIBE_PYTHONPATH`, or `PEEK_PARAKEET_MODEL`. This development entry point requests Windows capture protection before displaying the reader.
 
+## Voice Pace behavior
+
+Voice Pace moves at the selected WPM while it detects speech. During a pause it holds the reading position and can use the recent speech to settle on a nearby word. Speech resuming, manual navigation, or pausing the microphone clears a pending correction. Reaching the final word caps the marker there. Use **Mic** or **F7** to stop listening.
+
+The installed app and the normal development launch (`npm start`) use aligned pause correction. To compare with the earlier pause matcher in a development checkout, set `PEEK_ALIGNED_PAUSE=0` before launching.
+
 ## Speech development
 
 An isolated Python 3.12 environment and pinned packages are in speech/uv.lock. This run installed uv under D:/PeekCache/tools and managed Python under D:/PeekCache/python; it did not replace the default Python. Large caches/models use D:/PeekCache (about 254 GiB free at start).

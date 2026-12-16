@@ -71,12 +71,12 @@ function mapEditedWord(before: PreparedScript, after: PreparedScript, held: numb
 export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId: string,
   publish: (state: ReaderState) => void,
   options: {cueExperiment?: boolean; slidingExperiment?: boolean; phraseExperiment?: boolean;
-    voicePaceExperiment?: boolean; currentDevice?: () => string; now?: () => number} = {}) {
+    voicePaceExperiment?: boolean; alignedPause?: boolean; currentDevice?: () => string; now?: () => number} = {}) {
   const now = options.now ?? (() => performance.now());
   const cue = options.cueExperiment ? createReaderCue() : undefined;
   const slider = options.slidingExperiment ? createSlidingHighlight() : undefined;
   const {phraseExperiment} = options;
-  const voicePace = options.voicePaceExperiment ? createVoicePace() : undefined;
+  const voicePace = options.voicePaceExperiment ? createVoicePace(options.alignedPause) : undefined;
   const trace = voicePace ? createPauseTrace(process.env.PEEK_TRACE_DIR) : undefined;
   let showVoicePace = Boolean(voicePace);
   let micTransition: 'starting' | 'stopping' | undefined;

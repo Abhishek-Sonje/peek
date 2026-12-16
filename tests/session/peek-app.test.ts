@@ -27,6 +27,7 @@ vi.mock('node:fs/promises', async importOriginal => {
 vi.mock('electron', async () => {
   const {EventEmitter} = await import('node:events');
   const application = Object.assign(new EventEmitter(), {getPath: vi.fn(), exit: vi.fn()});
+  Object.defineProperty(application, 'isPackaged', {configurable: true, get: () => false});
   const windows: Window[] = [];
   class Window extends EventEmitter {
     static getAllWindows() {return windows;}
@@ -103,6 +104,8 @@ async function withPeek(run: (context: {
     stop: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
     onUpdate() {return () => {};},
+    onActivity: vi.fn(() => () => {}),
+    onPauseTail: vi.fn(() => () => {}),
     onError() {return () => {};},
   };
   const windows = BrowserWindow.getAllWindows();
@@ -126,6 +129,44 @@ async function withPeek(run: (context: {
     await rm(dir, {recursive: true, force: true});
   }
 }
+
+test.each([
+  {name: 'normal development launch', packaged: false, override: undefined, quiet: 8, settled: 6},
+  {name: 'development comparison', packaged: false, override: '0', quiet: 10, settled: 5},
+  {name: 'packaged launch', packaged: true, override: '0', quiet: 8, settled: 6},
+])('$name settles the reader during a speech pause', async ({packaged, override, quiet, settled}) => {
+  const isPackaged = vi.spyOn(app, 'isPackaged', 'get').mockReturnValue(packaged);
+  vi.stubEnv('PEEK_ALIGNED_PAUSE', override);
+  try {
+    await withPeek(async ({popup, main, request, speech}) => {
+      const source = 'The morning train arrived as heavy rain began. I found a window seat and watched the lights fade.';
+      const {id} = await request(main, 'save', {title: 'Pause test', source});
+      await request(main, 'present', {id});
+      await request(popup, 'mic');
+
+      const {runId} = vi.mocked(speech.start).mock.calls[0][0];
+      const [activity] = vi.mocked(speech.onActivity!).mock.calls[0];
+      const [tail] = vi.mocked(speech.onPauseTail!).mock.calls[0];
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);
+      try {
+        activity({runId, speaking: true, audioEndMs: 0});
+        clock.mockReturnValue(5000);
+        activity({runId, speaking: false, audioEndMs: 4000});
+        expect(await request(popup, 'reader')).toMatchObject({state: {displayWordIndex: quiet}});
+        tail({runId, quietAtMs: 4000, text: 'um the morning train arrived as heavy rein'});
+        clock.mockReturnValue(6000);
+        expect(await request(popup, 'reader')).toMatchObject({
+          state: {mic: 'on', displayWordIndex: settled, pace: {speaking: false}},
+        });
+      } finally {
+        clock.mockRestore();
+      }
+    });
+  } finally {
+    isPackaged.mockRestore();
+    vi.unstubAllEnvs();
+  }
+});
 
 test.each(restoreCases)('$restore reconciles saved words after $name', async ({restore, source, saved, held, target, restarted}) => {
   await withPeek(async ({popup, main, request, press, speech}) => {

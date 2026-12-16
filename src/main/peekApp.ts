@@ -46,7 +46,11 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     if (loadingScript) return;
     send(popup, {state});
     if (active && speedChanged) send(main, {currentWpm: next.pace?.wpm});
-  }, {voicePaceExperiment: true, currentDevice: () => preferences.get().deviceId});
+  }, {
+    voicePaceExperiment: true,
+    alignedPause: app.isPackaged || process.env.PEEK_ALIGNED_PAUSE !== '0',
+    currentDevice: () => preferences.get().deviceId,
+  });
 
   function send(window: BrowserWindow | undefined, message: object) {
     if (window && !window.isDestroyed()) window.webContents.send('peek:update', message);
