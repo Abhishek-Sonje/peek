@@ -23,4 +23,8 @@ test('the voice-paced strip evens out travel without losing the reading position
   expect(result.paused).toBeCloseTo(result.beforePause, 2);
   expect(result.resumed).toBeCloseTo(result.paused, 2);
   expect(result.reducedMotion).toBeCloseTo(result.jumpCenter, 2);
+  expect(result.wrappedLines).toBe(2);
+  expect(result.wrappedWordOffset).toBeCloseTo(0, 1);
+  expect(result.upcomingVisible).toBe(true);
+  expect(result.paragraphOffset).toBeCloseTo(0, 1);
 }, 20_000);

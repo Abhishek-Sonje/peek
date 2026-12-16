@@ -80,6 +80,23 @@ function replay(source) {
     }
   }
 
+  viewport.closest('.voice-pace').dataset.size = 'large';
+  const longText = 'Extraordinaryinternationalcollaborationinitiative';
+  reader.layout([{text: 'Start'}, {text: longText}, {text: 'Next paragraph', startsParagraph: true}]);
+  show(1, false, 3);
+  const longWord = strip.querySelector('[aria-current="true"]');
+  const range = document.createRange();
+  range.selectNodeContents(longWord.firstElementChild);
+  const wrappedLines = new Set([...range.getClientRects()].map(rect => rect.y)).size;
+  const markerOffset = word => {
+    const box = word.getBoundingClientRect();
+    return (box.left + box.right) / 2 - viewport.getBoundingClientRect().left - screenCenter;
+  };
+  const wrappedWordOffset = markerOffset(longWord);
+  const upcomingVisible = strip.children[2].getBoundingClientRect().left < viewport.getBoundingClientRect().right;
+  show(2, false, 4, true);
+  const paragraphOffset = markerOffset(strip.querySelector('[aria-current="true"]'));
+
   return {
     slow: ordered[Math.floor(ordered.length * 0.1)],
     fast: ordered[Math.floor(ordered.length * 0.9)],
@@ -89,6 +106,7 @@ function replay(source) {
     lastCenter: screenCenter - centers.at(-1),
     jumpCenter: screenCenter - centers[5],
     markedSpeedRatio: Math.max(...markedSpeeds) / Math.min(...markedSpeeds),
+    wrappedLines, wrappedWordOffset, upcomingVisible, paragraphOffset,
   };
 }
 

@@ -17,7 +17,7 @@
   <header>
     <img class="peek-mark" src="./brand/eye.png" alt="Peek">
     <span class="drag-grip" title="Drag the popup to align with your webcam" aria-hidden="true"></span>
-    <p id="reader-status" role="status"></p>
+    <p id="reader-status" role="status">Mic off</p>
   </header>
   <main id="reader-main" tabindex="-1" aria-label="Voice Pace reader">
     <div id="pace-reader" aria-label="Script reading point">
@@ -26,7 +26,7 @@
     </div>
     <div id="reader" aria-hidden="true"><div></div><div></div></div>
     <footer id="pace-controls" aria-label="Reader controls">
-      <button id="mic" type="button" aria-pressed="false">Mic off</button>
+      <button id="mic" type="button" aria-label="Microphone" aria-describedby="reader-status" aria-pressed="false">Start mic</button>
       <div class="speed" role="group" aria-label="Current reader speed">
         <button id="slower" type="button" aria-label="Decrease speed by 5 WPM">−</button>
         <output id="wpm">150 WPM</output>
@@ -35,6 +35,7 @@
       <button id="next" type="button" disabled><span>Next</span><span id="next-title"></span></button>
       <button id="more" type="button" aria-controls="commands" aria-expanded="false">More</button>
     </footer>
+    <p id="reader-notice" role="status"></p>
     <section id="commands" aria-label="More reader commands" hidden>
       <button id="find">Find script <kbd>Ctrl+K</kbd></button>
       <button id="restart">Restart <kbd>Ctrl+Home</kbd></button>
@@ -54,15 +55,19 @@
       </div>
       <dl id="legend-keys"></dl>
     </section>
-    <section id="finder" aria-labelledby="finder-heading" hidden>
+    <section id="finder" role="dialog" aria-modal="true" aria-labelledby="finder-heading" hidden>
       <div class="panel-heading">
         <h1 id="finder-heading">Find script</h1>
-        <button id="cancel-find" type="button" tabindex="-1">Cancel <kbd>Esc</kbd></button>
       </div>
       <input id="finder-search" type="search" aria-label="Search script titles" role="combobox"
-        aria-expanded="true" aria-autocomplete="list" aria-controls="finder-results" placeholder="Search titles">
+        aria-expanded="false" aria-autocomplete="list" aria-controls="finder-results" placeholder="Search titles">
       <ol id="finder-results" role="listbox" aria-label="Scripts in reading order"></ol>
       <p id="finder-empty" hidden></p>
+      <p id="finder-notice" role="status"></p>
+      <div class="finder-actions">
+        <button id="cancel-find" type="button">Cancel <kbd aria-hidden="true">Esc</kbd></button>
+        <button id="open-script" type="button" disabled>Open script</button>
+      </div>
     </section>
   </main>
 </body>

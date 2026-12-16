@@ -3,11 +3,15 @@ const bridge = window.peek;
 const main = $('reader-main');
 const footer = $('pace-controls');
 const more = $('more');
+const viewport = $('pace-reader');
 const finder = $('finder');
 const finderSearch = $('finder-search');
+const finderResults = $('finder-results');
+const openScript = $('open-script');
+const cancelFind = $('cancel-find');
 const legend = $('legend');
 const menu = $('commands');
-const strip = createPaceStrip($('pace-reader'));
+const strip = createPaceStrip(viewport);
 const lines = createReaderLines($('reader'));
 const errors = {
   'model-invalid': 'Local speech assets unavailable. Reinstall Peek if installed.',
@@ -18,20 +22,31 @@ const errors = {
   overloaded: 'Speech worker fell behind. Try again.',
   'worker-exited': 'Speech worker stopped. Reopen Peek.',
 };
-const titleList = createScriptTitleList(finderSearch, $('finder-results'), $('finder-empty'), {
-  emptyText: 'Add a script in the main app.',
-  accept: id => run('choose', {id}),
+const titleList = createScriptTitleList(finderSearch, finderResults, $('finder-empty'), {
+  emptyText: 'No scripts yet. Add one in the Library.',
+  select(selection) {
+    finderSelection = selection;
+    finderSearch.setAttribute('aria-expanded', String(Boolean(selection)));
+    drawFinder();
+  },
+  accept: chooseScript,
 });
 let state;
 let script;
 let next;
 let currentId;
 let scripts = [];
+let finderSelection;
+let finderReturnFocus;
 let busy = false;
 let pinned = false;
+let hasSpoken = false;
+let lastWordReached = false;
 let readerError = '';
 let editNotice = '';
 let revealFrame;
+let requestedHeight;
+let readingWidth;
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let shortcuts = [
   {id: 'mic', name: 'Start or pause', key: 'F7'},
@@ -60,8 +75,10 @@ function layout() {
 
 function sizePopup() {
   const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
-  const height = panelOpen ? document.querySelector('header').offsetHeight + main.offsetHeight + 12 : 0;
-  void bridge.request('resize', height);
+  const height = document.querySelector('header').offsetHeight + main.offsetHeight + 12;
+  if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen) return;
+  requestedHeight = {height, panelOpen};
+  void bridge.request('resize', requestedHeight);
 }
 
 function update(data) {
@@ -92,6 +109,8 @@ function update(data) {
   }
   if ('reading' in data) {
     script = data.reading;
+    hasSpoken = false;
+    lastWordReached = false;
     editNotice = script?.restartedAfterEdit ? 'Script changed. Restarted at the beginning.' : '';
     layout();
   }
@@ -101,8 +120,8 @@ function update(data) {
   }
   if (data.error) readerError = data.error;
   if (data.closeCommands) {
-    showMenu(false, false);
-    legend.hidden = !pinned;
+    if (!menu.hidden) showMenu(false);
+    if (finder.hidden) legend.hidden = !pinned;
   }
   if (data.finderOpen !== undefined) showFinder(data.finderOpen, data.restoreReaderFocus);
   if (data.focusFinder) finderSearch.focus();
@@ -118,7 +137,6 @@ function update(data) {
     }
   }
   draw();
-  if (data.settings || data.closeCommands) sizePopup();
 }
 
 function label(key) {
@@ -133,7 +151,7 @@ function hint(id) {
 
 function showHints() {
   for (const button of menu.querySelectorAll('button')) button.querySelector('kbd').textContent = hint(button.id);
-  $('cancel-find').querySelector('kbd').textContent = hint('dismiss');
+  cancelFind.querySelector('kbd').textContent = hint('dismiss');
   for (const id of ['mic', 'slower', 'faster', 'next']) {
     const button = $(id);
     const keys = id === 'mic' ? ['mic', 'readerMic'] : [id];
@@ -157,26 +175,44 @@ function showHints() {
   }));
 }
 
+function drawFinder() {
+  openScript.disabled = busy || !finderSelection;
+  const label = finderSelection && finderSelection.id === currentId ? 'Return to script' : 'Open script';
+  if (openScript.textContent !== label) openScript.textContent = label;
+  if ($('finder-notice').textContent !== readerError) $('finder-notice').textContent = readerError;
+}
+
 function draw() {
   const pace = script ? state?.pace : undefined;
   if (pace) strip.show(pace);
-  document.body.toggleAttribute('data-speaking', Boolean(pace?.speaking));
   const mic = script ? state?.mic ?? 'off' : 'off';
+  hasSpoken = mic === 'on' && (hasSpoken || Boolean(pace?.speaking));
+  lastWordReached = Boolean(pace?.atEnd && (lastWordReached || pace.wordIndex > 0 || pace.speaking));
+  document.body.toggleAttribute('data-speaking', mic === 'on' && Boolean(pace?.speaking && !pace.atEnd));
   const retryMic = mic === 'off' && state?.micRetry === 'available';
-  $('mic').textContent = {on: 'Mic on', off: retryMic ? 'Retry mic' : 'Mic off', starting: 'Opening mic…', stopping: 'Closing mic…'}[mic];
-  $('mic').setAttribute('aria-pressed', String(mic === 'on'));
-  $('mic').title = (mic === 'on' ? 'Pause and release microphone' : retryMic ? 'Retry the selected microphone' : 'Start listening') + ' · ' + hint('mic') + ' / ' + hint('readerMic');
-  $('mic').disabled = !script || busy || mic === 'starting' || mic === 'stopping' ||
-    state?.phase === 'completed' || (state?.phase === 'error' && !retryMic);
+  const micButton = $('mic');
+  const micLabel = {on: 'Pause mic', off: retryMic ? 'Retry mic' : 'Start mic', starting: 'Starting mic…', stopping: 'Stopping mic…'}[mic];
+  if (micButton.textContent !== micLabel) micButton.textContent = micLabel;
+  micButton.setAttribute('aria-pressed', String(mic === 'on'));
+  micButton.title = micLabel + ' · ' + hint('mic') + ' / ' + hint('readerMic');
+  micButton.disabled = !script || busy || state?.phase === 'completed' || (state?.phase === 'error' && !retryMic);
+  micButton.setAttribute('aria-disabled', String(mic === 'starting' || mic === 'stopping'));
+  const status = $('reader-status');
+  const micStatus = {
+    on: lastWordReached ? 'Last word · mic on' : !pace?.speaking && hasSpoken ? 'Holding · mic on' : 'Listening',
+    off: lastWordReached ? 'Last word · mic off' : 'Mic off',
+    starting: 'Starting mic…',
+    stopping: 'Stopping mic…',
+  }[mic];
+  if (status.textContent !== micStatus) status.textContent = micStatus;
+  status.toggleAttribute('data-listening', mic === 'on');
   const errorText = state?.micRetry === 'stop-failed'
     ? 'Could not confirm the microphone stopped. Reopen Peek.'
-    : readerError || errors[state?.error] || '';
-  const status = $('reader-status');
+    : (finder.hidden && readerError) || errors[state?.error] || '';
+  const notice = $('reader-notice');
   const message = errorText && editNotice ? errorText + ' ' + editNotice : errorText || editNotice;
-  if (status.textContent !== message) {
-    status.textContent = message;
-    status.toggleAttribute('data-error', Boolean(errorText));
-  }
+  if (notice.textContent !== message) notice.textContent = message;
+  notice.toggleAttribute('data-error', Boolean(errorText));
   const speed = (pace?.wpm ?? 150) + ' WPM';
   if ($('wpm').textContent !== speed) $('wpm').textContent = speed;
   $('slower').disabled = !script || pace?.wpm <= 80;
@@ -184,13 +220,14 @@ function draw() {
   $('faster').disabled = !script || pace?.wpm >= 300;
   $('faster').title = hint('faster');
   $('next').disabled = !next || busy;
-  $('next-title').textContent = next?.title ?? '';
+  if ($('next-title').textContent !== (next?.title ?? '')) $('next-title').textContent = next?.title ?? '';
   $('next').title = next ? 'Next · ' + next.title + ' · ' + hint('next') : 'End of the reading list';
   $('restart').disabled = !script;
   $('line-up').disabled = lines.adjacentLine(pace?.wordIndex, -1) === undefined;
   $('line-down').disabled = lines.adjacentLine(pace?.wordIndex, 1) === undefined;
   $('paragraph-up').disabled = !pace?.paragraph;
   $('paragraph-down').disabled = !pace || pace.paragraph + 1 >= pace.paragraphCount;
+  if (!finder.hidden) drawFinder();
 }
 
 async function run(action, value) {
@@ -220,6 +257,7 @@ const commands = {
   find: ['find'], 'cancel-find': ['dismiss-find'],
 };
 for (const [id, command] of Object.entries(commands)) $(id).onclick = () => {
+  if ($(id).getAttribute('aria-disabled') === 'true') return;
   if (!menu.hidden) showMenu(false);
   void run(...command);
 };
@@ -249,28 +287,40 @@ function showLegend(open) {
 
 function showFinder(open, restoreFocus) {
   if (!open && finder.hidden) return;
+  if (open) finderReturnFocus = document.activeElement;
   finder.hidden = !open;
-  footer.inert = open;
+  viewport.hidden = footer.hidden = $('reader-notice').hidden = open;
+  readerError = '';
   if (open) {
     showMenu(false, false);
     legend.hidden = true;
     finderSearch.value = '';
     titleList.update(scripts, currentId, currentId);
-    finderSearch.focus();
+    finderSearch.focus({preventScroll: true});
+    finderResults.querySelector('[aria-selected="true"]')?.scrollIntoView({block: 'nearest'});
   } else {
     legend.hidden = !pinned;
-    if (restoreFocus) main.focus();
+    if (restoreFocus) {
+      const target = finderReturnFocus;
+      (target && (footer.contains(target) || target === main) && !target.disabled ? target : main).focus();
+    }
+    finderReturnFocus = undefined;
   }
   sizePopup();
 }
 
+function chooseScript(id) {
+  if (id && !finder.hidden) void run('choose', {id});
+}
+
+openScript.onclick = () => chooseScript(finderSelection?.id);
 more.onclick = () => showMenu(menu.hidden);
 $('help').onclick = () => showLegend(!menu.hidden || legend.hidden);
 $('close-legend').onclick = () => showLegend(false);
 $('pin').onclick = () => { void run('pin', !pinned); };
 
 function dismiss() {
-  if (!finder.hidden) $('cancel-find').click();
+  if (!finder.hidden) cancelFind.click();
   else if (!menu.hidden) showMenu(false);
   else if (!legend.hidden) showLegend(false);
 }
@@ -286,7 +336,11 @@ document.addEventListener('keydown', event => {
   if (event.isComposing || event.defaultPrevented || event.metaKey || event.getModifierState('AltGraph')) return;
   if (!finder.hidden && event.key === 'Tab') {
     event.preventDefault();
-    (document.activeElement === finderSearch ? $('cancel-find') : finderSearch).focus();
+    const controls = [finderSearch, cancelFind, openScript].filter(control => !control.disabled);
+    const index = controls.indexOf(document.activeElement);
+    const step = event.shiftKey ? -1 : 1;
+    const nextIndex = index < 0 && event.shiftKey ? controls.length - 1 : (index + step + controls.length) % controls.length;
+    controls[nextIndex].focus();
     return;
   }
   const binding = shortcuts.find(entry => entry.key === eventKey(event) && (!entry.global || entry.unavailable));
@@ -306,8 +360,21 @@ document.addEventListener('keydown', event => {
   if (!event.repeat) button.click();
 });
 
+document.addEventListener('pointerdown', event => {
+  if (!menu.hidden && !menu.contains(event.target) && !more.contains(event.target)) showMenu(false, false);
+});
+
 bridge.onUpdate(update);
-new ResizeObserver(() => { if (script) lines.layout(script.words); }).observe(main);
+new ResizeObserver(([{contentRect}]) => {
+  if (readingWidth !== contentRect.width) {
+    readingWidth = contentRect.width;
+    if (script) {
+      lines.layout(script.words);
+      draw();
+    }
+  }
+  sizePopup();
+}).observe(main);
 showHints();
 void bridge.request('reader').then(update);
 void document.fonts.ready.then(() => {

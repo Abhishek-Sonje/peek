@@ -33,7 +33,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   let setupComplete = preferences.get().setupComplete;
   let importing: AbortController | undefined;
   let placed = false;
-  let baseY: number | undefined;
+  let readerHeight = popupHeight;
+  let panelShift = 0;
   let finder: {wasVisible: boolean; foreground?: string} | undefined;
   let hotkeys: ReturnType<typeof createWindowsReaderControls> | undefined;
   let unavailable = new Set<string>();
@@ -78,10 +79,12 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   function positionPopup() {
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const width = Math.min(700, area.width);
-    const y = preferences.get().placement === 'bottom' ? area.y + area.height - popupHeight - 8 : area.y + 8;
-    popup.setBounds({x: area.x + Math.floor((area.width - width) / 2), y, width, height: popupHeight});
+    const height = Math.min(readerHeight, area.height);
+    const inset = Math.min(8, area.height - height);
+    const y = preferences.get().placement === 'bottom' ? area.y + area.height - height - inset : area.y + inset;
+    panelShift = 0;
+    popup.setBounds({x: area.x + Math.floor((area.width - width) / 2), y, width, height});
     placed = true;
-    baseY = undefined;
   }
 
   function revealReader(focus: boolean) {
@@ -192,15 +195,17 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     return {settings};
   }
 
-  function resizePopup(height: unknown) {
+  function resizePopup({height, panelOpen}: {height?: unknown; panelOpen?: unknown}) {
     if (typeof height !== 'number' || !Number.isFinite(height)) return;
     const bounds = popup.getBounds();
     const area = screen.getDisplayMatching(bounds).workArea;
-    const target = Math.max(popupHeight, Math.min(Math.ceil(height), 440, area.height));
-    if (target > popupHeight) baseY ??= bounds.y;
-    const y = Math.max(area.y, Math.min(baseY ?? bounds.y, area.y + area.height - target));
+    const target = Math.min(Math.max(popupHeight, Math.ceil(height)), 440, area.height);
+    // Preserve the compact reader's position, including any drag while a panel is open.
+    const anchorY = bounds.y - panelShift;
+    const y = Math.max(area.y, Math.min(anchorY, area.y + area.height - target));
+    panelShift = panelOpen === true ? y - anchorY : 0;
+    if (panelOpen !== true) readerHeight = target;
     if (y !== bounds.y || target !== bounds.height) popup.setBounds({...bounds, y, height: target});
-    if (target === popupHeight) baseY = undefined;
   }
 
   function dismissFinder(accepted: boolean, restoreFocus = true) {
@@ -235,7 +240,6 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       }
       const view = viewOf(scripts);
       if (!placed) positionPopup();
-      resizePopup(343);
       popup.show();
       if (foreground) hotkeys?.focus();
       else popup.focus();
@@ -402,7 +406,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       if (popup && contents === popup.webContents) {
         if (action === 'reader') return {...await libraryView(), state, reading: active?.reading ?? null,
           settings: preferences.get(), shortcuts: shortcuts()};
-        if (action === 'resize') { resizePopup(argument); return; }
+        if (action === 'resize') { resizePopup(detail); return; }
         if (action === 'pin') return await changeSettings({pinHelp: argument === true});
         if (action === 'find') { await findScript(); return; }
         if (action === 'dismiss-find' && !transitioning) { dismissFinder(false); return; }
@@ -448,6 +452,10 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       void showMain().catch(() => {});
     });
     popup.on('minimize', () => { void hideReader().catch(() => {}); });
+    popup.on('blur', () => {
+      if (finder) dismissFinder(false, false);
+      send(popup, {closeCommands: true});
+    });
     const visibility = (visible: boolean) => {
       send(popup, {visible});
       hotkeys?.setVisible(visible);

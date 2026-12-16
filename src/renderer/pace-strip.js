@@ -72,7 +72,7 @@ function createPaceStrip(viewport) {
   }
 
   function paint(now) {
-    if (!pace || !centers.length || viewport.hidden) return;
+    if (!pace || centers.length !== words.length || !words[pace.wordIndex] || viewport.hidden) return;
     const elapsed = moving() ? Math.max(0, performance.timeOrigin + now - pace.sampledAt) : 0;
     const position = Math.min(centers.length - 1, pace.position + elapsed * pace.wpm / 60_000);
     const center = reduceMotion() ? centers[pace.wordIndex] : centerAt(position);
@@ -116,13 +116,16 @@ function createPaceStrip(viewport) {
         if (index) content.append(' ');
         const element = document.createElement('span');
         element.className = 'pace-word';
-        element.textContent = word.text;
+        const text = document.createElement('span');
+        text.textContent = word.text;
+        element.append(text);
         if (index && word.startsParagraph) element.classList.add('paragraph-start');
         content.append(element);
         return element;
       });
       strip.replaceChildren(content);
-      measure();
+      if (viewport.hidden) centers = motionCenters = slopes = [];
+      else measure();
     },
     show(next) {
       const uninterrupted = moving() && next?.speaking && !next.atEnd && next.jumpCount === pace.jumpCount;
