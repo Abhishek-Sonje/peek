@@ -169,13 +169,16 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     const handle = main.getNativeWindowHandle().readBigUInt64LE().toString();
     importing = new AbortController();
     try {
-      const {stdout} = await promisify(execFile)(helperExecutable, [helpers.picker, handle],
-        {windowsHide: true, encoding: 'utf8', signal: importing.signal, maxBuffer: 1_048_576});
-      const files: unknown = JSON.parse(stdout);
-      if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) throw Error('Invalid picker response');
+      let files: unknown;
+      try {
+        const {stdout} = await promisify(execFile)(helperExecutable, [helpers.picker, handle],
+          {windowsHide: true, encoding: 'utf8', signal: importing.signal, maxBuffer: 1_048_576});
+        files = JSON.parse(stdout);
+        if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) throw Error('Invalid picker response');
+      } catch {
+        return {error: 'Could not open the Windows file picker. Try again or paste the script.'};
+      }
       return files.length ? await library.import(files) : {};
-    } catch {
-      return {error: 'Could not import files through the protected Windows file picker.'};
     } finally {
       importing = undefined;
     }
@@ -420,6 +423,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
         }
       }
     } catch {
+      if (action === 'save') return {error: 'Could not save the script. Try again.'};
+      if (action === 'import') return {error: 'Could not import the selected files. Try again.'};
       return {error: 'Peek could not complete that action. Try again.'};
     }
   });

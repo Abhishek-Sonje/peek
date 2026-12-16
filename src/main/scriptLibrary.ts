@@ -123,9 +123,8 @@ export function createScriptLibrary(file: string) {
     },
     save(title: unknown, source: unknown, id?: unknown) {
       return mutate(async rows => {
-        if (typeof title !== 'string' || !title.trim() || title.trim().length > titleLengthLimit) {
-          return {error: 'Enter a title of 120 characters or fewer.'};
-        }
+        if (typeof title !== 'string' || !title.trim()) return {error: 'Enter a title.'};
+        if (title.trim().length > titleLengthLimit) return {error: 'Use 120 characters or fewer for the title.'};
         if (typeof source !== 'string') return {error: 'Enter a script with words to read.'};
         const error = scriptError(source);
         if (error) return {error};
