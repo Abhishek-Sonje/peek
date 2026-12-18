@@ -25,6 +25,7 @@ const errors = {
 };
 const titleList = createScriptTitleList(finderSearch, finderResults, $('finder-empty'), {
   emptyText: 'No scripts yet. Add one in the Library.',
+  searchStatus: $('finder-search-status'),
   select(selection) {
     finderSelection = selection;
     finderSearch.setAttribute('aria-expanded', String(Boolean(selection)));
@@ -80,10 +81,12 @@ function queuePopupResize() {
     resizeQueued = false;
     const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
     const frame = getComputedStyle(document.body);
-    const height = Math.ceil(main.getBoundingClientRect().bottom + parseFloat(frame.bottom) + parseFloat(frame.borderBottomWidth));
-    if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen) return;
-    requestedHeight = {height, panelOpen};
-    void bridge.request('resize', requestedHeight);
+    const height = Math.ceil(main.getBoundingClientRect().top + main.scrollHeight +
+      parseFloat(frame.bottom) + parseFloat(frame.borderBottomWidth));
+    const scale = window.devicePixelRatio;
+    if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen && requestedHeight.scale === scale) return;
+    requestedHeight = {height, panelOpen, scale};
+    void bridge.request('resize', {height, panelOpen});
   });
 }
 
@@ -99,7 +102,6 @@ function update(data) {
     if (pinned !== pinHelp) {
       pinned = pinHelp;
       $('pin').setAttribute('aria-pressed', String(pinned));
-      $('pin').textContent = pinned ? 'Unpin legend' : 'Pin legend';
       if (finder.hidden) legend.hidden = !pinned;
     }
     if (textSizeChanged && !('reading' in data)) layout();
@@ -152,11 +154,16 @@ function hint(id) {
 }
 
 function showHints() {
-  for (const button of menu.querySelectorAll('button')) button.querySelector('kbd').textContent = hint(button.id);
+  const menuButtons = Array.from(menu.querySelectorAll('button'));
+  for (const button of menuButtons) {
+    const key = button.querySelector('kbd');
+    key.textContent = hint(button.id);
+    key.setAttribute('aria-hidden', 'true');
+  }
   cancelFind.querySelector('kbd').textContent = hint('dismiss');
-  for (const id of ['mic', 'slower', 'faster', 'next']) {
+  for (const id of [...menuButtons.map(button => button.id), 'cancel-find', 'mic', 'slower', 'faster', 'next']) {
     const button = $(id);
-    const keys = id === 'mic' ? ['mic', 'readerMic'] : [id];
+    const keys = id === 'mic' ? ['mic', 'readerMic'] : [id === 'cancel-find' ? 'dismiss' : id];
     const aria = keys.map(key => shortcuts.find(entry => entry.id === key)?.key).filter(Boolean)
       .map(key => key.replace('Ctrl+', 'Control+').replace(/^Minus$/, '-').replace(/^Plus$/, '+')).join(' ');
     if (aria) button.setAttribute('aria-keyshortcuts', aria);
@@ -195,7 +202,7 @@ function draw() {
   const micButton = $('mic');
   const micLabel = {on: 'Pause mic', off: retryMic ? 'Retry mic' : 'Start mic', starting: 'Starting mic…', stopping: 'Stopping mic…'}[mic];
   if (micButton.textContent !== micLabel) micButton.textContent = micLabel;
-  micButton.setAttribute('aria-pressed', String(mic === 'on'));
+  if (micButton.dataset.mic !== mic) micButton.dataset.mic = mic;
   micButton.title = micLabel + ' · ' + hint('mic') + ' / ' + hint('readerMic');
   micButton.disabled = !script || busy || state?.phase === 'completed' || (state?.phase === 'error' && !retryMic);
   micButton.setAttribute('aria-disabled', String(mic === 'starting' || mic === 'stopping'));
@@ -221,9 +228,12 @@ function draw() {
   $('slower').title = hint('slower');
   $('faster').disabled = !script || pace?.wpm >= 300;
   $('faster').title = hint('faster');
-  $('next').disabled = !next || busy;
+  const nextButton = $('next');
+  nextButton.disabled = !next || busy;
   if ($('next-title').textContent !== (next?.title ?? '')) $('next-title').textContent = next?.title ?? '';
-  $('next').title = next ? 'Next · ' + next.title + ' · ' + hint('next') : 'End of the reading list';
+  const nextLabel = next ? 'Next script, ' + next.title : 'Next script';
+  if (nextButton.getAttribute('aria-label') !== nextLabel) nextButton.setAttribute('aria-label', nextLabel);
+  nextButton.title = next ? 'Next · ' + next.title + ' · ' + hint('next') : 'End of the reading list';
   $('restart').disabled = !script;
   $('line-up').disabled = lines.adjacentLine(pace?.wordIndex, -1) === undefined;
   $('line-down').disabled = lines.adjacentLine(pace?.wordIndex, 1) === undefined;
@@ -297,6 +307,7 @@ function showFinder(open, restoreFocus, animate) {
   if (open) finderReturnFocus = menu.contains(document.activeElement) ? more : document.activeElement;
   finder.toggleAttribute('data-entering', open && animate);
   finder.hidden = !open;
+  main.scrollTop = 0;
   viewport.hidden = footer.hidden = $('reader-notice').hidden = open;
   legend.removeAttribute('data-entering');
   readerError = '';
@@ -362,6 +373,7 @@ document.addEventListener('keydown', event => {
     if (!event.repeat) dismiss();
     return;
   }
+  if (event.target.closest('#legend-keys') && ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(event.key)) return;
   if (!finder.hidden || event.target.closest('input, textarea, select, [contenteditable]') ||
       (event.key === ' ' && event.target.closest('button'))) return;
   const button = $(id === 'readerMic' ? 'mic' : id === 'find-global' ? 'find' : id);

@@ -25,6 +25,7 @@ const bindingRows = new Map();
 
 const titles = createScriptTitleList(search, $('titles'), $('empty'), {
   emptyText: 'Paste a script or import text files to start your reading list.',
+  searchStatus: $('search-status'),
   select(script) {
     selected = script;
     updateControls();
@@ -249,14 +250,16 @@ function focusLibraryAction(advance = false) {
   }
 }
 
-function finishEdit(advance = false) {
+function finishEdit(advance = false, returnToTrigger = false) {
+  const trigger = $(editingId ? 'edit' : 'paste');
   editingId = undefined;
   editor.reset();
   editor.hidden = true;
   editor.removeAttribute('data-entering');
   editorStatus.textContent = '';
   updateControls();
-  focusLibraryAction(advance);
+  if (returnToTrigger && !trigger.disabled) trigger.focus();
+  else focusLibraryAction(advance);
 }
 
 function openEditor(entry, animate) {
@@ -366,11 +369,14 @@ $('remove').onclick = () => {
   confirmRemove.showModal();
 };
 confirmRemove.addEventListener('close', async () => {
-  if (confirmRemove.returnValue !== 'remove' || !selected) return;
+  if (confirmRemove.returnValue !== 'remove' || !selected) {
+    if (!$('remove').disabled) $('remove').focus();
+    return;
+  }
   await run('remove', {id: selected.id});
   focusLibraryAction();
 });
-$('cancel-edit').onclick = () => finishEdit();
+$('cancel-edit').onclick = () => finishEdit(false, true);
 editor.addEventListener('submit', async event => {
   event.preventDefault();
   if (await run('save', {id: editingId, title: $('title').value, source: $('source').value})) {
@@ -381,7 +387,7 @@ editor.addEventListener('submit', async event => {
   }
 });
 editor.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit();
+  if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit(false, true);
 });
 $('opacity').addEventListener('input', updateOpacityLabel);
 

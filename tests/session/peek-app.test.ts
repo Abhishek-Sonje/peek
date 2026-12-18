@@ -1,7 +1,7 @@
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {app, BrowserWindow, ipcMain, type IpcMainInvokeEvent} from 'electron';
+import {app, BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent} from 'electron';
 import {expect, test, vi} from 'vitest';
 import {openPeek} from '../../src/main/peekApp';
 import type {ShortcutId} from '../../src/main/peekShortcuts';
@@ -34,7 +34,7 @@ vi.mock('electron', async () => {
     static getAllWindows() {return windows;}
     #visible = false;
     #bounds = {x: 0, y: 0, width: 700, height: 144};
-    webContents = Object.assign(new EventEmitter(), {mainFrame: {}, send: vi.fn(), setWindowOpenHandler() {}});
+    webContents = Object.assign(new EventEmitter(), {mainFrame: {}, send: vi.fn(), setWindowOpenHandler() {}, getZoomFactor: () => 1});
     constructor() {
       super();
       windows.push(this);
@@ -55,11 +55,11 @@ vi.mock('electron', async () => {
   }
   return {
     app: application, BrowserWindow: Window, ipcMain: {handle: vi.fn()},
-    screen: {
+    screen: Object.assign(new EventEmitter(), {
       getCursorScreenPoint() {return {x: 0, y: 0};},
       getDisplayNearestPoint() {return {workArea: {x: 0, y: 0, width: 1600, height: 900}};},
       getDisplayMatching() {return this.getDisplayNearestPoint();},
-    },
+    }),
   };
 });
 
@@ -371,5 +371,26 @@ test('picker cancellation restores the opening window and a blur respects the ne
     expect(popup.webContents.send).toHaveBeenCalledWith('peek:update', {closeCommands: true});
     expect(popup.isVisible()).toBe(false);
     expect(restoreForeground).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('the reader fits a smaller remaining display with a negative desktop origin', async () => {
+  await withPeek(async ({popup, main, request}) => {
+    const {id} = await request(main, 'save', {title: 'Original', source: original});
+    await request(popup, 'resize', {height: 164, panelOpen: false});
+    await request(main, 'present', {id});
+    await request(popup, 'find');
+    await request(popup, 'resize', {height: 320, panelOpen: true});
+    const remaining = {workArea: {x: -640, y: 40, width: 600, height: 540}} as ReturnType<typeof screen.getDisplayMatching>;
+    const display = vi.spyOn(screen, 'getDisplayMatching').mockReturnValue(remaining);
+    try {
+      screen.emit('display-removed');
+      expect(popup.getBounds()).toEqual({x: -640, y: 40, width: 600, height: 320});
+      await request(popup, 'dismiss-find');
+      await request(popup, 'resize', {height: 164, panelOpen: false});
+      expect(popup.getBounds()).toEqual({x: -640, y: 40, width: 600, height: 164});
+    } finally {
+      display.mockRestore();
+    }
   });
 });

@@ -1,4 +1,4 @@
-function createScriptTitleList(search, results, empty, {select, accept, reorder, emptyText}) {
+function createScriptTitleList(search, results, empty, {select, accept, reorder, emptyText, searchStatus}) {
   let scripts = [];
   let filtered = [];
   let activeId;
@@ -50,7 +50,13 @@ function createScriptTitleList(search, results, empty, {select, accept, reorder,
     choose(filtered.some(script => script.id === preferred) ? preferred : filtered[0]?.id);
   }
 
-  search.addEventListener('input', () => draw());
+  search.addEventListener('input', () => {
+    draw();
+    if (!searchStatus) return;
+    const message = filtered.length === 0 ? empty.textContent
+      : filtered.length === 1 ? '1 matching script.' : filtered.length + ' matching scripts.';
+    if (searchStatus.textContent !== message) searchStatus.textContent = message;
+  });
   search.addEventListener('keydown', event => {
     if (event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
@@ -82,6 +88,7 @@ function createScriptTitleList(search, results, empty, {select, accept, reorder,
     update(next, current, preferred = chosen) {
       scripts = next;
       activeId = current;
+      if (searchStatus && !search.value) searchStatus.textContent = '';
       draw(preferred);
     },
   };

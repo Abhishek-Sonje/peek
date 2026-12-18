@@ -35,6 +35,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   let placed = false;
   let readerHeight = popupHeight;
   let panelShift = 0;
+  let lastPopupSize: {height: number; panelOpen: boolean} | undefined;
   let finder: {wasVisible: boolean; foreground?: string} | undefined;
   let hotkeys: ReturnType<typeof createWindowsReaderControls> | undefined;
   let unavailable = new Set<string>();
@@ -197,15 +198,24 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
 
   function resizePopup({height, panelOpen}: {height?: unknown; panelOpen?: unknown}) {
     if (typeof height !== 'number' || !Number.isFinite(height)) return;
+    lastPopupSize = {height, panelOpen: panelOpen === true};
     const bounds = popup.getBounds();
     const area = screen.getDisplayMatching(bounds).workArea;
-    const target = Math.min(Math.max(popupHeight, Math.ceil(height)), 440, area.height);
+    const target = Math.min(Math.max(popupHeight, Math.ceil(height * popup.webContents.getZoomFactor())), 440, area.height);
+    const width = Math.min(bounds.width, area.width);
+    const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
     // Preserve the compact reader's position, including any drag while a panel is open.
     const anchorY = bounds.y - panelShift;
     const y = Math.max(area.y, Math.min(anchorY, area.y + area.height - target));
     panelShift = panelOpen === true ? y - anchorY : 0;
     if (panelOpen !== true) readerHeight = target;
-    if (y !== bounds.y || target !== bounds.height) popup.setBounds({...bounds, y, height: target});
+    if (x !== bounds.x || y !== bounds.y || width !== bounds.width || target !== bounds.height) {
+      popup.setBounds({x, y, width, height: target});
+    }
+  }
+
+  function fitPopupToDisplay() {
+    if (!closing && placed && lastPopupSize && !popup.isDestroyed()) resizePopup(lastPopupSize);
   }
 
   function dismissFinder(accepted: boolean, restoreFocus = true) {
@@ -347,6 +357,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   async function quit(exitCode = 0) {
     if (closing) return;
     closing = true;
+    screen.removeListener('display-removed', fitPopupToDisplay);
+    screen.removeListener('display-metrics-changed', fitPopupToDisplay);
     importing?.abort();
     hotkeys?.stop();
     try { await Promise.allSettled([reader.close(), modelDownload?.close()]); }
@@ -464,6 +476,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     popup.on('hide', () => visibility(false));
     return popup;
   }, join(assets, 'peek-reader.html'), undefined, false);
+  screen.on('display-removed', fitPopupToDisplay);
+  screen.on('display-metrics-changed', fitPopupToDisplay);
 
   const hwnd = popup!.getNativeWindowHandle().readBigUInt64LE().toString();
   unavailable = new Set(Object.keys(globalHotkeys(preferences.get().shortcuts)));

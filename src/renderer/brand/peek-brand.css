@@ -39,6 +39,16 @@
   animation: peek-enter var(--peek-enter-duration) var(--peek-enter-easing);
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 body[data-reduce-motion] [data-entering] { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
