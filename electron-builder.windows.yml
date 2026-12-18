@@ -19,7 +19,7 @@ extraResources:
       - Parakeet-LICENSE.txt
       - Parakeet-NOTICE.txt
 win:
-  icon: src/renderer/brand/peek.png
+  icon: src/renderer/brand/peek-app-icon.png
   target:
     - target: nsis
       arch: [x64]

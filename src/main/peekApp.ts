@@ -19,7 +19,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   helpers = {hotkeys: join(root, 'speech/voice_pace_hotkey.py'), picker: join(root, 'speech/voice_pace_picker.py')},
   modelDownload?: ModelDownload) {
   const assets = join(root, 'src/renderer');
-  const icon = join(assets, 'brand/peek.png');
+  const icon = join(assets, 'brand/peek-app-icon.png');
   const userData = app.getPath('userData');
   const library = createScriptLibrary(join(userData, 'scripts.json'));
   const preferences = await openPeekSettings(join(userData, 'settings.json'), device);
@@ -33,7 +33,9 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   let setupComplete = preferences.get().setupComplete;
   let importing: AbortController | undefined;
   let placed = false;
-  let baseY: number | undefined;
+  let readerHeight = popupHeight;
+  let panelShift = 0;
+  let lastPopupSize: {height: number; panelOpen: boolean} | undefined;
   let finder: {wasVisible: boolean; foreground?: string} | undefined;
   let hotkeys: ReturnType<typeof createWindowsReaderControls> | undefined;
   let unavailable = new Set<string>();
@@ -78,10 +80,12 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   function positionPopup() {
     const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     const width = Math.min(700, area.width);
-    const y = preferences.get().placement === 'bottom' ? area.y + area.height - popupHeight - 8 : area.y + 8;
-    popup.setBounds({x: area.x + Math.floor((area.width - width) / 2), y, width, height: popupHeight});
+    const height = Math.min(readerHeight, area.height);
+    const inset = Math.min(8, area.height - height);
+    const y = preferences.get().placement === 'bottom' ? area.y + area.height - height - inset : area.y + inset;
+    panelShift = 0;
+    popup.setBounds({x: area.x + Math.floor((area.width - width) / 2), y, width, height});
     placed = true;
-    baseY = undefined;
   }
 
   function revealReader(focus: boolean) {
@@ -169,13 +173,16 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     const handle = main.getNativeWindowHandle().readBigUInt64LE().toString();
     importing = new AbortController();
     try {
-      const {stdout} = await promisify(execFile)(helperExecutable, [helpers.picker, handle],
-        {windowsHide: true, encoding: 'utf8', signal: importing.signal, maxBuffer: 1_048_576});
-      const files: unknown = JSON.parse(stdout);
-      if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) throw Error('Invalid picker response');
+      let files: unknown;
+      try {
+        const {stdout} = await promisify(execFile)(helperExecutable, [helpers.picker, handle],
+          {windowsHide: true, encoding: 'utf8', signal: importing.signal, maxBuffer: 1_048_576});
+        files = JSON.parse(stdout);
+        if (!Array.isArray(files) || !files.every(file => typeof file === 'string')) throw Error('Invalid picker response');
+      } catch {
+        return {error: 'Could not open the Windows file picker. Try again or paste the script.'};
+      }
       return files.length ? await library.import(files) : {};
-    } catch {
-      return {error: 'Could not import files through the protected Windows file picker.'};
     } finally {
       importing = undefined;
     }
@@ -189,15 +196,26 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     return {settings};
   }
 
-  function resizePopup(height: unknown) {
+  function resizePopup({height, panelOpen}: {height?: unknown; panelOpen?: unknown}) {
     if (typeof height !== 'number' || !Number.isFinite(height)) return;
+    lastPopupSize = {height, panelOpen: panelOpen === true};
     const bounds = popup.getBounds();
     const area = screen.getDisplayMatching(bounds).workArea;
-    const target = Math.max(popupHeight, Math.min(Math.ceil(height), 440, area.height));
-    if (target > popupHeight) baseY ??= bounds.y;
-    const y = Math.max(area.y, Math.min(baseY ?? bounds.y, area.y + area.height - target));
-    if (y !== bounds.y || target !== bounds.height) popup.setBounds({...bounds, y, height: target});
-    if (target === popupHeight) baseY = undefined;
+    const target = Math.min(Math.max(popupHeight, Math.ceil(height * popup.webContents.getZoomFactor())), 440, area.height);
+    const width = Math.min(bounds.width, area.width);
+    const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - width));
+    // Preserve the compact reader's position, including any drag while a panel is open.
+    const anchorY = bounds.y - panelShift;
+    const y = Math.max(area.y, Math.min(anchorY, area.y + area.height - target));
+    panelShift = panelOpen === true ? y - anchorY : 0;
+    if (panelOpen !== true) readerHeight = target;
+    if (x !== bounds.x || y !== bounds.y || width !== bounds.width || target !== bounds.height) {
+      popup.setBounds({x, y, width, height: target});
+    }
+  }
+
+  function fitPopupToDisplay() {
+    if (!closing && placed && lastPopupSize && !popup.isDestroyed()) resizePopup(lastPopupSize);
   }
 
   function dismissFinder(accepted: boolean, restoreFocus = true) {
@@ -210,7 +228,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     send(popup, {finderOpen: false, restoreReaderFocus: restoreFocus && !foreground && wasVisible});
   }
 
-  async function findScript(foreground?: string) {
+  async function findScript(foreground?: string, animate = false) {
     if (closing || transitioning || importing || visibilityTask || !popup) return;
     if (finder) {
       if (foreground) hotkeys?.focus();
@@ -232,12 +250,11 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       }
       const view = viewOf(scripts);
       if (!placed) positionPopup();
-      resizePopup(343);
+      send(popup, {...view, finderOpen: true, ...(animate && {animateFinder: true})});
       popup.show();
       if (foreground) hotkeys?.focus();
       else popup.focus();
       hotkeys?.raise();
-      send(popup, {...view, finderOpen: true});
     } catch {
       if (finder === request) dismissFinder(false);
       send(popup, {error: 'Could not open the script picker.'});
@@ -340,6 +357,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
   async function quit(exitCode = 0) {
     if (closing) return;
     closing = true;
+    screen.removeListener('display-removed', fitPopupToDisplay);
+    screen.removeListener('display-metrics-changed', fitPopupToDisplay);
     importing?.abort();
     hotkeys?.stop();
     try { await Promise.allSettled([reader.close(), modelDownload?.close()]); }
@@ -399,9 +418,9 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       if (popup && contents === popup.webContents) {
         if (action === 'reader') return {...await libraryView(), state, reading: active?.reading ?? null,
           settings: preferences.get(), shortcuts: shortcuts()};
-        if (action === 'resize') { resizePopup(argument); return; }
+        if (action === 'resize') { resizePopup(detail); return; }
         if (action === 'pin') return await changeSettings({pinHelp: argument === true});
-        if (action === 'find') { await findScript(); return; }
+        if (action === 'find') { await findScript(undefined, detail.animate === true); return; }
         if (action === 'dismiss-find' && !transitioning) { dismissFinder(false); return; }
         if (action === 'choose') return await chooseScript(detail.id);
         if (!active || transitioning || finder || visibilityTask || !popup.isVisible()) return;
@@ -420,6 +439,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
         }
       }
     } catch {
+      if (action === 'save') return {error: 'Could not save the script. Try again.'};
+      if (action === 'import') return {error: 'Could not import the selected files. Try again.'};
       return {error: 'Peek could not complete that action. Try again.'};
     }
   });
@@ -443,6 +464,10 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       void showMain().catch(() => {});
     });
     popup.on('minimize', () => { void hideReader().catch(() => {}); });
+    popup.on('blur', () => {
+      if (finder) dismissFinder(false, false);
+      send(popup, {closeCommands: true});
+    });
     const visibility = (visible: boolean) => {
       send(popup, {visible});
       hotkeys?.setVisible(visible);
@@ -451,6 +476,8 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     popup.on('hide', () => visibility(false));
     return popup;
   }, join(assets, 'peek-reader.html'), undefined, false);
+  screen.on('display-removed', fitPopupToDisplay);
+  screen.on('display-metrics-changed', fitPopupToDisplay);
 
   const hwnd = popup!.getNativeWindowHandle().readBigUInt64LE().toString();
   unavailable = new Set(Object.keys(globalHotkeys(preferences.get().shortcuts)));

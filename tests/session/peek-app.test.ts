@@ -1,7 +1,7 @@
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {app, BrowserWindow, ipcMain, type IpcMainInvokeEvent} from 'electron';
+import {app, BrowserWindow, ipcMain, screen, type IpcMainInvokeEvent} from 'electron';
 import {expect, test, vi} from 'vitest';
 import {openPeek} from '../../src/main/peekApp';
 import type {ShortcutId} from '../../src/main/peekShortcuts';
@@ -9,9 +9,10 @@ import {createScriptLibrary} from '../../src/main/scriptLibrary';
 import type {ModelRef, SpeechPort} from '../../src/shared/speech';
 
 type Press = (id: ShortcutId, foreground: string) => void;
-const {registerHotkeys, focusPopup, afterLibraryRead} = vi.hoisted(() => ({
+const {registerHotkeys, focusPopup, restoreForeground, afterLibraryRead} = vi.hoisted(() => ({
   registerHotkeys: vi.fn<(press: Press) => void>(),
   focusPopup: vi.fn(),
+  restoreForeground: vi.fn(),
   afterLibraryRead: vi.fn<() => Promise<void>>(),
 }));
 
@@ -33,7 +34,7 @@ vi.mock('electron', async () => {
     static getAllWindows() {return windows;}
     #visible = false;
     #bounds = {x: 0, y: 0, width: 700, height: 144};
-    webContents = Object.assign(new EventEmitter(), {mainFrame: {}, send: vi.fn(), setWindowOpenHandler() {}});
+    webContents = Object.assign(new EventEmitter(), {mainFrame: {}, send: vi.fn(), setWindowOpenHandler() {}, getZoomFactor: () => 1});
     constructor() {
       super();
       windows.push(this);
@@ -54,11 +55,11 @@ vi.mock('electron', async () => {
   }
   return {
     app: application, BrowserWindow: Window, ipcMain: {handle: vi.fn()},
-    screen: {
+    screen: Object.assign(new EventEmitter(), {
       getCursorScreenPoint() {return {x: 0, y: 0};},
       getDisplayNearestPoint() {return {workArea: {x: 0, y: 0, width: 1600, height: 900}};},
       getDisplayMatching() {return this.getDisplayNearestPoint();},
-    },
+    }),
   };
 });
 
@@ -69,6 +70,7 @@ vi.mock('../../src/main/platform/windowsReaderControls', () => ({
       async configure() {return {unavailable: [], failed: []};},
       raise() {},
       focus: focusPopup,
+      restore: restoreForeground,
       setVisible() {},
       stop() {},
     };
@@ -113,6 +115,7 @@ async function withPeek(run: (context: {
   vi.mocked(app.getPath).mockReturnValue(dir);
   vi.mocked(app.exit).mockClear();
   focusPopup.mockClear();
+  restoreForeground.mockClear();
   try {
     await openPeek(process.cwd(), 'unused-python', speech, model, 'test-mic');
     const [popup, main] = windows;
@@ -325,5 +328,69 @@ test('opening the picker directly clears deleted text before showing the popup',
     expect(updates).toContainEqual({finderOpen: true, scripts: [], currentId: undefined, next: undefined});
     await request(popup, 'dismiss-find');
     expect(popup.isVisible()).toBe(false);
+  });
+});
+
+test('closing the picker preserves the bottom reader position and any drag while expanded', async () => {
+  await withPeek(async ({popup, main, request}) => {
+    const {id} = await request(main, 'save', {title: 'Original', source: original});
+    await request(main, 'settings', {placement: 'bottom'});
+    await request(popup, 'resize', {height: 160, panelOpen: false});
+    await request(main, 'present', {id});
+    const compact = popup.getBounds();
+    expect(compact).toEqual({x: 450, y: 732, width: 700, height: 160});
+
+    await request(popup, 'find');
+    await request(popup, 'resize', {height: 320, panelOpen: true});
+    expect(popup.getBounds()).toMatchObject({y: 580, height: 320});
+    popup.setBounds({...popup.getBounds(), x: 490, y: 520});
+    await request(popup, 'resize', {height: 320, panelOpen: true});
+    await request(popup, 'dismiss-find');
+    await request(popup, 'resize', {height: 160, panelOpen: false});
+    expect(popup.getBounds()).toEqual({...compact, x: 490, y: 672});
+  });
+});
+
+test('picker cancellation restores the opening window and a blur respects the new window', async () => {
+  await withPeek(async ({popup, press, request}) => {
+    const isFocused = vi.spyOn(popup, 'isFocused').mockReturnValue(true);
+    press('find-global', '123');
+    await vi.waitFor(() => expect(popup.webContents.send).toHaveBeenCalledWith('peek:update',
+      expect.objectContaining({finderOpen: true})));
+    await request(popup, 'dismiss-find');
+    expect(restoreForeground).toHaveBeenCalledExactlyOnceWith('123');
+    expect(popup.isVisible()).toBe(false);
+
+    vi.mocked(popup.webContents.send).mockClear();
+    press('find-global', '456');
+    await vi.waitFor(() => expect(popup.webContents.send).toHaveBeenCalledWith('peek:update',
+      expect.objectContaining({finderOpen: true})));
+    isFocused.mockReturnValue(false);
+    popup.emit('blur');
+    expect(popup.webContents.send).toHaveBeenCalledWith('peek:update', {finderOpen: false, restoreReaderFocus: false});
+    expect(popup.webContents.send).toHaveBeenCalledWith('peek:update', {closeCommands: true});
+    expect(popup.isVisible()).toBe(false);
+    expect(restoreForeground).toHaveBeenCalledTimes(1);
+  });
+});
+
+test('the reader fits a smaller remaining display with a negative desktop origin', async () => {
+  await withPeek(async ({popup, main, request}) => {
+    const {id} = await request(main, 'save', {title: 'Original', source: original});
+    await request(popup, 'resize', {height: 164, panelOpen: false});
+    await request(main, 'present', {id});
+    await request(popup, 'find');
+    await request(popup, 'resize', {height: 320, panelOpen: true});
+    const remaining = {workArea: {x: -640, y: 40, width: 600, height: 540}} as ReturnType<typeof screen.getDisplayMatching>;
+    const display = vi.spyOn(screen, 'getDisplayMatching').mockReturnValue(remaining);
+    try {
+      screen.emit('display-removed');
+      expect(popup.getBounds()).toEqual({x: -640, y: 40, width: 600, height: 320});
+      await request(popup, 'dismiss-find');
+      await request(popup, 'resize', {height: 164, panelOpen: false});
+      expect(popup.getBounds()).toEqual({x: -640, y: 40, width: 600, height: 164});
+    } finally {
+      display.mockRestore();
+    }
   });
 });

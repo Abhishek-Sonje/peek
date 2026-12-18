@@ -57,6 +57,7 @@ export function createVoicePace(alignedPause = false) {
   let pendingQuiet: number | undefined;
   let since = 0;
   let jumpCount = 0;
+  let correctionCount = 0;
 
   const wordIndex = () => Math.floor(position + 1e-9);
 
@@ -122,8 +123,10 @@ export function createVoicePace(alignedPause = false) {
         if (pendingQuiet !== undefined) {
           quiet = {frozen: position, burstStart, wpm};
           if (alignedPause) {
+            const previous = position;
             const before = wordIndex();
             position = Math.max(burstStart, position - overrunMs * wpm / 60_000);
+            if (position !== previous) correctionCount++;
             if (wordIndex() !== before) jumpCount++;
           }
         }
@@ -140,6 +143,7 @@ export function createVoicePace(alignedPause = false) {
         if (decision.reason === 'match' && decision.target !== anchor) {
           position = decision.target;
           jumpCount++;
+          correctionCount++;
         }
         return;
       }
@@ -152,6 +156,7 @@ export function createVoicePace(alignedPause = false) {
           (target >= current.start || (nearBoundary && target === previous.end))) {
         position = target;
         jumpCount++;
+        correctionCount++;
       }
     },
     adjust,
@@ -167,7 +172,7 @@ export function createVoicePace(alignedPause = false) {
     snapshot() {
       const index = wordIndex();
       return {wordIndex: index, paragraph: paragraphByWord[index] ?? 0, paragraphCount: paragraphs.length, wpm,
-        speaking, atEnd: index === paragraphByWord.length - 1, position, sampledAt: since, jumpCount};
+        speaking, atEnd: index === paragraphByWord.length - 1, position, sampledAt: since, jumpCount, correctionCount};
     },
   };
 }

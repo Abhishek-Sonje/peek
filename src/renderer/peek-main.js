@@ -2,7 +2,9 @@ const $ = id => document.getElementById(id);
 const bridge = window.peek;
 const search = $('search');
 const editor = $('editor');
+const editorStatus = $('editor-status');
 const libraryStatus = $('library-status');
+const importFailures = $('import-failures');
 const settingsStatus = $('settings-status');
 const confirmRemove = $('confirm-remove');
 const fields = ['deviceId', 'defaultWpm', 'textSize', 'placement', 'motion', 'opacity', 'transparency'];
@@ -14,15 +16,16 @@ let settings;
 let modelDownload;
 let libraryLoaded = false;
 let setupComplete = false;
-let sessionSpeed;
 let busy = false;
 let settingsBusy = false;
 let settingRequests = 0;
+let findingDevices = false;
 let bindingBusy = false;
 const bindingRows = new Map();
 
 const titles = createScriptTitleList(search, $('titles'), $('empty'), {
   emptyText: 'Paste a script or import text files to start your reading list.',
+  searchStatus: $('search-status'),
   select(script) {
     selected = script;
     updateControls();
@@ -47,14 +50,18 @@ function placeControl(control, destination, first = false) {
 
 function updateSetup(hasSelection) {
   const modelReady = !modelDownload || modelDownload.phase === 'ready';
-  const show = libraryLoaded && (!setupComplete || !scripts.length || !modelReady);
+  const show = libraryLoaded && (!setupComplete || !modelReady);
+  const emptyLibrary = libraryLoaded && !show && !scripts.length && editor.hidden;
   $('setup-guide').hidden = !show;
+  $('library-empty').hidden = !emptyLibrary;
   $('script-index').hidden = !editor.hidden || !libraryLoaded || !scripts.length;
-  placeControl($('script-actions'), $(show ? 'setup-add-slot' : 'library-add-slot'));
+  const addSlot = show ? 'setup-add-slot' : emptyLibrary ? 'empty-add-slot' : 'library-add-slot';
+  placeControl($('script-actions'), $(addSlot));
+  $('script-actions').hidden = !show && !editor.hidden;
   placeControl($('present'), $(show ? 'setup-present-slot' : 'library-actions'), !show);
   if (show) $('present').setAttribute('aria-describedby', 'setup-present-note');
   else $('present').removeAttribute('aria-describedby');
-  $('paste').classList.toggle('primary', show && !scripts.length);
+  $('paste').classList.toggle('primary', (show || emptyLibrary) && !scripts.length);
   $('download-model').classList.toggle('primary', Boolean(scripts.length));
   if (!show) return;
 
@@ -80,14 +87,22 @@ function updateSetup(hasSelection) {
 
 function updateControls() {
   const index = scripts.findIndex(script => script.id === selected?.id);
+  const noResults = Boolean(scripts.length) && index < 0;
+  $('no-results').hidden = !noResults;
+  $('library-toolbar').hidden = noResults;
+  search.setAttribute('aria-expanded', String(index >= 0));
   for (const key of ['edit', 'remove']) $(key).disabled = busy || index < 0;
   $('present').disabled = busy || index < 0 || Boolean(modelDownload && modelDownload.phase !== 'ready');
+  $('present').textContent = currentId && selected?.id === currentId ? 'Present from start' : 'Present';
   $('move-up').disabled = busy || index <= 0;
   $('move-down').disabled = busy || index < 0 || index >= scripts.length - 1;
   $('paste').disabled = $('import').disabled = busy || !editor.hidden;
   $('return-reader').hidden = !currentId;
+  $('return-note').hidden = !currentId;
   $('return-reader').disabled = busy;
   editor.querySelector('[type=submit]').disabled = busy;
+  $('cancel-edit').disabled = busy;
+  $('title').readOnly = $('source').readOnly = busy;
   updateSetup(index >= 0);
 }
 
@@ -101,16 +116,19 @@ function update(data, preferred) {
     titles.update(scripts, currentId, preferred);
   }
   if ('currentWpm' in data) {
-    sessionSpeed = data.currentWpm;
-    $('current-speed').textContent = sessionSpeed === undefined ? 'No active reader session.' : 'Current reader speed · ' + sessionSpeed + ' WPM';
+    $('current-speed').textContent = data.currentWpm === undefined
+      ? 'No active reader session.' : 'Current reader speed is ' + data.currentWpm + ' WPM.';
   }
   if (data.shortcuts) updateShortcuts(data.shortcuts);
   if (data.settings) {
     settings = data.settings;
+    document.body.toggleAttribute('data-reduce-motion', settings.motion === 'reduce');
     for (const key of fields) {
       const field = $(key);
       if (key === 'deviceId' && !Array.from(field.options).some(option => option.value === settings.deviceId)) {
-        field.add(new Option('Saved microphone (unavailable)', settings.deviceId));
+        const missing = new Option('Saved microphone (unavailable)', settings.deviceId);
+        missing.disabled = true;
+        field.add(missing);
       }
       if (document.activeElement !== field || !settingsBusy) field.value = settings[key];
     }
@@ -160,6 +178,23 @@ function updateOpacityLabel() {
   slider.setAttribute('aria-valuetext', label);
 }
 
+function showImportResult({imported = [], failures = []}) {
+  const message = [];
+  if (imported.length) message.push('Imported ' + imported.length + (imported.length === 1 ? ' script.' : ' scripts.'));
+  if (failures.length) message.push(failures.length === 1 ? '1 file could not be imported.' : failures.length + ' files could not be imported.');
+  libraryStatus.textContent = message.join(' ');
+  for (const {file, error} of failures) {
+    const item = document.createElement('li');
+    const filename = document.createElement('strong');
+    filename.textContent = file;
+    const reason = document.createElement('span');
+    reason.textContent = error;
+    item.append(filename, reason);
+    importFailures.append(item);
+  }
+  importFailures.hidden = !failures.length;
+}
+
 async function run(action, detail) {
   if (busy) return;
   if (action === 'present' && modelDownload && modelDownload.phase !== 'ready') {
@@ -168,9 +203,16 @@ async function run(action, detail) {
     return;
   }
   const setupStatus = $('setup-presentation-status');
-  const status = action === 'present' && !$('setup-guide').hidden ? setupStatus : libraryStatus;
+  let status = libraryStatus;
+  if (action === 'save') status = editorStatus;
+  if (action === 'present' && !$('setup-guide').hidden) status = setupStatus;
+  if (action === 'resume' && !$('settings').hidden) status = settingsStatus;
   setupStatus.textContent = '';
   libraryStatus.textContent = '';
+  editorStatus.textContent = '';
+  importFailures.hidden = true;
+  importFailures.replaceChildren();
+  status.textContent = '';
   busy = true;
   updateControls();
   if (action === 'present') status.textContent = 'Preparing the reader…';
@@ -183,14 +225,11 @@ async function run(action, detail) {
     status.textContent = '';
     if (action === 'save' || data.imported?.length) search.value = '';
     update(data, data.id ?? data.imported?.[0]);
-    if (data.failures?.length) {
-      libraryStatus.textContent = data.failures.map(({file, error}) => file + ' — ' + error).join(' ');
-    } else if (data.imported?.length) {
-      libraryStatus.textContent = 'Imported ' + data.imported.length + (data.imported.length === 1 ? ' script.' : ' scripts.');
-    }
+    if (action === 'import') showImportResult(data);
     return data;
   } catch {
-    status.textContent = 'Could not complete that action. Try again.';
+    status.textContent = action === 'save' ? 'Could not save the script. Try again.'
+      : action === 'import' ? 'Could not import the files. Try again.' : 'Could not complete that action. Try again.';
   } finally {
     busy = false;
     updateControls();
@@ -211,19 +250,26 @@ function focusLibraryAction(advance = false) {
   }
 }
 
-function finishEdit(advance = false) {
+function finishEdit(advance = false, returnToTrigger = false) {
+  const trigger = $(editingId ? 'edit' : 'paste');
+  editingId = undefined;
   editor.reset();
   editor.hidden = true;
+  editor.removeAttribute('data-entering');
+  editorStatus.textContent = '';
   updateControls();
-  focusLibraryAction(advance);
+  if (returnToTrigger && !trigger.disabled) trigger.focus();
+  else focusLibraryAction(advance);
 }
 
-function openEditor(entry) {
+function openEditor(entry, animate) {
   libraryStatus.textContent = '';
+  importFailures.hidden = true;
   editingId = entry?.id;
   $('editor-heading').textContent = entry ? 'Edit script' : 'Paste a script';
   $('title').value = entry?.title ?? '';
   $('source').value = entry?.source ?? '';
+  editor.toggleAttribute('data-entering', animate);
   editor.hidden = false;
   updateControls();
   $('title').focus();
@@ -239,43 +285,76 @@ async function move(direction) {
   if (document.activeElement === document.body || document.activeElement.disabled) search.focus();
 }
 
-async function showSettings() {
-  if (busy || confirmRemove.open) return;
-  $('library').hidden = true;
-  $('settings').hidden = false;
-  $('settings-tab').setAttribute('aria-current', 'page');
-  $('library-tab').removeAttribute('aria-current');
+async function refreshDevices() {
+  if (findingDevices) return;
+  findingDevices = true;
   const field = $('deviceId');
-  field.focus();
-  settingsStatus.textContent = 'Finding microphones…';
+  const status = $('device-status');
+  const refresh = $('refresh-devices');
+  refresh.setAttribute('aria-disabled', 'true');
+  field.disabled = true;
+  status.textContent = 'Finding microphones…';
   try {
     const data = await bridge.request('devices');
     if (data.error) throw Error(data.error);
     field.replaceChildren(new Option('Windows default', 'default'));
     for (const device of data.devices) if (device.id !== 'default') field.add(new Option(device.name, device.id));
-    if (settings) update({settings});
-    settingsStatus.textContent = '';
+    if (settings) {
+      update({settings});
+      field.value = settings.deviceId;
+    }
+    status.textContent = field.selectedOptions[0]?.disabled
+      ? 'Reconnect your saved microphone and refresh, or choose Windows default.'
+      : data.devices.length ? '' : 'Windows reported no microphones. Connect one and refresh.';
   } catch {
-    settingsStatus.textContent = 'Could not list microphones. Check your audio devices and reopen Settings.';
+    status.textContent = 'Could not list microphones. Check Windows audio settings and refresh.';
+  } finally {
+    findingDevices = false;
+    field.disabled = false;
+    refresh.removeAttribute('aria-disabled');
   }
 }
 
-$('library-tab').onclick = () => {
-  $('library').hidden = false;
+function showSettings(event) {
+  if (busy || confirmRemove.open) return;
+  const settingsView = $('settings');
+  settingsView.toggleAttribute('data-entering', settingsView.hidden && event.detail > 0);
+  editor.removeAttribute('data-entering');
+  $('library').hidden = true;
+  settingsView.hidden = false;
+  $('settings-tab').setAttribute('aria-current', 'page');
+  $('library-tab').removeAttribute('aria-current');
+  $('settings-heading').focus();
+  void refreshDevices();
+}
+
+$('library-tab').onclick = event => {
+  const libraryView = $('library');
+  libraryView.toggleAttribute('data-entering', libraryView.hidden && event.detail > 0);
+  libraryView.hidden = false;
   $('settings').hidden = true;
   $('library-tab').setAttribute('aria-current', 'page');
   $('settings-tab').removeAttribute('aria-current');
   focusLibraryAction();
 };
 $('settings-tab').onclick = showSettings;
+$('refresh-devices').onclick = refreshDevices;
+search.addEventListener('input', () => {
+  if (!busy && importFailures.hidden) libraryStatus.textContent = '';
+});
+$('clear-search').onclick = () => {
+  search.value = '';
+  search.dispatchEvent(new Event('input'));
+  search.focus();
+};
 $('return-reader').onclick = () => { void run('resume'); };
 $('download-model').onclick = () => { void run('download-model'); };
 $('cancel-model-download').onclick = () => { void run('cancel-model-download'); };
 $('present').onclick = () => { if (selected) void run('present', {id: selected.id}); };
-$('paste').onclick = () => openEditor();
-$('edit').onclick = async () => {
+$('paste').onclick = event => openEditor(undefined, event.detail > 0);
+$('edit').onclick = async event => {
   const data = selected && await run('entry', {id: selected.id});
-  if (data?.entry) openEditor(data.entry);
+  if (data?.entry) openEditor(data.entry, event.detail > 0);
 };
 $('import').onclick = async () => {
   const data = await run('import');
@@ -290,26 +369,36 @@ $('remove').onclick = () => {
   confirmRemove.showModal();
 };
 confirmRemove.addEventListener('close', async () => {
-  if (confirmRemove.returnValue !== 'remove' || !selected) return;
+  if (confirmRemove.returnValue !== 'remove' || !selected) {
+    if (!$('remove').disabled) $('remove').focus();
+    return;
+  }
   await run('remove', {id: selected.id});
   focusLibraryAction();
 });
-$('cancel-edit').onclick = () => finishEdit();
+$('cancel-edit').onclick = () => finishEdit(false, true);
 editor.addEventListener('submit', async event => {
   event.preventDefault();
-  if (await run('save', {id: editingId, title: $('title').value, source: $('source').value})) finishEdit(!editingId);
+  if (await run('save', {id: editingId, title: $('title').value, source: $('source').value})) {
+    finishEdit(!editingId);
+    libraryStatus.textContent = 'Script saved.';
+  } else if (document.activeElement === document.body) {
+    $('source').focus();
+  }
 });
 editor.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit();
+  if (event.key === 'Escape' && !busy && !event.isComposing) finishEdit(false, true);
 });
 $('opacity').addEventListener('input', updateOpacityLabel);
 
 for (const key of fields) {
   $(key).addEventListener('change', async event => {
     const field = event.currentTarget;
+    if (!settings) return;
+    if (key === 'defaultWpm') $('wpm-error').textContent = '';
     if (!field.validity.valid) {
       field.value = settings[key];
-      settingsStatus.textContent = 'Enter a whole number from 80 to 300 WPM.';
+      $('wpm-error').textContent = 'Enter a whole number from 80 to 300 WPM.';
       return;
     }
     settingRequests++;
@@ -319,11 +408,17 @@ for (const key of fields) {
       const data = await bridge.request('settings', {[key]: value});
       if (data.error) throw Error(data.error);
       update(data);
-      settingsStatus.textContent = 'Saved.';
+      if (key === 'deviceId') {
+        field.value = settings.deviceId;
+        for (const option of [...field.options]) {
+          if (option.disabled && !option.selected) option.remove();
+        }
+        $('device-status').textContent = 'Microphone selection saved.';
+      } else settingsStatus.textContent = 'Setting saved.';
     } catch {
       if (settings) field.value = settings[key];
       if (key === 'opacity') updateOpacityLabel();
-      settingsStatus.textContent = 'Could not save the setting.';
+      (key === 'deviceId' ? $('device-status') : settingsStatus).textContent = 'Could not save the setting. Try again.';
     } finally {
       settingsBusy = --settingRequests > 0;
     }
@@ -368,7 +463,10 @@ function updateShortcuts(shortcuts) {
       label.textContent = binding.name;
       const scope = document.createElement('span');
       scope.className = 'scope';
-      label.append(scope);
+      scope.id = input.id + '-scope';
+      const description = document.createElement('div');
+      description.append(label, scope);
+      input.setAttribute('aria-describedby', scope.id + ' binding-guide');
       const error = document.createElement('p');
       error.className = 'binding-error';
       error.id = input.id + '-error';
@@ -383,7 +481,7 @@ function updateShortcuts(shortcuts) {
         button.onclick = () => saveBinding(action, binding.id, null);
         actions.append(button);
       }
-      form.append(label, input, actions, error);
+      form.append(description, input, actions, error);
       form.onsubmit = event => {
         event.preventDefault();
         void saveBinding('shortcut', binding.id, normalizeBinding(input.value));
@@ -393,9 +491,12 @@ function updateShortcuts(shortcuts) {
       bindingRows.set(binding.id, row);
     }
     if (!bindingBusy || document.activeElement !== row.input) row.input.value = binding.key ?? '';
-    row.scope.textContent = binding.global
-      ? (binding.unavailable ? 'Windows conflict or service unavailable · Peek focused fallback' : 'Works over other apps')
-      : 'Peek focused';
+    let scope = binding.global ? 'Works over other apps' : 'Works while the reader has focus';
+    if (binding.unavailable) {
+      scope = binding.id === 'hide' ? 'Windows could not register this key. Opens the Library from the focused reader.'
+        : 'Windows could not register this key. Works while the reader has focus.';
+    }
+    row.scope.textContent = binding.key ? scope : 'Unassigned';
     row.scope.toggleAttribute('data-unavailable', binding.unavailable);
   }
 }
@@ -406,9 +507,9 @@ async function saveBinding(action, id, key) {
   const status = $('shortcut-status');
   status.textContent = '';
   const row = bindingRows.get(id);
-  for (const {input, error} of bindingRows.values()) {
+  for (const {input, scope, error} of bindingRows.values()) {
     input.removeAttribute('aria-invalid');
-    input.removeAttribute('aria-describedby');
+    input.setAttribute('aria-describedby', scope.id + ' binding-guide');
     error.textContent = '';
   }
   try {
@@ -416,7 +517,7 @@ async function saveBinding(action, id, key) {
     if (!data || data.error) {
       if (row) {
         row.input.setAttribute('aria-invalid', 'true');
-        row.input.setAttribute('aria-describedby', 'binding-guide ' + row.error.id);
+        row.input.setAttribute('aria-describedby', row.scope.id + ' binding-guide ' + row.error.id);
       }
       (row?.error ?? status).textContent = data?.error ?? 'Could not change the shortcut.';
       return;
