@@ -26,9 +26,9 @@ function replay(source) {
   });
   const screenCenter = viewport.clientWidth / 2;
   const x = () => new DOMMatrixReadOnly(getComputedStyle(strip).transform).m41;
-  const show = (position, speaking, jumpCount = 0, atEnd = false) => reader.show({
+  const show = (position, speaking, jumpCount = 0, atEnd = false, correctionCount = 0) => reader.show({
     position, wordIndex: Math.floor(position), sampledAt: performance.timeOrigin + clock,
-    speaking, wpm: 150, atEnd, jumpCount,
+    speaking, wpm: 150, atEnd, jumpCount, correctionCount,
   });
 
   show(0, true);
@@ -97,6 +97,39 @@ function replay(source) {
   show(2, false, 4, true);
   const paragraphOffset = markerOffset(strip.querySelector('[aria-current="true"]'));
 
+  reader.layout(words.map(text => ({text})));
+  show(6, true, 5);
+  const advanceFrame = delta => {
+    clock += delta;
+    const callback = frame;
+    frame = undefined;
+    callback(clock);
+  };
+  advanceFrame(80);
+  const beforeCorrection = x();
+  show(4, false, 6, false, 1);
+  const correctionStart = x();
+  advanceFrame(35);
+  const correctionMiddle = x();
+  advanceFrame(90);
+  const correctionEnd = x();
+  const correctionOffset = markerOffset(strip.querySelector('[aria-current="true"]'));
+  const stoppedAfterCorrection = !frame;
+
+  show(5, false, 7, false, 2);
+  show(1, false, 8, false, 2);
+  const manualOffset = markerOffset(strip.querySelector('[aria-current="true"]'));
+  const stoppedAfterManualJump = !frame;
+
+  reader.setReducedMotion(true);
+  show(3, false, 9, false, 3);
+  const reducedCorrectionOffset = markerOffset(strip.querySelector('[aria-current="true"]'));
+  const stoppedWithReducedMotion = !frame;
+  reader.setReducedMotion(false);
+  show(4, true, 10, false, 3);
+  reader.setVisible(false);
+  const stoppedWhenHidden = !frame;
+
   return {
     slow: ordered[Math.floor(ordered.length * 0.1)],
     fast: ordered[Math.floor(ordered.length * 0.9)],
@@ -107,6 +140,8 @@ function replay(source) {
     jumpCenter: screenCenter - centers[5],
     markedSpeedRatio: Math.max(...markedSpeeds) / Math.min(...markedSpeeds),
     wrappedLines, wrappedWordOffset, upcomingVisible, paragraphOffset,
+    beforeCorrection, correctionStart, correctionMiddle, correctionEnd, correctionOffset, stoppedAfterCorrection,
+    manualOffset, stoppedAfterManualJump, reducedCorrectionOffset, stoppedWithReducedMotion, stoppedWhenHidden,
   };
 }
 

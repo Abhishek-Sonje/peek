@@ -3,6 +3,7 @@ function createPaceStrip(viewport) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const smoothingRadius = 4;
   const maxCenterShift = 0.45;
+  const settleDuration = 110;
   let words = [];
   let centers = [];
   let motionCenters = [];
@@ -12,6 +13,9 @@ function createPaceStrip(viewport) {
   let pace;
   let frame;
   let marked;
+  let paintedCenter;
+  let settle;
+  let visible = true;
   let forceReducedMotion = false;
   const reduceMotion = () => forceReducedMotion || reducedMotion.matches;
 
@@ -68,14 +72,20 @@ function createPaceStrip(viewport) {
   }
 
   function moving() {
-    return pace?.speaking && !pace.atEnd && !reduceMotion() && !viewport.hidden;
+    return pace?.speaking && !pace.atEnd && !reduceMotion() && visible && !viewport.hidden;
   }
 
   function paint(now) {
     if (!pace || centers.length !== words.length || !words[pace.wordIndex] || viewport.hidden) return;
     const elapsed = moving() ? Math.max(0, performance.timeOrigin + now - pace.sampledAt) : 0;
     const position = Math.min(centers.length - 1, pace.position + elapsed * pace.wpm / 60_000);
-    const center = reduceMotion() ? centers[pace.wordIndex] : centerAt(position);
+    let center = reduceMotion() ? centers[pace.wordIndex] : centerAt(position);
+    if (settle) {
+      const remaining = Math.max(0, 1 - (now - settle.start) / settleDuration);
+      center += settle.offset * remaining ** 3;
+      if (remaining === 0) settle = undefined;
+    }
+    paintedCenter = center;
     strip.style.transform = 'translate3d(' + (focusX - center) + 'px,0,0)';
     const current = words[pace.wordIndex];
     if (current !== marked) {
@@ -84,12 +94,14 @@ function createPaceStrip(viewport) {
       marked = current;
     }
     viewport.toggleAttribute('data-moving', moving());
+    viewport.toggleAttribute('data-settling', Boolean(settle));
   }
 
   function animate(now) {
     frame = undefined;
+    if (!visible || viewport.hidden || reduceMotion()) settle = undefined;
     paint(now);
-    if (moving()) frame = requestAnimationFrame(animate);
+    if (moving() || settle) frame = requestAnimationFrame(animate);
   }
 
   function refresh() {
@@ -99,6 +111,7 @@ function createPaceStrip(viewport) {
 
   const observer = new ResizeObserver(() => {
     if (viewport.hidden || !words.length) return;
+    settle = undefined;
     measure();
     refresh();
   });
@@ -106,11 +119,17 @@ function createPaceStrip(viewport) {
   reducedMotion.addEventListener('change', refresh);
 
   return {
+    setVisible(show) {
+      visible = show;
+      refresh();
+    },
     setReducedMotion(reduced) {
+      if (forceReducedMotion === reduced) return;
       forceReducedMotion = reduced;
       refresh();
     },
     layout(script) {
+      paintedCenter = settle = undefined;
       const content = document.createDocumentFragment();
       words = script.map((word, index) => {
         if (index) content.append(' ');
@@ -128,10 +147,18 @@ function createPaceStrip(viewport) {
       else measure();
     },
     show(next) {
-      const uninterrupted = moving() && next?.speaking && !next.atEnd && next.jumpCount === pace.jumpCount;
-      if (next && next.jumpCount !== pace?.jumpCount) {
+      const jumped = next && next.jumpCount !== pace?.jumpCount;
+      const corrected = next && pace && next.correctionCount !== pace.correctionCount && !next.speaking && !next.atEnd;
+      const uninterrupted = moving() && next?.speaking && !next.atEnd && !jumped;
+      if (jumped) {
         anchor = next.wordIndex;
         smoothWordCenters();
+      }
+      if (corrected && visible && !viewport.hidden && !reduceMotion() && paintedCenter !== undefined) {
+        const offset = paintedCenter - centerAt(next.position);
+        settle = Math.abs(offset) > 1 ? {offset, start: performance.now()} : undefined;
+      } else if (jumped || !next || next.atEnd || (!next.speaking && next.position !== pace?.position)) {
+        settle = undefined;
       }
       pace = next;
       if (!uninterrupted || frame === undefined) refresh();

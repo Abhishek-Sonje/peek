@@ -114,7 +114,7 @@ export function createLiveReading(speech: SpeechPort, model: ModelRef, deviceId:
       (slider && phase !== 'completed' && phase !== 'error' ? slider.word(wordCount, now()) : wordIndex);
     const paceChanged = pace && (!lastPace || pace.wordIndex !== lastPace.wordIndex || pace.paragraph !== lastPace.paragraph ||
       pace.speaking !== lastPace.speaking || pace.wpm !== lastPace.wpm || pace.atEnd !== lastPace.atEnd ||
-      pace.jumpCount !== lastPace.jumpCount);
+      pace.jumpCount !== lastPace.jumpCount || pace.correctionCount !== lastPace.correctionCount);
     if (force || cueWordIndex !== lastCue || (showSliding && displayWordIndex !== lastDisplay) || paceChanged) {
       lastCue = cueWordIndex;
       lastDisplay = displayWordIndex;

@@ -26,6 +26,23 @@
   --peek-signal: #ff4d1a;
   --peek-text: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --peek-mono: "JetBrains Mono", ui-monospace, monospace;
+  --peek-enter-easing: cubic-bezier(0.16, 1, 0.3, 1);
+  --peek-enter-duration: 150ms;
+}
+
+@keyframes peek-enter {
+  from { opacity: .76; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+[data-entering] {
+  animation: peek-enter var(--peek-enter-duration) var(--peek-enter-easing);
+}
+
+body[data-reduce-motion] [data-entering] { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-entering] { animation: none; }
 }
 
 .peek-wordmark {

@@ -218,7 +218,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
     send(popup, {finderOpen: false, restoreReaderFocus: restoreFocus && !foreground && wasVisible});
   }
 
-  async function findScript(foreground?: string) {
+  async function findScript(foreground?: string, animate = false) {
     if (closing || transitioning || importing || visibilityTask || !popup) return;
     if (finder) {
       if (foreground) hotkeys?.focus();
@@ -240,11 +240,11 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
       }
       const view = viewOf(scripts);
       if (!placed) positionPopup();
+      send(popup, {...view, finderOpen: true, ...(animate && {animateFinder: true})});
       popup.show();
       if (foreground) hotkeys?.focus();
       else popup.focus();
       hotkeys?.raise();
-      send(popup, {...view, finderOpen: true});
     } catch {
       if (finder === request) dismissFinder(false);
       send(popup, {error: 'Could not open the script picker.'});
@@ -408,7 +408,7 @@ export async function openPeek(root: string, helperExecutable: string, speech: S
           settings: preferences.get(), shortcuts: shortcuts()};
         if (action === 'resize') { resizePopup(detail); return; }
         if (action === 'pin') return await changeSettings({pinHelp: argument === true});
-        if (action === 'find') { await findScript(); return; }
+        if (action === 'find') { await findScript(undefined, detail.animate === true); return; }
         if (action === 'dismiss-find' && !transitioning) { dismissFinder(false); return; }
         if (action === 'choose') return await chooseScript(detail.id);
         if (!active || transitioning || finder || visibilityTask || !popup.isVisible()) return;

@@ -12,6 +12,7 @@ const cancelFind = $('cancel-find');
 const legend = $('legend');
 const menu = $('commands');
 const strip = createPaceStrip(viewport);
+strip.setVisible(false);
 const lines = createReaderLines($('reader'));
 const errors = {
   'model-invalid': 'Local speech assets unavailable. Reinstall Peek if installed.',
@@ -44,10 +45,9 @@ let hasSpoken = false;
 let lastWordReached = false;
 let readerError = '';
 let editNotice = '';
-let revealFrame;
 let requestedHeight;
+let resizeQueued = false;
 let readingWidth;
-const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let shortcuts = [
   {id: 'mic', name: 'Start or pause', key: 'F7'},
   {id: 'readerMic', name: 'Start or pause in reader', key: 'Space'},
@@ -73,18 +73,24 @@ function layout() {
   lines.layout(words);
 }
 
-function sizePopup() {
-  const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
-  const frame = getComputedStyle(document.body);
-  const height = Math.ceil(main.getBoundingClientRect().bottom + parseFloat(frame.bottom) + parseFloat(frame.borderBottomWidth));
-  if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen) return;
-  requestedHeight = {height, panelOpen};
-  void bridge.request('resize', requestedHeight);
+function queuePopupResize() {
+  if (resizeQueued) return;
+  resizeQueued = true;
+  queueMicrotask(() => {
+    resizeQueued = false;
+    const panelOpen = !finder.hidden || !legend.hidden || !menu.hidden;
+    const frame = getComputedStyle(document.body);
+    const height = Math.ceil(main.getBoundingClientRect().bottom + parseFloat(frame.bottom) + parseFloat(frame.borderBottomWidth));
+    if (requestedHeight?.height === height && requestedHeight.panelOpen === panelOpen) return;
+    requestedHeight = {height, panelOpen};
+    void bridge.request('resize', requestedHeight);
+  });
 }
 
 function update(data) {
   if (data.settings) {
     const {textSize, motion, opacity, transparency, pinHelp} = data.settings;
+    const textSizeChanged = document.body.dataset.size !== textSize;
     document.body.dataset.size = textSize;
     document.body.style.setProperty('--reader-opacity', opacity + '%');
     document.body.toggleAttribute('data-opaque', transparency === 'reduce');
@@ -96,7 +102,8 @@ function update(data) {
       $('pin').textContent = pinned ? 'Unpin legend' : 'Pin legend';
       if (finder.hidden) legend.hidden = !pinned;
     }
-    layout();
+    if (textSizeChanged && !('reading' in data)) layout();
+    queuePopupResize();
   }
   if (data.shortcuts) {
     shortcuts = data.shortcuts;
@@ -124,18 +131,12 @@ function update(data) {
     if (!menu.hidden) showMenu(false);
     if (finder.hidden) legend.hidden = !pinned;
   }
-  if (data.finderOpen !== undefined) showFinder(data.finderOpen, data.restoreReaderFocus);
+  if (data.finderOpen !== undefined) showFinder(data.finderOpen, data.restoreReaderFocus, data.animateFinder === true);
   if (data.focusFinder) finderSearch.focus();
   if (data.focusReader && finder.hidden) main.focus();
   if (data.visible !== undefined) {
-    cancelAnimationFrame(revealFrame);
-    if (!data.visible || systemMotion.matches || document.body.hasAttribute('data-reduce-motion')) {
-      document.body.toggleAttribute('data-revealed', data.visible);
-    } else {
-      revealFrame = requestAnimationFrame(() => {
-        revealFrame = requestAnimationFrame(() => document.body.setAttribute('data-revealed', ''));
-      });
-    }
+    document.body.toggleAttribute('data-revealed', data.visible);
+    strip.setVisible(data.visible);
   }
   draw();
 }
@@ -255,7 +256,7 @@ async function run(action, value) {
 const commands = {
   mic: ['mic'], slower: ['pace-step', -1], faster: ['pace-step', 1], next: ['next'], restart: ['restart'],
   'paragraph-up': ['pace-paragraph', -1], 'paragraph-down': ['pace-paragraph', 1], main: ['main'], hide: ['hide'],
-  find: ['find'], 'cancel-find': ['dismiss-find'],
+  'cancel-find': ['dismiss-find'],
 };
 for (const [id, command] of Object.entries(commands)) $(id).onclick = () => {
   if ($(id).getAttribute('aria-disabled') === 'true') return;
@@ -270,27 +271,34 @@ for (const [id, step] of [['line-up', -1], ['line-down', 1]]) {
   };
 }
 
-function showMenu(open, focus = true) {
+function showMenu(open, focus = true, animate = false) {
+  menu.toggleAttribute('data-entering', open && animate);
   menu.hidden = !open;
   more.setAttribute('aria-expanded', String(open));
-  if (finder.hidden) legend.hidden = open || !pinned;
+  if (finder.hidden) {
+    legend.removeAttribute('data-entering');
+    legend.hidden = open || !pinned;
+  }
   if (focus) (open ? $('find') : more).focus();
-  sizePopup();
+  queuePopupResize();
 }
 
-function showLegend(open) {
+function showLegend(open, animate = false) {
   if (!menu.hidden) showMenu(false, false);
   if (!open && pinned) void run('pin', false);
   legend.hidden = !open;
+  legend.toggleAttribute('data-entering', open && animate);
   (open ? $('pin') : more).focus();
-  sizePopup();
+  queuePopupResize();
 }
 
-function showFinder(open, restoreFocus) {
+function showFinder(open, restoreFocus, animate) {
   if (!open && finder.hidden) return;
-  if (open) finderReturnFocus = document.activeElement;
+  if (open) finderReturnFocus = menu.contains(document.activeElement) ? more : document.activeElement;
+  finder.toggleAttribute('data-entering', open && animate);
   finder.hidden = !open;
   viewport.hidden = footer.hidden = $('reader-notice').hidden = open;
+  legend.removeAttribute('data-entering');
   readerError = '';
   if (open) {
     showMenu(false, false);
@@ -307,7 +315,7 @@ function showFinder(open, restoreFocus) {
     }
     finderReturnFocus = undefined;
   }
-  sizePopup();
+  queuePopupResize();
 }
 
 function chooseScript(id) {
@@ -315,8 +323,9 @@ function chooseScript(id) {
 }
 
 openScript.onclick = () => chooseScript(finderSelection?.id);
-more.onclick = () => showMenu(menu.hidden);
-$('help').onclick = () => showLegend(!menu.hidden || legend.hidden);
+$('find').onclick = event => { void run('find', {animate: event.detail > 0}); };
+more.onclick = event => showMenu(menu.hidden, true, event.detail > 0);
+$('help').onclick = event => showLegend(!menu.hidden || legend.hidden, event.detail > 0);
 $('close-legend').onclick = () => showLegend(false);
 $('pin').onclick = () => { void run('pin', !pinned); };
 
@@ -374,7 +383,7 @@ new ResizeObserver(([{contentRect}]) => {
       draw();
     }
   }
-  sizePopup();
+  queuePopupResize();
 }).observe(main);
 showHints();
 void bridge.request('reader').then(update);

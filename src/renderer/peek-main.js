@@ -121,6 +121,7 @@ function update(data, preferred) {
   if (data.shortcuts) updateShortcuts(data.shortcuts);
   if (data.settings) {
     settings = data.settings;
+    document.body.toggleAttribute('data-reduce-motion', settings.motion === 'reduce');
     for (const key of fields) {
       const field = $(key);
       if (key === 'deviceId' && !Array.from(field.options).some(option => option.value === settings.deviceId)) {
@@ -252,18 +253,20 @@ function finishEdit(advance = false) {
   editingId = undefined;
   editor.reset();
   editor.hidden = true;
+  editor.removeAttribute('data-entering');
   editorStatus.textContent = '';
   updateControls();
   focusLibraryAction(advance);
 }
 
-function openEditor(entry) {
+function openEditor(entry, animate) {
   libraryStatus.textContent = '';
   importFailures.hidden = true;
   editingId = entry?.id;
   $('editor-heading').textContent = entry ? 'Edit script' : 'Paste a script';
   $('title').value = entry?.title ?? '';
   $('source').value = entry?.source ?? '';
+  editor.toggleAttribute('data-entering', animate);
   editor.hidden = false;
   updateControls();
   $('title').focus();
@@ -309,18 +312,23 @@ async function refreshDevices() {
   }
 }
 
-function showSettings() {
+function showSettings(event) {
   if (busy || confirmRemove.open) return;
+  const settingsView = $('settings');
+  settingsView.toggleAttribute('data-entering', settingsView.hidden && event.detail > 0);
+  editor.removeAttribute('data-entering');
   $('library').hidden = true;
-  $('settings').hidden = false;
+  settingsView.hidden = false;
   $('settings-tab').setAttribute('aria-current', 'page');
   $('library-tab').removeAttribute('aria-current');
   $('settings-heading').focus();
   void refreshDevices();
 }
 
-$('library-tab').onclick = () => {
-  $('library').hidden = false;
+$('library-tab').onclick = event => {
+  const libraryView = $('library');
+  libraryView.toggleAttribute('data-entering', libraryView.hidden && event.detail > 0);
+  libraryView.hidden = false;
   $('settings').hidden = true;
   $('library-tab').setAttribute('aria-current', 'page');
   $('settings-tab').removeAttribute('aria-current');
@@ -340,10 +348,10 @@ $('return-reader').onclick = () => { void run('resume'); };
 $('download-model').onclick = () => { void run('download-model'); };
 $('cancel-model-download').onclick = () => { void run('cancel-model-download'); };
 $('present').onclick = () => { if (selected) void run('present', {id: selected.id}); };
-$('paste').onclick = () => openEditor();
-$('edit').onclick = async () => {
+$('paste').onclick = event => openEditor(undefined, event.detail > 0);
+$('edit').onclick = async event => {
   const data = selected && await run('entry', {id: selected.id});
-  if (data?.entry) openEditor(data.entry);
+  if (data?.entry) openEditor(data.entry, event.detail > 0);
 };
 $('import').onclick = async () => {
   const data = await run('import');
