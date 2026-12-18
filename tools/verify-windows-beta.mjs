@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {closeSync, createReadStream, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {basename, dirname, join, resolve} from 'node:path';
+import {basename, dirname, join, normalize, resolve} from 'node:path';
 
 const require = createRequire(import.meta.url);
 const {extractFile} = require('@electron/asar');
@@ -41,7 +41,7 @@ try {
   assert.equal(embeddedVersion, version);
 
   for (const entry of [main, 'src/renderer/peek-main.html', 'src/renderer/peek-reader.html']) {
-    assert.ok(extractFile(asar, entry).length, `Missing app payload: ${entry}`);
+    assert.ok(extractFile(asar, normalize(entry)).length, `Missing app payload: ${entry}`);
   }
 
   const header = Buffer.alloc(4096);

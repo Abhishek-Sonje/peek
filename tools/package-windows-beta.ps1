@@ -22,7 +22,7 @@ try {
 
         $temporary = "$destination.partial"
         try {
-            & curl.exe --fail --location --retry 2 --output $temporary $Entry.url
+            & curl.exe --fail --location --silent --show-error --connect-timeout 20 --max-time 120 --retry 2 --output $temporary $Entry.url
             if ($LASTEXITCODE -ne 0) { throw "Download failed for $($Entry.name)." }
             if (-not (Test-VerifiedFile $temporary)) { throw "Verification failed for $($Entry.name)." }
             Move-Item -LiteralPath $temporary -Destination $destination -Force
