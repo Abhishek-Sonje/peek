@@ -1,8 +1,8 @@
 # Peek
 
-Peek is an offline English teleprompter for Windows and macOS. It will let a speaker save scripts, choose a local speech model, and follow their words in a small window near the camera. Capture exclusion is a release requirement for the supported setups.
+Peek is an English teleprompter that follows your voice in a compact reader near the camera. In the Windows x64 beta, save scripts locally, download the Parakeet model once, then present offline. At the final word, the reader stays open and you control when the mic turns off. Supported capture setups depend on release qualification. See the [Windows beta release notes](docs/windows-beta-release-notes.md).
 
-**Resume work from the [current execution handoff](docs/superpowers/plans/peek-execution-status.md).** The repository has the Block A feasibility probe and speech worker and the Block B tracker and CLI. Speech and capture qualification are in progress. The desktop library, reading island, settings, and packaging are planned for Block C. See the [approved design](docs/superpowers/specs/2026-11-19-peek-design.md) and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md).
+See the [execution handoff](docs/superpowers/plans/peek-execution-status.md), [approved design](docs/superpowers/specs/2026-11-19-peek-design.md), and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md) for the original product scope and development history.
 
 ## Windows x64 beta installer
 
