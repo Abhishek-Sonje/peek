@@ -1,0 +1,53 @@
+name: Windows release candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: '24.20.0'
+          package-manager-cache: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.13.9'
+          enable-cache: false
+
+      - name: Install verification tools
+        shell: pwsh
+        run: |
+          choco install ffmpeg --version=8.1.1 --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Join-Path $env:ProgramFiles '7-Zip' >> $env:GITHUB_PATH
+
+      - name: Build and verify unsigned installer
+        shell: pwsh
+        run: ./tools/build-windows-release.ps1
+
+      - name: Stage verified candidate
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: peek-windows-x64-${{ github.sha }}
+          path: build/windows-candidate/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Retain failed build log
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: peek-windows-build-log-${{ github.sha }}
+          path: build/windows-candidate/build.log
+          if-no-files-found: ignore

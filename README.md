@@ -19,6 +19,8 @@ npm run package:windows-beta
 
 The build uses uv-managed Python 3.12 and the pinned Windows transcribe.cpp wheels. The build verifies the byte count and SHA-256 of [Silero VAD](https://github.com/snakers4/silero-vad) before bundling. Peek verifies the downloaded [Parakeet model](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) before marking it ready. The reader verifies both assets when preparing speech. Build files go to `build/windows-beta` and the installer goes to `release`.
 
+To stage a verified unsigned candidate from a clean checkout, use Node.js 24.20.0, uv 0.13.9, PowerShell 7, FFmpeg 8.1.1 (`ffprobe`), and 7-Zip (`7z.exe`). Run `pwsh -NoProfile -File tools/build-windows-release.ps1`. The script runs the tests, checks the installer payload and packaged speech worker, and stages the installer, build log, and SHA-256 under `build/windows-candidate`. The [Windows release candidate workflow](.github/workflows/windows-release.yml) runs the same script on demand. The local Sherpa model cache and Vosk benchmark are optional for the Python suite.
+
 ## Run on this Windows laptop
 
 From this repository root:
