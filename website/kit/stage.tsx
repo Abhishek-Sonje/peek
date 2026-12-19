@@ -9,6 +9,8 @@ import { StillContext, useReducedMotion } from './reduced-motion'
 import { clock } from './clock'
 import { clamp, easeInOutCubic, isDev, warn } from './util'
 
+const useStageLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
 // The stage: fits a design-size scene into its container, runs the script
 // while it is on screen, and draws the cursor and keycaps over the scene.
 // The script API is act.ts, the cursor cursor.tsx, measuring measure.ts and
@@ -169,7 +171,7 @@ export function Stage<S extends object>({
 
   // Fit: pick the layout from the container width, then scale its design
   // size into it.
-  useLayoutEffect(() => {
+  useStageLayoutEffect(() => {
     const fit = fitRef.current
     if (!fit) return
     const measure = () => {
@@ -241,8 +243,8 @@ export function Stage<S extends object>({
     const next = measureAll()
     setRects((prev) => (sameRects(prev, next) ? prev : next))
   }, [measureAll])
-  useLayoutEffect(remeasure)
-  useLayoutEffect(() => () => {
+  useStageLayoutEffect(remeasure)
+  useStageLayoutEffect(() => () => {
     clock.cancelLayoutRaf(passes.current.frame)
     passes.current = { n: 0, frame: 0, owed: false }
   }, [])
@@ -264,7 +266,7 @@ export function Stage<S extends object>({
   // and again after a wide/compact switch, nothing transitions. Otherwise
   // anything placed from rect() would visibly travel from 0,0 into place.
   const [settling, setSettling] = useState(true)
-  useLayoutEffect(() => {
+  useStageLayoutEffect(() => {
     setSettling(true)
     let live = true
     let frame = 0
@@ -320,7 +322,7 @@ export function Stage<S extends object>({
   }, [])
 
   // Stills have no script to hover things, so mark them here.
-  useLayoutEffect(() => {
+  useStageLayoutEffect(() => {
     if (!still || !hover) return
     const root = rootRef.current
     hover.forEach((name) => root?.querySelector(`[data-target="${name}"]`)?.setAttribute('data-hover', ''))
@@ -328,7 +330,7 @@ export function Stage<S extends object>({
 
   // Rest the cursor at its start point, unless a script is running: then the
   // cursor is mid-story, and a resize must not send it back to rest
-  useLayoutEffect(() => {
+  useStageLayoutEffect(() => {
     if (cursor && !loopAt.current) place(resolve(restAt()))
   }, [scale, layout]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -560,7 +562,7 @@ export function Stage<S extends object>({
     }
   }, [still, script, makeAct, play, layout]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useLayoutEffect(() => {
+  useStageLayoutEffect(() => {
     if (cursor && !still && !dragging.current) autoRef.current?.(pos.current)
   }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
 
