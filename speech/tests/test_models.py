@@ -1,5 +1,6 @@
 import numpy as np
-from peek_speech.models import VadGate
+import pytest
+from peek_speech.models import VadGate, model_ref
 
 class Detector:
     def __init__(self):self.speech=False
@@ -39,3 +40,12 @@ def test_quiet_input_gain_reaches_detector_and_decoder_without_clipping():
 
     gate.reset()
     np.testing.assert_allclose(gate.feed(quiet)[0], 0.56)
+
+
+def test_absent_model_cache_is_distinct_from_incomplete_cache(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        model_ref("zipformer-en-20m-int8", cache_root=tmp_path)
+
+    (tmp_path / "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17").mkdir()
+    with pytest.raises(ValueError, match="Asset size mismatch"):
+        model_ref("zipformer-en-20m-int8", cache_root=tmp_path)

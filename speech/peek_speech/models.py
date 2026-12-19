@@ -68,6 +68,8 @@ def model_ref(model_id,cache_root=None,lock_path=None):
     lock=json.loads(lock_path.read_text())
     entry=next(x for x in lock["models"] if x["id"]==model_id)
     root=Path(cache_root or lock["developmentRoot"])/entry["directory"]
+    if not root.exists():
+        raise FileNotFoundError(f"Model cache directory not found: {root}")
     for asset in entry["files"].values():verify_file(root/asset["name"],asset)
     return {"id":model_id,"root":str(root.resolve()),"files":{k:str((root/v["name"]).resolve()) for k,v in entry["files"].items()},"runtime":"sherpa-online-transducer"}
 
