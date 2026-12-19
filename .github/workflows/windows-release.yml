@@ -50,6 +50,14 @@ jobs:
         shell: pwsh
         run: ./tools/build-windows-release.ps1
 
+      - name: Check the installer lifecycle on the runner
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $verification = Get-Content build/windows-candidate/verification.json -Raw | ConvertFrom-Json
+          ./tools/test-windows-installer.ps1 -Installer (Join-Path build/windows-candidate $verification.artifact) |
+            Tee-Object -FilePath build/windows-candidate/install-smoke.log
+
       - name: Stage verified candidate
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
@@ -63,5 +71,7 @@ jobs:
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: peek-windows-build-log-${{ github.sha }}
-          path: build/windows-candidate/build.log
+          path: |
+            build/windows-candidate/build.log
+            build/windows-candidate/install-smoke.log
           if-no-files-found: ignore
