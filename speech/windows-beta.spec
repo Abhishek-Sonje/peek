@@ -32,11 +32,14 @@ analysis = Analysis(
 # The frozen entry point binds sounddevice to the standard x64 PortAudio DLL.
 # PyInstaller otherwise collects every platform and ASIO variant from the wheel.
 portaudio_directory = Path("_sounddevice_data/portaudio-binaries")
-analysis.binaries = [
-    entry for entry in analysis.binaries
-    if Path(entry[0]).parent != portaudio_directory
-    or Path(entry[0]).name == "libportaudio64bit.dll"
-]
+
+def keep_windows_x64_audio(entry):
+    path = Path(entry[0])
+    return (path.parent != portaudio_directory or not path.name.startswith("libportaudio")
+            or path.name == "libportaudio64bit.dll")
+
+analysis.binaries = list(filter(keep_windows_x64_audio, analysis.binaries))
+analysis.datas = list(filter(keep_windows_x64_audio, analysis.datas))
 
 pyz = PYZ(analysis.pure)
 exe = EXE(pyz, analysis.scripts, [], exclude_binaries=True, name="peek-runtime", console=True)
