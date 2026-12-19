@@ -11,6 +11,7 @@ import {
   Keyboard,
   LockKeyhole,
   FileText,
+  Github,
   AudioLines,
   MonitorUp,
   Copy,
@@ -19,6 +20,7 @@ import {
   WifiOff,
   MoveHorizontal,
   Menu,
+  ZoomIn,
 } from 'lucide-react'
 import Reader from './demo/Reader'
 import './style.css'
@@ -45,17 +47,29 @@ function Header() {
   const menu = useRef(null)
   const [current, setCurrent] = useState('')
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setCurrent(entry.target.id)
-          else setCurrent((id) => (id === entry.target.id ? '' : id))
-        }
-      },
-      { rootMargin: '-15% 0px -55%' },
-    )
-    links.forEach(([id]) => observer.observe(document.getElementById(id)))
-    return () => observer.disconnect()
+    const sections = links.map(([id]) => document.getElementById(id))
+    let observer
+    function observeSections() {
+      // Percentage root margins resolve against width, even for the vertical edges.
+      const line = Math.max(124, Math.round(innerHeight * 0.25))
+      observer?.disconnect()
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) setCurrent(entry.target.id)
+            else setCurrent((id) => (id === entry.target.id ? '' : id))
+          }
+        },
+        { rootMargin: `-${line}px 0px ${line + 1 - innerHeight}px` },
+      )
+      sections.forEach((section) => observer.observe(section))
+    }
+    observeSections()
+    window.addEventListener('resize', observeSections)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', observeSections)
+    }
   }, [])
   const anchors = links.map(([id, name]) => (
     <a
@@ -90,9 +104,9 @@ function Header() {
 }
 
 function Comparison() {
-  const [split, setSplit] = useState(68)
+  const [split, setSplit] = useState(60)
   return (
-    <section id="features" className="shell section">
+    <section>
       <div className="section-title">
         <div>
           <span className="kicker">
@@ -106,7 +120,7 @@ function Comparison() {
           </h2>
         </div>
         <p>
-          Peek asks Windows to hide the reader from capture. Drag the divider to preview the effect. Results
+          Drag the divider to see what your audience sees. Peek asks Windows to hide the reader, but results
           depend on your sharing app and capture mode. <a href="#capture">Check compatibility</a>
         </p>
       </div>
@@ -123,16 +137,16 @@ function Comparison() {
             alt="The Windows reader showing a sample script on top of a presentation"
           />
         </div>
-        <span className="view-tag" hidden={split < 30}>
-          Your view
-        </span>
-        <span className="view-tag other" hidden={split > 68}>
-          Audience view
-        </span>
+        <div className="view-labels">
+          <div>
+            <span>Your view</span>
+          </div>
+          <div>
+            <span>Audience view</span>
+          </div>
+        </div>
         <div className="divider">
-          <span>
-            <MoveHorizontal />
-          </span>
+          <MoveHorizontal />
         </div>
         <input
           aria-label="Compare presenter and audience views"
@@ -186,7 +200,7 @@ function Features() {
     return () => query.removeEventListener('change', change)
   }, [])
   return (
-    <section className="shell section">
+    <section className="section">
       <h2 className="reveal">
         {['Take your time.', 'Keep your place.'].map((line) => (
           <span key={line}>
@@ -202,11 +216,8 @@ function Features() {
             <AudioLines />
             Voice Pace
           </span>
-          <h3>From a pause to full speed.</h3>
-          <p>
-            Choose your reading speed. Peek advances when you speak and uses recent speech to settle on a nearby
-            word when you pause.
-          </p>
+          <h3>Read at your own pace.</h3>
+          <p>Set your reading speed. Peek follows your voice and holds your place when you pause.</p>
           <div className="sample" aria-hidden="true">
             {sample.map((w, i) => (
               <span key={i} className={i === word ? 'lit' : ''}>
@@ -231,7 +242,7 @@ function Features() {
             Local speech processing
           </span>
           <h3>Go offline after setup.</h3>
-          <p>Download Parakeet once. Peek processes speech on your GPU and keeps scripts on your PC.</p>
+          <p>Download the speech model once. Peek processes your voice and stores your scripts on your PC.</p>
           <div className="offline-art" aria-hidden="true">
             <Mic />
             <em />
@@ -251,7 +262,7 @@ function Features() {
           </span>
           <h3>A script for every take.</h3>
           <p>
-            Paste, import, edit and reorder scripts. Search by title or jump to the next one from the reader.
+            Paste or import your scripts, then arrange them in order. Switch scripts right from the reader.
           </p>
           <button
             className="screenshot"
@@ -265,11 +276,15 @@ function Features() {
               alt="Peek Library with four example scripts and Opening remarks selected"
               loading="lazy"
             />
+            <ZoomIn aria-hidden="true" />
           </button>
-          <dialog className="lightbox" aria-label="Library on Windows" ref={screenshot}>
-            <button className="close" aria-label="Close screenshot" onClick={() => screenshot.current.close()}>
-              <X />
-            </button>
+          <dialog className="lightbox" aria-labelledby="library-title" ref={screenshot}>
+            <div className="lightbox-header">
+              <span id="library-title">Script library on Windows</span>
+              <button className="close" aria-label="Close screenshot" onClick={() => screenshot.current.close()}>
+                <X />
+              </button>
+            </div>
             <img
               src="./library.png"
               alt="Peek Library with four saved scripts and editing, import and presentation controls"
@@ -282,9 +297,7 @@ function Features() {
             Custom shortcuts
           </span>
           <h3>Stay in the flow.</h3>
-          <p>
-            Keep your slides in focus. Try a key below to see what it does, then make it your own in Settings.
-          </p>
+          <p>Try a shortcut below to see what it does. You can change the keys in Settings.</p>
           <div className="keyboard">
             {Object.keys(commands).map((k) => (
               <button key={k} aria-pressed={key === k} onClick={() => setKey(k)}>
@@ -304,7 +317,7 @@ function Features() {
 const steps = [
   [
     'Set up once',
-    'Install Peek on Windows and choose Download Parakeet in the Library. Keep the internet connected for the 477 MB model download.',
+    'Install Peek on Windows. In the Library, choose Download Parakeet to get the 477 MB speech model.',
   ],
   [
     'Bring your script',
@@ -312,7 +325,7 @@ const steps = [
   ],
   [
     'Start speaking',
-    'Click Start mic or press F7. Pause naturally to hold your place. Press F7 again to stop listening, including after the last word.',
+    'Click Start mic or press F7. Peek waits when you pause. The mic stays on after the last word, so press F7 to stop.',
   ],
 ]
 
@@ -434,7 +447,7 @@ function Release() {
         Read beta notes <ArrowUpRight size={18} />
       </button>
       <div className="specs">
-        Windows 11 x64 · Dedicated Vulkan GPU
+        Windows 11 x64 · Dedicated Vulkan GPU · English only
         <br />
         140 MB installer · 477 MB model · Internet for setup
       </div>
@@ -489,6 +502,10 @@ function Footer() {
       <div className="shell">
         <div className="foot-links">
           <Logo />
+          <a className="github" href={github} aria-label="Star Peek on GitHub" title="Star Peek on GitHub">
+            <Github aria-hidden="true" />
+            <span>Star Peek on GitHub</span>
+          </a>
           <a href="#privacy">Privacy</a>
           <a href={github + '/issues'}>
             Feedback <ArrowUpRight />
@@ -553,8 +570,10 @@ function App() {
       <Header />
       <main id="content">
         <Reader />
-        <Comparison />
-        <Features />
+        <div id="features" className="shell section">
+          <Comparison />
+          <Features />
+        </div>
         <Setup />
         <FAQ />
         <Release />

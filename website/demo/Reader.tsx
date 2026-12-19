@@ -92,7 +92,7 @@ export default function Reader() {
           Never break eye contact<span>.</span>
         </h1>
         <p>
-          Peek is an offline teleprompter that follows your voice and keeps your script just below the camera.
+          Peek is a Windows teleprompter that follows your voice offline and keeps your script just below the camera.
         </p>
         <button className="pill hero-action" onClick={enterDemo}>
           <Play size={16} fill="currentColor" /> Try the demo
@@ -209,8 +209,7 @@ export default function Reader() {
             </div>
             <button
               className="view"
-              aria-label="Simulate audience view"
-              aria-pressed={hidden}
+              aria-label={hidden ? 'Show reader' : 'Hide reader'}
               onClick={() => setHidden(!hidden)}
             >
               {hidden ? <Eye /> : <EyeOff />}
