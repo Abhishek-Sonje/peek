@@ -2,7 +2,7 @@
 
 Peek is an English teleprompter that follows your voice in a compact reader near the camera. In the Windows x64 beta, save scripts locally, download the Parakeet model once, then present offline. At the final word, the reader stays open and you control when the mic turns off. Supported capture setups depend on release qualification. See the [Windows beta release notes](docs/windows-beta-release-notes.md).
 
-See the [execution handoff](docs/superpowers/plans/peek-execution-status.md), [approved design](docs/superpowers/specs/2026-11-19-peek-design.md), and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md) for the original product scope and development history.
+See the [current Windows beta handoff](docs/windows-beta-handoff.md) for release checks and the [original execution handoff](docs/superpowers/plans/peek-execution-status.md) for development history.
 
 ## Windows x64 beta installer
 
@@ -27,12 +27,13 @@ From this repository root:
 
 ```powershell
 npm ci
-npm test
 npm run typecheck
-npm run probe:capture
+npm run build
+npm test -- --maxWorkers=1
+npm start
 ```
 
-Node 24 LTS. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. Click the probe and press/release H to hide it; it stays hidden until H is pressed again. Escape exits while visible. Hide Peek on the probe and Show Peek on the test slide provide a mouse fallback. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps keyboard-triggered hiding visible; the Hide Peek / Show Peek buttons still work. The handler does not cancel key-down, because the actual Electron runtime otherwise omits its matching key-up. npm test includes a hidden real-Electron regression and verifies the sandboxed button bridge. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
+Use Node 24 LTS and put FFmpeg (including ffprobe) on PATH for the capture-evidence tests. Run the native capture probe separately with `npm run probe:capture`. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. Click the probe and press/release H to hide it; it stays hidden until H is pressed again. Escape exits while visible. Hide Peek on the probe and Show Peek on the test slide provide a mouse fallback. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps keyboard-triggered hiding visible; the Hide Peek / Show Peek buttons still work. The handler does not cancel key-down, because the actual Electron runtime otherwise omits its matching key-up. npm test includes a hidden real-Electron regression and verifies the sandboxed button bridge. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
 
 ## Local Windows live reader
 
@@ -42,7 +43,7 @@ The launcher uses the existing speech virtual environment, the verified Parakeet
 
 ## Design
 
-The [Peek design system](docs/peek_design.md) covers the desktop branding and the future landing page. Inter and JetBrains Mono are bundled with their SIL Open Font Licenses so the desktop UI can load them offline.
+The [Peek design system](docs/peek_design.md) covers the desktop branding and the landing page. Inter and JetBrains Mono are bundled with their SIL Open Font Licenses so the desktop UI can load them offline.
 
 ## Voice Pace behavior
 
@@ -58,12 +59,12 @@ An isolated Python 3.12 environment and pinned packages are in speech/uv.lock. T
 $env:UV_CACHE_DIR='D:/PeekCache/uv'
 $env:UV_PYTHON_INSTALL_DIR='D:/PeekCache/python'
 & D:/PeekCache/tools/uv.exe sync --project speech --python 3.12 --locked
-& D:/PeekCache/tools/uv.exe run --project speech pytest speech/tests -q
 & speech/.venv/Scripts/python.exe tools/prepare-models.py
+& D:/PeekCache/tools/uv.exe run --project speech pytest speech/tests -ra
 & speech/.venv/Scripts/python.exe -m peek_speech.worker --assets-dir tools/speech-assets
 ```
 
-prepare-models.py verifies download/extracted hashes from tools/models.lock.json, including the common VAD. --root selects another roomy drive; pass that root to Python model_ref(cache_root=...) or edit the main-owned development configuration accordingly. No model weights, caches or private recordings are in Git. License/origin links and measured asset sizes/hashes are locked. Native recognition runs offline after setup; the worker never opens the network.
+Run `tools/prepare-models.py` before pytest to provision the VAD model and lock record in `tools/speech-assets`. It verifies the downloads and extracted hashes against `tools/models.lock.json`. The release build provisions VAD from the verified package assets before running the Python suite. The external model and Vosk benchmarks can skip when their prerequisites are absent. --root selects another roomy drive; pass that root to Python model_ref(cache_root=...) or edit the main-owned development configuration accordingly. No model weights, caches or private recordings are in Git. License/origin links and measured asset sizes/hashes are locked. Native recognition runs offline after setup; the worker never opens the network.
 
 The worker speaks protocol/v1.schema.json NDJSON. load does not open the microphone. start is the explicit Play equivalent in test tools. stop closes capture and joins decoding before acknowledgment. shutdown/EOF close capture. Audio buffers are transient, bounded to one second, resampled using streaming soxr; Silero preserves 200 ms pre-roll and approximately 300 ms trailing audio in 512-sample windows. Silence provides no recognition progress. Partial text replaces its segment at increasing revisions. audioEndMs is relative to the run's first input sample, including silence; producedAtMs is relative to worker startup. They are different clocks. The TypeScript facade rejects stale runs/revisions, bounds protocol frames and pending requests, and handles process failure. Known deferred minor: successful close currently emits worker-exited to error subscribers; distinguish intentional disposal until graceful cleanup is separated.
 
