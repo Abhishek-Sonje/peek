@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {closeSync, createReadStream, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, statSync} from 'node:fs';
+import {closeSync, createReadStream, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {basename, dirname, join, normalize, resolve} from 'node:path';
 
@@ -67,7 +67,14 @@ try {
   assert.ok(!existsSync(join(speechAssets, readJson('tools/windows-beta-assets.json').model.name)),
     'The Parakeet download must not be bundled');
 
-  const worker = join(resources, 'bin', 'peek-runtime', 'peek-runtime.exe');
+  const runtime = join(resources, 'bin', 'peek-runtime');
+  const audio = join(runtime, '_internal', '_sounddevice_data', 'portaudio-binaries');
+  assert.deepEqual(
+    readdirSync(audio).filter(name => name.startsWith('libportaudio')),
+    ['libportaudio64bit.dll'],
+    'Expected only the standard x64 PortAudio library',
+  );
+  const worker = join(runtime, 'peek-runtime.exe');
   const requests = ['devices', 'shutdown'].map(id => JSON.stringify({v: 1, id, method: id, params: {}}));
   const replies = execFileSync(worker, ['--assets-dir', speechAssets], {
     input: requests.join('\n') + '\n', encoding: 'utf8', timeout: 30_000, windowsHide: true,

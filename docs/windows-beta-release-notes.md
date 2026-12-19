@@ -7,4 +7,4 @@ Draft for `0.1.0-beta.5`, the first public Windows 11 x64 milestone. The verifie
 - **Finish reading.** At the final word, the marker holds and the reader stays open. If the mic is on, use **Mic** or the microphone shortcut (**F7** by default) to stop listening.
 - **Exit Peek.** Closing the Library exits the app. Open Peek again from Windows Start.
 
-In-app model removal, a model folder picker, system tray access, and script autosave are deferred. Physical handoff between monitors at different Windows scale settings remains unverified.
+ASIO audio, in-app model removal, a model folder picker, system tray access, and script autosave are deferred. Physical handoff between monitors at different Windows scale settings remains unverified.
