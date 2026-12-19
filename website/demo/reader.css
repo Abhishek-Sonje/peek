@@ -1,0 +1,343 @@
+.demo {
+  position: relative;
+  scroll-margin-top: 96px;
+}
+.monitor {
+  position: relative;
+  padding: 20px 10px 10px;
+  border-radius: 32px;
+  background: #121212;
+  box-shadow:
+    inset 0 0 0 1px #111,
+    inset 0 0 0 3px #515151,
+    0 24px 64px -24px #16161644,
+    0 5px 12px #0001;
+}
+.lens {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 13px;
+  width: 13px;
+  border-radius: 50%;
+  background: #050505;
+  box-shadow: 0 1px 1px #ffffff40;
+  display: grid;
+  place-items: center;
+}
+.lens i {
+  background: #293646;
+  box-shadow: inset 1px 1px 2px #586478;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.lens::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  left: 20px;
+  background: #7ad583;
+  border-radius: 50%;
+}
+.feed {
+  overflow: hidden;
+  border-radius: 15px 15px 22px 22px;
+  background: #dedbd6;
+}
+.peek-scene {
+  .presenter {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 62%;
+  }
+  .teleprompter {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 512px;
+    transform: translate(-50%, 0);
+    color: white;
+    background: rgba(10, 10, 10, 0.943);
+    border: 1px solid #ffffff38;
+    border-radius: 24px;
+    box-shadow: 0 14px 32px #0003;
+    padding: 17px;
+    backdrop-filter: blur(18px);
+    font-family: Inter, sans-serif;
+    transition:
+      transform 0.55s var(--ease),
+      opacity 0.3s var(--ease);
+  }
+  .teleprompter[data-settled='false'] {
+    transform: translate(-50%, -9px);
+  }
+  .teleprompter[data-hidden='true'] {
+    transform: translate(-50%, -125%);
+    opacity: 0;
+  }
+  .telemetry {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin-bottom: 9px;
+    font:
+      500 12px/1.4 Mono,
+      monospace;
+    color: #dadada;
+  }
+  .telemetry > span:last-child {
+    text-align: right;
+  }
+  .signal,
+  .spectrum {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .signal img {
+    width: 24px;
+  }
+  .spectrum {
+    gap: 3px;
+    justify-content: center;
+  }
+  .spectrum i {
+    display: block;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--signal);
+    animation: pulse 0.55s infinite alternate var(--ease);
+  }
+  .spectrum[data-live='false'] i {
+    animation: none;
+    transform: scaleY(0.28);
+    background: #aaa;
+  }
+  .lines {
+    font-size: 24px;
+    font-weight: 550;
+    letter-spacing: -0.035em;
+    text-align: center;
+    position: relative;
+    height: 2.64em;
+    line-height: 1.32;
+  }
+  .phrase {
+    position: absolute;
+    inset: 0 0 auto;
+    color: #aaa;
+    will-change: transform;
+    transition:
+      opacity 0.25s var(--ease) 0.12s,
+      color 0.32s var(--ease),
+      transform 0.38s var(--ease);
+    white-space: nowrap;
+  }
+  .statuses {
+    display: grid;
+  }
+  .statuses span {
+    grid-area: 1/1;
+    transition: opacity 0.24s var(--ease) 0.14s;
+  }
+  .phrase[aria-hidden='true'],
+  .statuses span[aria-hidden='true'] {
+    opacity: 0;
+    transition: opacity 0.15s var(--ease);
+  }
+  .phrase[data-current='true'] {
+    color: white;
+  }
+  .phrase span {
+    transition: color 0.2s var(--ease);
+  }
+  .phrase[data-current='true'] .active {
+    color: #ff6435;
+  }
+  [data-layout='compact'] {
+    .teleprompter {
+      width: 100%;
+      top: 0;
+      padding: 16px;
+      border-radius: 0 0 20px 20px;
+      background: #111;
+      border: 0;
+    }
+    .lines {
+      font-size: 16px;
+    }
+    .telemetry {
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .signal img {
+      width: 20px;
+    }
+    .presenter {
+      object-position: center 50%;
+    }
+  }
+}
+@keyframes pulse {
+  from {
+    transform: scaleY(0.38);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+.corner-label,
+.fullscreen,
+.controller {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #111c;
+  backdrop-filter: blur(18px);
+  border: 1px solid #fff3;
+  color: white;
+  border-radius: 50px;
+}
+.corner-label {
+  top: 44px;
+  left: 34px;
+  padding: 8px 12px;
+  font:
+    500 12px/1.4 Mono,
+    monospace;
+}
+.corner-label i {
+  height: 7px;
+  width: 7px;
+  background: var(--signal);
+  border-radius: 50%;
+}
+.fullscreen {
+  top: 40px;
+  right: 32px;
+  height: 44px;
+  width: 44px;
+}
+.demo button svg {
+  width: 18px;
+  height: 18px;
+}
+.controller {
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.controller button,
+.pace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.controller button {
+  width: 44px;
+  height: 44px;
+  border-radius: 40px;
+}
+.controller button:hover,
+.fullscreen:hover {
+  background: #444;
+}
+.controller .control-play {
+  color: #0a0a0a;
+  background: white;
+}
+.controller .control-play:hover {
+  background: #ddd;
+}
+.controller .view {
+  gap: 8px;
+  width: auto;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.pace {
+  border-inline: 1px solid #fff4;
+  font:
+    500 12px Mono,
+    monospace;
+}
+.demo-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #666;
+  margin: 20px auto 0;
+  text-align: center;
+}
+.demo-note b {
+  margin-inline: 4px;
+}
+.demo:fullscreen {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  max-width: none;
+  background: #111;
+}
+.demo:fullscreen .monitor {
+  width: min(100vw, 174vh, 1720px);
+}
+.demo:fullscreen .demo-note {
+  color: white;
+}
+@media (max-width: 760px) {
+  .monitor {
+    padding: 18px 6px 6px;
+    border-radius: 22px;
+  }
+  .feed {
+    border-radius: 12px 12px 16px 16px;
+  }
+  .corner-label {
+    display: none;
+  }
+  .fullscreen {
+    top: auto;
+    bottom: 24px;
+    right: 20px;
+  }
+  .controller .view {
+    width: 44px;
+    padding: 0;
+  }
+  .view span {
+    display: none;
+  }
+  .controller {
+    bottom: 22px;
+    gap: 0;
+  }
+}
+@media (max-width: 600px) {
+  .fullscreen {
+    display: none;
+  }
+  .controller {
+    bottom: 18px;
+  }
+  .pace output {
+    font-size: 11px;
+  }
+  .controller button,
+  .controller .view {
+    width: 40px;
+  }
+  .demo:fullscreen .monitor {
+    width: 100vw;
+  }
+}
