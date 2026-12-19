@@ -24,6 +24,9 @@ extraResources:
       - Silero-LICENSE.txt
       - Parakeet-LICENSE.txt
       - Parakeet-NOTICE.txt
+      - ONNX-Runtime-LICENSE.txt
+      - ONNX-Runtime-ThirdPartyNotices.txt
+      - PortAudio-LICENSE.txt
 win:
   icon: src/renderer/brand/peek-app-icon.png
   target:
