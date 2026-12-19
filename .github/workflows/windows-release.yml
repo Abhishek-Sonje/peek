@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/windows-release.yml'
       - '.python-version'
+      - 'LICENSE'
       - 'electron-builder.windows.yml'
       - 'electron.vite.config.ts'
       - 'package*.json'

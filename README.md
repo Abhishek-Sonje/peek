@@ -1,6 +1,6 @@
 # Peek
 
-Peek is an English teleprompter that follows your voice in a compact reader near the camera. In the Windows x64 beta, save scripts locally, download the Parakeet model once, then present offline. At the final word, the reader stays open and you control when the mic turns off. Supported capture setups depend on release qualification. See the [Windows beta release notes](docs/windows-beta-release-notes.md).
+Peek is an English teleprompter that follows your voice in a compact reader near the camera. In the Windows 11 x64 beta, save scripts locally, download the Parakeet model once, then present offline. At the final word, the reader stays open and you control when the mic turns off. Supported capture setups depend on release qualification. See the [Windows beta release notes](docs/windows-beta-release-notes.md).
 
 See the [current Windows beta handoff](docs/windows-beta-handoff.md) for release checks and the [original execution handoff](docs/superpowers/plans/peek-execution-status.md) for development history.
 
@@ -93,3 +93,7 @@ The user confirmed the H toggle and Alt+Tab fix and accepted their Windows OBS e
 node tools/verify-capture.mjs docs/evidence/capture.json exits 0 for passed, 1 for reproduced failure, and 2 for missing/unproven evidence. On this Windows npm version the npm run verify:capture wrapper returns 1 for the direct validator's exit 2. Qualification requires concrete tested versions and evidenceType video-recording, an existing video checksum, ffprobe-decoded geometry/frame count matching the reviewer's frame count, and explicit all-frame/scenario observations. ffprobe must be on PATH; missing media tooling or proof stays not-tested. A recording of the user-controlled receiving view is acceptable; a still image cannot prove the first-frame condition. The matrix covers 27 OS/architecture/app/mode cases: all cases remain unqualified pending recorded proof. The initial user-reported Alt+Tab thumbnail failure is retained in manual-report history; the user reports the Windows tool-window mitigation works. An invalid baseline is recorded separately, not labelled exposure or success.
 
 The [Block A feasibility decision](docs/evidence/feasibility.json) and [Block A speech evidence](docs/evidence/speech.json) record the original checkpoint. The [execution handoff](docs/superpowers/plans/peek-execution-status.md) links to the newer Block B results.
+
+## License
+
+Peek is available under the [MIT License](LICENSE). Third-party components retain their own licenses.

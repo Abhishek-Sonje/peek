@@ -36,6 +36,7 @@ try {
 
   const executable = join(payload, 'Peek.exe');
   const resources = join(payload, 'resources');
+  assert.deepEqual(readFileSync(join(resources, 'Peek-LICENSE.txt')), readFileSync('LICENSE'));
   const asar = join(resources, 'app.asar');
   const {version: embeddedVersion, main} = JSON.parse(extractFile(asar, 'package.json'));
   assert.equal(embeddedVersion, version);

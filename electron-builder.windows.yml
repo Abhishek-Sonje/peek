@@ -14,6 +14,8 @@ files:
   - src/renderer/reader-lines.js
   - src/renderer/script-title-list.js
 extraResources:
+  - from: LICENSE
+    to: Peek-LICENSE.txt
   - from: build/windows-beta/runtime/peek-runtime
     to: bin/peek-runtime
   - from: build/windows-beta/assets
