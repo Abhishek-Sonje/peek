@@ -2,6 +2,10 @@ const {readFileSync} = require('node:fs');
 const {resolve} = require('node:path');
 const {app, BrowserWindow} = require('electron');
 
+const profile = app.commandLine.getSwitchValue('user-data-dir');
+app.setPath('userData', profile);
+app.setPath('sessionData', profile);
+
 app.disableHardwareAcceleration();
 
 function replay(source) {

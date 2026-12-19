@@ -1,16 +1,8 @@
-import {execFileSync} from 'node:child_process';
-import {createRequire} from 'node:module';
-import {resolve} from 'node:path';
 import {expect, test} from 'vitest';
-
-const require = createRequire(import.meta.url);
+import {runElectronFixture} from '../fixtures/runElectronFixture';
 
 test('the voice-paced strip evens out travel without losing the reading position', () => {
-  const env = {...process.env};
-  delete env.ELECTRON_RUN_AS_NODE;
-  const output = execFileSync(require('electron'), [resolve('tests/fixtures/pace-strip-native.cjs')], {
-    encoding: 'utf8', windowsHide: true, timeout: 15_000, env,
-  });
+  const output = runElectronFixture('tests/fixtures/pace-strip-native.cjs');
   const result = JSON.parse(output.trim());
   expect(result.forward).toBe(true);
   expect(result.fast / result.slow).toBeLessThan(3);

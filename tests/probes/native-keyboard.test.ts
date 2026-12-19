@@ -1,12 +1,8 @@
 import {test,expect} from 'vitest';
-import {execFileSync} from 'node:child_process';
-import {createRequire} from 'node:module';
 import {resolve} from 'node:path';
-const require=createRequire(import.meta.url);
+import {runElectronFixture} from '../fixtures/runElectronFixture';
 test('the probe preload preserves regular typing and sends hide and show requests',()=>{
- const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
- const stdout=execFileSync(require('electron'),[resolve('tests/fixtures/probe-keyboard-native.cjs'),resolve('src/probes/capture-preload.cjs')],
-  {encoding:'utf8',windowsHide:true,timeout:15000,env});
+ const stdout=runElectronFixture('tests/fixtures/probe-keyboard-native.cjs',[resolve('src/probes/capture-preload.cjs')]);
  const result=JSON.parse(stdout.trim());
  expect(result.windowWasShown).toBe(false);
  expect(result.typedText).toBe('hp');
