@@ -1,49 +1,29 @@
-name: Stage verified beta.5 release assets
+name: Verify the public beta.5 download
 on:
   workflow_dispatch:
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
-  stage:
-    runs-on: ubuntu-latest
+  download:
+    runs-on: windows-2025
     timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
-          name: peek-windows-x64-c1d120664a4d8446dd6997172629043c5561683a
-          github-token: ${{ github.token }}
-          run-id: 50760637674
-          path: candidate
-      - name: Verify and stage the installer and checksum
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
+          ref: v0.1.0-beta.5
+          persist-credentials: false
+      - name: Verify and install the public GitHub download
+        shell: pwsh
         run: |
-          tag=v0.1.0-beta.5
-          source=c1d120664a4d8446dd6997172629043c5561683a
-          expected=7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713
-          cd candidate
-          test "$(jq -r .sourceCommit verification.json)" = "$source"
-          test "$(jq -r .sha256 verification.json)" = "$expected"
-          sha256sum --check SHA256SUMS.txt
-          repo="$GITHUB_REPOSITORY"
-          metadata="$(gh api "repos/$repo/releases" --jq '.[] | select(.tag_name == "v0.1.0-beta.5" and .draft)')"
-          test "$(jq -r .target_commitish <<< "$metadata")" = "$source"
-          id="$(jq -r .id <<< "$metadata")"
-          for name in Peek-0.1.0-beta.5-Windows-x64-Setup.exe SHA256SUMS.txt; do
-            asset="$(gh api "repos/$repo/releases/$id/assets" | jq -c --arg name "$name" '.[] | select(.name==$name)')"
-            digest="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
-            if test -n "$asset" && test "$(jq -r .state <<< "$asset")" = starter; then
-              gh api --method DELETE "repos/$repo/releases/assets/$(jq -r .id <<< "$asset")"
-              asset=""
-            fi
-            if test -z "$asset"; then
-              asset="$(curl --fail-with-body --silent --show-error --max-time 180 --request POST \
-                -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
-                --data-binary "@$name" "https://uploads.github.com/repos/$repo/releases/$id/assets?name=$name")"
-            fi
-            test "$(jq -r .state <<< "$asset")" = uploaded
-            test "$(jq -r .digest <<< "$asset")" = "$digest"
-            echo "Staged and verified $name"
-          done
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $url = 'https://github.com/Abhishek-Sonje/peek/releases/download/v0.1.0-beta.5/'
+          $name = 'Peek-0.1.0-beta.5-Windows-x64-Setup.exe'
+          $hash = '7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713'
+          curl.exe -fsSL --retry 2 --max-time 90 -o $name ($url + $name)
+          curl.exe -fsSL --retry 2 --max-time 30 -o SHA256SUMS.txt ($url + 'SHA256SUMS.txt')
+          if ((Get-FileHash -LiteralPath $name).Hash -ne $hash -or (Get-Content SHA256SUMS.txt -Raw).Trim() -ne "$hash  $name") {
+            throw 'The public download and published SHA-256 did not match the qualified file.'
+          }
+          Write-Output "Verified SHA-256 for public download: $hash"
+          ./tools/test-windows-installer.ps1 -Installer $name
