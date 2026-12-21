@@ -1,75 +1,49 @@
-name: Qualify the beta.4 upgrade
+name: Stage verified beta.5 release assets
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
-  upgrade:
-    runs-on: windows-2025
-    timeout-minutes: 35
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          ref: 98fb9a880607dd349e873de551ee5aee99fb78e1
-          path: previous
-          persist-credentials: false
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
-        with:
-          node-version: '24.20.0'
-          package-manager-cache: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
-        with:
-          version: '0.13.9'
-          enable-cache: false
-      - name: Build beta.4 from its release source
-        shell: pwsh
-        working-directory: previous
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          uv python install 3.12.16
-          $env:UV_PYTHON = '3.12.16'
-          npm.cmd ci
-          npm.cmd run package:windows-beta
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: peek-windows-x64-c1d120664a4d8446dd6997172629043c5561683a
           github-token: ${{ github.token }}
           run-id: 50760637674
           path: candidate
-      - name: Upgrade beta.4 and verify data retention
-        shell: pwsh
+      - name: Verify and stage the installer and checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $old = (Resolve-Path 'previous/release/Peek-Voice-Pace-0.1.0-beta.4-Windows-x64-Setup.exe').Path
-          $new = (Resolve-Path 'candidate/Peek-0.1.0-beta.5-Windows-x64-Setup.exe').Path
-          $expected = (Get-Content candidate/verification.json -Raw | ConvertFrom-Json).sha256
-          if ((Get-FileHash -LiteralPath $new).Hash -ne $expected) { throw 'Candidate checksum mismatch' }
-          $dir = Join-Path $env:RUNNER_TEMP 'Peek beta upgrade'
-          $profile = Join-Path $env:APPDATA 'Peek Live Reader - Voice Pace'
-          $models = Join-Path $env:LOCALAPPDATA 'Peek Voice Pace/models'
-          function Invoke-Silent([string]$File, [string]$Arguments) {
-            $process = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru
-            if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
-          }
-          function Get-RegisteredPeek {
-            Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-              Where-Object { $_.DisplayName -match '^Peek( Voice Pace)? 0\.1\.0-beta\.' }
-          }
-          Invoke-Silent $old "/S /D=$dir"
-          if (-not (Test-Path -LiteralPath (Join-Path $dir 'Peek Voice Pace.exe'))) { throw 'Old app missing' }
-          if ((Get-RegisteredPeek).DisplayVersion -ne '0.1.0-beta.4') { throw 'Old version failed to register' }
-          New-Item -ItemType Directory -Path $profile,$models -Force | Out-Null
-          $fixtures = @((Join-Path $profile 'scripts.json'),(Join-Path $profile 'settings.json'),(Join-Path $models 'preserved-model.fixture'))
-          foreach ($file in $fixtures) { Set-Content -LiteralPath $file -Value "Upgrade fixture $(Split-Path -Leaf $file)" -NoNewline }
-          $before = $fixtures | Get-FileHash
-          Invoke-Silent $new '/S'
-          $installed = @(Get-RegisteredPeek)
-          if ($installed.Count -ne 1 -or $installed[0].DisplayVersion -ne '0.1.0-beta.5') { throw 'Expected a single registered beta.5 app' }
-          if (-not (Test-Path -LiteralPath (Join-Path $dir 'Peek.exe'))) { throw 'Upgrade did not retain the install location' }
-          if (Test-Path -LiteralPath (Join-Path $dir 'Peek Voice Pace.exe')) { throw 'Upgrade left the old executable' }
-          foreach ($record in $before) {
-            if ((Get-FileHash -LiteralPath $record.Path).Hash -ne $record.Hash) { throw "Upgrade changed $($record.Path)" }
-          }
-          Write-Output "PASS beta.4 to beta.5 upgrade, registry, install location, scripts, settings and model-directory retention. Candidate SHA-256: $expected"
+          tag=v0.1.0-beta.5
+          source=c1d120664a4d8446dd6997172629043c5561683a
+          expected=7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713
+          cd candidate
+          test "$(jq -r .sourceCommit verification.json)" = "$source"
+          test "$(jq -r .sha256 verification.json)" = "$expected"
+          sha256sum --check SHA256SUMS.txt
+          repo="$GITHUB_REPOSITORY"
+          metadata="$(gh api "repos/$repo/releases" --jq '.[] | select(.tag_name == "v0.1.0-beta.5" and .draft)')"
+          test "$(jq -r .target_commitish <<< "$metadata")" = "$source"
+          id="$(jq -r .id <<< "$metadata")"
+          for name in Peek-0.1.0-beta.5-Windows-x64-Setup.exe SHA256SUMS.txt; do
+            asset="$(gh api "repos/$repo/releases/$id/assets" | jq -c --arg name "$name" '.[] | select(.name==$name)')"
+            digest="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
+            if test -n "$asset" && test "$(jq -r .state <<< "$asset")" = starter; then
+              gh api --method DELETE "repos/$repo/releases/assets/$(jq -r .id <<< "$asset")"
+              asset=""
+            fi
+            if test -z "$asset"; then
+              asset="$(curl --fail-with-body --silent --show-error --max-time 180 --request POST \
+                -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+                --data-binary "@$name" "https://uploads.github.com/repos/$repo/releases/$id/assets?name=$name")"
+            fi
+            test "$(jq -r .state <<< "$asset")" = uploaded
+            test "$(jq -r .digest <<< "$asset")" = "$digest"
+            echo "Staged and verified $name"
+          done
