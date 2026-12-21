@@ -14,7 +14,9 @@
 
 Keep your script just below your webcam while you record a demo, present slides, or speak on a call. Peek follows your English speech, holds your place when you pause, and picks up where you left off.
 
-![Animated Peek demo. The reader holds on a word during a pause, resumes when the speaker continues, and keeps following after Wi-Fi disconnects.](docs/media/peek-readme-demo.gif)
+<p align="center">
+  <img src="docs/media/peek-readme-demo.gif" alt="Animated Peek demo. The reader holds on a word during a pause, resumes when the speaker continues, and keeps following after Wi-Fi disconnects.">
+</p>
 
 ## Windows x64 beta installer
 
