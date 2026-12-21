@@ -689,6 +689,17 @@ details p {
 .download .pill {
   margin: 24px 0;
 }
+.download-details button {
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
 .specs {
   font:
     500 12px/1.8 Mono,
