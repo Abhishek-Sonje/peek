@@ -1,10 +1,10 @@
-name: Verify the public beta.5 download
+name: Verify beta.5 public Parakeet model
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  download:
+  model:
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -12,18 +12,16 @@ jobs:
         with:
           ref: v0.1.0-beta.5
           persist-credentials: false
-      - name: Verify and install the public GitHub download
+      - name: Verify the public model referenced by the release
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          $url = 'https://github.com/Abhishek-Sonje/peek/releases/download/v0.1.0-beta.5/'
-          $name = 'Peek-0.1.0-beta.5-Windows-x64-Setup.exe'
-          $hash = '7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713'
-          curl.exe -fsSL --retry 2 --max-time 90 -o $name ($url + $name)
-          curl.exe -fsSL --retry 2 --max-time 30 -o SHA256SUMS.txt ($url + 'SHA256SUMS.txt')
-          if ((Get-FileHash -LiteralPath $name).Hash -ne $hash -or (Get-Content SHA256SUMS.txt -Raw).Trim() -ne "$hash  $name") {
-            throw 'The public download and published SHA-256 did not match the qualified file.'
+          $model = (Get-Content tools/windows-beta-assets.json -Raw | ConvertFrom-Json).model
+          $file = Join-Path $env:RUNNER_TEMP $model.name
+          curl.exe --fail --location --silent --show-error --retry 2 --max-time 180 --output $file $model.url
+          if ((Get-Item -LiteralPath $file).Length -ne $model.bytes -or
+              (Get-FileHash -LiteralPath $file).Hash -ne $model.sha256) {
+            throw 'The public Parakeet data did not match the release manifest.'
           }
-          Write-Output "Verified SHA-256 for public download: $hash"
-          ./tools/test-windows-installer.ps1 -Installer $name
+          Write-Output "Verified the public model: $($model.bytes) bytes, SHA-256 $($model.sha256)"
