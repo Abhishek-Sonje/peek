@@ -1,61 +1,65 @@
-# Peek
+<p align="center">
+  <img src="website/public/peek-app-icon.png" width="72" height="72" alt="">
+</p>
 
-**An offline teleprompter that follows your voice.**
+<h1 align="center">Peek</h1>
 
-Keep your script just below your webcam while you record a demo, present slides or talk through an idea on a call. Peek moves as you speak, holds your place when you pause and picks up from there when you continue.
+<p align="center"><strong>An offline teleprompter that follows your voice.</strong></p>
 
-![Animated Peek demo. The reader holds on a word during a pause, resumes when the speaker continues, and keeps following after Wi-Fi disconnects.](docs/media/peek-readme-demo.gif)
+<p align="center">
+  <a href="https://github.com/Abhishek-Sonje/peek/releases/download/v0.1.0-beta.6/Peek-0.1.0-beta.6-Windows-x64-Setup.exe"><strong>↓ Download beta.6 for Windows</strong></a>
+  · <a href="https://peek-teleprompter.vercel.app/">Try the web demo</a>
+  · <a href="#build-from-source">Build from source</a>
+</p>
 
-[Windows setup](#windows-x64-beta-installer) · [Build from source](#build-from-source) · [Report an issue](https://github.com/Abhishek-Sonje/peek/issues/new)
+Keep your script just below your webcam while you record a demo, present slides, or speak on a call. Peek follows your English speech, holds your place when you pause, and picks up where you left off.
+
+<p align="center">
+  <img src="docs/media/peek-readme-demo.gif" alt="Animated Peek demo. The reader holds on a word during a pause, resumes when the speaker continues, and keeps following after Wi-Fi disconnects.">
+</p>
 
 ## Windows x64 beta installer
 
-**What you’ll need**
+**Requirements** · Windows 11 x64, a microphone, and a dedicated GPU with a working Vulkan driver. Setup needs internet access for the one-time 477 MB English Parakeet model download.
 
-Windows 11 x64, a microphone and a dedicated GPU with a working Vulkan driver. The beta supports English scripts and speech. You’ll need internet access for setup, including a one-time **477 MB** speech model download.
+The beta installer is unsigned. Windows may show a SmartScreen warning. [Release notes](https://github.com/Abhishek-Sonje/peek/releases/tag/v0.1.0-beta.6) · [SHA-256 checksum](https://github.com/Abhishek-Sonje/peek/releases/download/v0.1.0-beta.6/SHA256SUMS.txt)
 
-1. **Install Peek.** Check [GitHub Releases](https://github.com/Abhishek-Sonje/peek/releases) for a Windows installer. Open **Peek** from the Start menu after installing. [Windows beta release notes](docs/windows-beta-release-notes.md)
-2. **Add your script.** Paste and save your text or import a `.txt` file. In the Library, choose **Download Parakeet** to set up voice tracking.
-3. **Start reading.** Choose **Present**, drag the reader just below your webcam and click **Start mic** or press **F7**. Press **F7** again when you’re done. The mic stays on through pauses and at the end of the script until you stop it.
+1. **Install Peek** and open it from the Start menu.
+2. **Add a script.** Paste your text or import a `.txt` file, then save it. In the Library, choose **Download Parakeet**. If the transfer stalls, choose **Resume download** when available.
+3. **Present.** Choose **Present**, position the reader under your webcam, and press **F7** to start the mic. Press **F7** again to stop it.
 
-## Good to know
+## Using Peek
 
-**Can I use Peek offline?**
-
-Yes. Once the speech model is ready, Peek can follow your voice offline. Your scripts are stored on your PC, and speech is processed on your device. Peek discards microphone audio after processing by default.
-
-**Will the reader show up when I share my screen?**
-
-Peek asks Windows to hide the reader from capture. Results depend on the app, version and capture mode. Check what the audience sees in a test share or recording before the real thing. [Capture test matrix](docs/evidence/capture.json)
-
-**Can I get back to the same word if I hide the reader?**
-
-Yes. Press **F8** to hide it. Press **F8** again to return to your reading position with the mic off.
+- **Read offline.** After setup, Peek stores your scripts and processes speech on your PC. It discards microphone audio after processing by default.
+- **Pause or hide.** The mic stays on through pauses and at the final word until you stop it. Press **F8** to hide the reader. Press it again to return to the same word with the mic off.
+- **Check the audience view.** Peek asks Windows to hide the reader from capture. Results depend on the app, version, and capture mode. Try a test share or recording before presenting. [Capture test matrix](docs/evidence/capture.json)
 
 ## Build from source
 
-On Windows, install **Node.js 24**, **PowerShell 7** and **uv**. From the repository root, run:
+On Windows, install **Node.js 24**, **PowerShell 7**, and **uv**. From the repository root:
 
 ```powershell
 npm ci
 npm run package:windows-beta
 ```
 
-The packaging script prepares the speech runtime and produces an unsigned installer in `release/`. Build files go to `build/windows-beta/`.
+The build prepares the speech runtime and writes an unsigned installer to `release/`. Intermediate files go to `build/windows-beta/`.
 
 <details>
 <summary>Development commands and project docs</summary>
 
-Run `npm test` and `npm run typecheck` for the app checks. Use `npm start` to open the development reader after configuring the local speech runtime. The beta and the development reader share a profile, so close one before opening the other.
+Run `npm test` and `npm run typecheck` for app checks. After configuring the local speech runtime, run `npm start` to open the development reader. The beta and development reader share a profile, so close one before opening the other.
 
-- [Windows beta handoff and release build](docs/windows-beta-handoff.md)
-- [Development handoff and local speech setup](docs/superpowers/plans/peek-execution-status.md)
+- [Windows release process](docs/windows-beta-handoff.md)
+- [Local speech setup and development handoff](docs/superpowers/plans/peek-execution-status.md)
 - [Live-reading benchmarks](docs/benchmarks/live-reading.md)
 - [Windows pre-release checks](docs/evidence/windows-pre-release-checks.md)
-- [Design system](docs/peek_design.md)
+- [Peek design system](docs/peek_design.md)
 
 </details>
 
-## License
+## Help and license
 
-Peek is available under the [MIT License](LICENSE). Third-party components retain their own licenses.
+[Report an issue](https://github.com/Abhishek-Sonje/peek/issues/new) with the Peek version, Windows build, and GPU model. Keep private scripts and recordings out of public reports.
+
+Peek uses the [MIT License](LICENSE). Third-party components retain their own licenses.
