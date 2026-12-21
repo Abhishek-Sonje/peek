@@ -146,14 +146,14 @@ function updateModelDownload(download) {
   const cancelButton = $('cancel-model-download');
   const focus = document.activeElement;
   downloadButton.hidden = phase !== 'missing' && phase !== 'error';
-  downloadButton.textContent = phase === 'error' ? 'Retry download' : 'Download Parakeet (' + size + ' MB)';
+  downloadButton.textContent = phase === 'error' ? (received ? 'Resume download' : 'Retry download') : 'Download Parakeet (' + size + ' MB)';
   cancelButton.hidden = !downloading;
   $('model-transfer').hidden = !downloading;
   const modelStatus = $('model-status');
   const statuses = {
     checking: 'Checking for a saved model…',
     missing: 'A one-time ' + size + ' MB download. Internet required for setup.',
-    downloading: received ? 'Downloading Parakeet…' : 'Starting download…',
+    downloading: message ?? (received ? 'Downloading Parakeet…' : 'Starting download…'),
     ready: 'Saved on this PC and ready to use offline.',
     error: message,
   };

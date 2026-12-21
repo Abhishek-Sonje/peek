@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {createReadStream, createWriteStream} from 'node:fs';
-import {mkdir, rename, rm, stat} from 'node:fs/promises';
+import {lstat, mkdir, rename, rm, stat} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Readable, Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -17,7 +17,19 @@ type ModelStatus = {
 const downloadIdleMs = 45_000;
 const progressIntervalMs = 200;
 
-class ModelDownloadError extends Error {}
+class ModelDownloadError extends Error {
+  constructor(message: string, readonly retryable = false) { super(message); }
+}
+
+function retryable(error: unknown) {
+  if (error instanceof ModelDownloadError) return error.retryable;
+  const code = (error as NodeJS.ErrnoException | undefined)?.code;
+  return error instanceof TypeError || code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ERR_STREAM_PREMATURE_CLOSE';
+}
+
+function ignoreMissing(error: NodeJS.ErrnoException) {
+  if (error.code !== 'ENOENT') throw error;
+}
 
 export function createModelDownload(directory: string, asset: ModelAsset,
   fetchModel: (url: string, options: RequestInit) => Promise<Response> = (url, options) => fetch(url, options)) {
@@ -33,28 +45,42 @@ export function createModelDownload(directory: string, asset: ModelAsset,
     if (!closed) listener?.(status);
   }
 
-  async function validModel() {
-    const file = await stat(modelFile).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
+  async function validModel(path: string, signal?: AbortSignal) {
+    const file = await stat(path).catch(ignoreMissing);
     if (!file?.isFile() || file.size !== asset.bytes) return false;
     const hash = createHash('sha256');
-    for await (const chunk of createReadStream(modelFile)) hash.update(chunk);
+    for await (const chunk of createReadStream(path, {signal})) hash.update(chunk);
     return hash.digest('hex') === asset.sha256;
   }
 
-  async function transfer(signal: AbortSignal, refreshTimeout: () => void) {
-    await mkdir(directory, {recursive: true});
+  async function partialSize() {
+    const file = await lstat(partial).catch(ignoreMissing);
+    if (!file) return 0;
+    if (file.isFile() && file.size <= asset.bytes) return file.size;
     await rm(partial, {force: true});
-    const response = await fetchModel(asset.url, {signal});
-    if (!response.ok || !response.body) {
+    return 0;
+  }
+
+  async function transfer(offset: number, signal: AbortSignal, refreshTimeout: () => void) {
+    if (offset === asset.bytes) return;
+    const response = await fetchModel(asset.url, offset
+      ? {signal, headers: {Range: 'bytes=' + offset + '-'}}
+      : {signal});
+    const expectedRange = 'bytes ' + offset + '-' + (asset.bytes - 1) + '/' + asset.bytes;
+    const resumed = offset > 0 && response.status === 206 && response.headers.get('content-range') === expectedRange;
+    if (!response.body || (response.status !== 200 && !resumed)) {
       await response.body?.cancel().catch(() => {});
+      if (response.status === 416 || response.status === 206) {
+        await rm(partial, {force: true});
+        throw new ModelDownloadError('The download server returned an unexpected range. Try again to restart.');
+      }
       throw new ModelDownloadError('The download server could not provide Parakeet. Try again.');
     }
 
-    let received = 0;
+    // A server that ignores Range sends a fresh body. Discard the saved prefix by truncating it.
+    let received = resumed ? offset : 0;
+    if (!resumed && offset) publish('downloading');
     let lastUpdate = 0;
-    const hash = createHash('sha256');
     const meter = new Transform({
       transform(chunk: Buffer, _encoding, done) {
         refreshTimeout();
@@ -63,7 +89,6 @@ export function createModelDownload(directory: string, asset: ModelAsset,
           done(new ModelDownloadError('The downloaded file did not match the Parakeet model. Try again.'));
           return;
         }
-        hash.update(chunk);
         const now = Date.now();
         if (now - lastUpdate >= progressIntervalMs) {
           lastUpdate = now;
@@ -72,51 +97,73 @@ export function createModelDownload(directory: string, asset: ModelAsset,
         done(null, chunk);
       },
     });
+    const body = Readable.fromWeb(response.body as unknown as NodeReadableStream<Uint8Array>);
     try {
-      // The Node adapter cancels a pending web read when the user stops the download.
-      const body = Readable.fromWeb(response.body as unknown as NodeReadableStream<Uint8Array>);
-      await pipeline(body, meter, createWriteStream(partial, {flags: 'wx'}), {signal});
-      if (received !== asset.bytes || hash.digest('hex') !== asset.sha256) {
-        throw new ModelDownloadError('The downloaded file did not match the Parakeet model. Try again.');
-      }
-      signal.throwIfAborted();
-      await rename(partial, modelFile);
-    } finally {
-      await rm(partial, {force: true}).catch(() => {});
+      await pipeline(body, meter, createWriteStream(partial, {flags: resumed ? 'a' : 'w'}), {signal});
+    } catch (error) {
+      if (received > asset.bytes) await rm(partial, {force: true});
+      throw error;
+    }
+    if (received !== asset.bytes) {
+      throw new ModelDownloadError('The download ended early. Try again to resume.', true);
     }
   }
 
-  const checked = rm(partial, {force: true}).catch(() => {}).then(validModel).then(
+  async function attempt(offset: number, cancel: AbortSignal) {
+    const idle = new AbortController();
+    const timeout = setTimeout(() => idle.abort(), downloadIdleMs);
+    try {
+      await transfer(offset, AbortSignal.any([cancel, idle.signal]), () => timeout.refresh());
+    } catch (error) {
+      if (idle.signal.aborted && !cancel.aborted) {
+        throw new ModelDownloadError('The download stalled. Check your connection and try again to resume.', true);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  const checked = validModel(modelFile).then(
     ready => publish(ready ? 'ready' : 'missing', ready ? asset.bytes : 0),
     () => publish('error', 0, 'Peek could not read the local model. Check storage access and try again.'),
   );
 
   async function download(controller: AbortController) {
     const {signal} = controller;
-    const timeout = setTimeout(() => controller.abort(new DOMException('Download stalled', 'TimeoutError')), downloadIdleMs);
-    let result: {phase: 'ready' | 'missing' | 'error'; message?: string};
+    let result: {phase: 'ready' | 'missing' | 'error'; received: number; message?: string};
     try {
-      await transfer(signal, () => timeout.refresh());
-      result = {phase: 'ready'};
-    } catch (cause) {
-      const error = cause instanceof Error ? cause as NodeJS.ErrnoException : undefined;
-      if (signal.reason?.name === 'AbortError') result = {phase: 'missing'};
-      else if (signal.reason?.name === 'TimeoutError') {
-        result = {phase: 'error', message: 'The download stalled. Check your connection and try again.'};
-      } else if (error?.code === 'ENOSPC') {
-        result = {phase: 'error', message: 'There is not enough free disk space to download Parakeet.'};
-      } else if (error?.code === 'EACCES' || error?.code === 'EPERM') {
-        result = {phase: 'error', message: 'Peek could not save the model. Check storage access and try again.'};
-      } else {
-        const message = error instanceof ModelDownloadError ? error.message
-          : 'Could not download Parakeet. Check your connection and try again.';
-        result = {phase: 'error', message};
+      await mkdir(directory, {recursive: true});
+      const offset = await partialSize();
+      if (offset) publish('downloading', offset, 'Resuming Parakeet download…');
+      try {
+        await attempt(offset, signal);
+      } catch (error) {
+        if (signal.aborted || !retryable(error)) throw error;
+        const saved = await partialSize();
+        if (!saved) throw error;
+        publish('downloading', saved, 'Connection interrupted. Resuming Parakeet…');
+        await attempt(saved, signal);
       }
-    } finally {
-      clearTimeout(timeout);
+      if (!await validModel(partial, signal)) {
+        await rm(partial, {force: true});
+        throw new ModelDownloadError('The downloaded file did not match the Parakeet model. Try again.');
+      }
+      signal.throwIfAborted();
+      await rename(partial, modelFile);
+      result = {phase: 'ready', received: asset.bytes};
+    } catch (error) {
+      let message = error instanceof ModelDownloadError ? error.message
+        : 'Could not download Parakeet. Check your connection and try again.';
+      const code = (error as NodeJS.ErrnoException | undefined)?.code;
+      if (code === 'ENOSPC') message = 'There is not enough free disk space to download Parakeet.';
+      if (code === 'EACCES' || code === 'EPERM') message = 'Peek could not save the model. Check storage access and try again.';
+      if (signal.aborted && !closed) await rm(partial, {force: true}).catch(() => {});
+      result = signal.aborted ? {phase: 'missing', received: 0}
+        : {phase: 'error', received: await partialSize().catch(() => 0), message};
     }
     active = undefined;
-    publish(result.phase, result.phase === 'ready' ? asset.bytes : 0, result.message);
+    publish(result.phase, result.received, result.message);
   }
 
   return {
