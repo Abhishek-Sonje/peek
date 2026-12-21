@@ -31,12 +31,12 @@ const links = [
   ['setup', 'How it works'],
   ['faq', 'FAQ'],
 ]
-const releaseVersion = '0.1.0-beta.5'
+const releaseVersion = '0.1.0-beta.6'
 const releaseTag = 'v' + releaseVersion
 const releasePage = github + '/releases/tag/' + releaseTag
 const releaseAssets = github + '/releases/download/' + releaseTag + '/'
 const installer = 'Peek-' + releaseVersion + '-Windows-x64-Setup.exe'
-const hash = '7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713'
+const hash = '6deece65bcf1d2838918a60ce0a3d73bd0819564e01531e4f082de64e723ebc8'
 
 function Logo() {
   return (
