@@ -31,7 +31,12 @@ const links = [
   ['setup', 'How it works'],
   ['faq', 'FAQ'],
 ]
-const hash = '9e5ce4f2287328bb92f80f4d1de75e812bc0a9c86d13d69bf604c8b9d599e33f'
+const releaseVersion = '0.1.0-beta.5'
+const releaseTag = 'v' + releaseVersion
+const releasePage = github + '/releases/tag/' + releaseTag
+const releaseAssets = github + '/releases/download/' + releaseTag + '/'
+const installer = 'Peek-' + releaseVersion + '-Windows-x64-Setup.exe'
+const hash = '7a1384d66f68bbb8029b39e10d3b12dcad65a4d83fb29a33f7af30d559081713'
 
 function Logo() {
   return (
@@ -441,10 +446,13 @@ function Release() {
     <section id="windows" className="shell section download">
       <img src="./peek-app-icon.png" width="88" height="88" alt="" />
       <h2>Peek for Windows</h2>
-      <p>We’re testing 0.1.0-beta.5. The Windows download will open once we’ve verified the installer.</p>
-      <button className="pill" onClick={() => notes.current.showModal()}>
-        Read beta notes <ArrowUpRight size={18} />
-      </button>
+      <p>Try the Windows beta. The installer is unsigned, so Windows may show a SmartScreen warning.</p>
+      <a className="pill" href={releaseAssets + installer}>
+        Download for Windows <ArrowUpRight size={18} />
+      </a>
+      <p className="download-details">
+        <button type="button" onClick={() => notes.current.showModal()}>Beta notes and SHA-256</button>
+      </p>
       <div className="specs">
         Windows 11 x64 · Dedicated Vulkan GPU · English only
         <br />
@@ -454,8 +462,8 @@ function Release() {
         <button className="close" aria-label="Close release notes" onClick={() => notes.current.close()}>
           <X />
         </button>
-        <span className="kicker">Windows x64 · Preview</span>
-        <h3 id="notes-title">Peek 0.1.0-beta.5</h3>
+        <span className="kicker">Windows x64 · Unsigned beta</span>
+        <h3 id="notes-title">Peek {releaseVersion}</h3>
         <p>
           Save scripts explicitly with Save script. Closing the Library quits Peek. The reader stays open at the
           last word until you leave it. Use F7 to stop the microphone.
@@ -464,7 +472,7 @@ function Release() {
           Scripts and preferences live in <code>%APPDATA%\Peek Live Reader - Voice Pace</code>. The model lives
           in <code>%LOCALAPPDATA%\Peek Voice Pace\models</code>.
         </p>
-        <p>This candidate is unsigned. Its checksum applies only to this test build.</p>
+        <p>Compare the installer’s SHA-256 with the value below to verify the downloaded file.</p>
         <button
           className="copy"
           onClick={async () => {
@@ -479,9 +487,9 @@ function Release() {
           {copied ? <Check /> : <Copy />}
           {copied ? 'Copied' : 'Copy SHA-256'}
         </button>
-        <textarea readOnly aria-label="Candidate SHA-256" id="hash" value={hash} rows="2" />
-        <a href={github + '/releases'}>
-          Check public releases <ArrowUpRight size={16} />
+        <textarea readOnly aria-label="Installer SHA-256" id="hash" value={hash} rows="2" />
+        <a href={releasePage}>
+          View release on GitHub <ArrowUpRight size={16} />
         </a>
       </dialog>
     </section>
