@@ -1,4 +1,3 @@
-import { createRoot } from 'react-dom/client'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp,
@@ -540,7 +539,7 @@ function Footer() {
   )
 }
 
-function App() {
+export default function App() {
   useEffect(() => {
     const words = document.querySelectorAll('.reveal>span>span')
     let frame
@@ -582,5 +581,3 @@ function App() {
     </div>
   )
 }
-
-createRoot(document.getElementById('root')).render(<App />)
