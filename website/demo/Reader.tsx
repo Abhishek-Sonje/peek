@@ -45,6 +45,7 @@ export default function Reader() {
   const [scene, setScene] = useState(start)
   const [hidden, setHidden] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false)
   const frame = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(true)
   const playing = (manual ?? !reduced) && !scene.done
@@ -53,6 +54,7 @@ export default function Reader() {
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting))
     observer.observe(frame.current!)
+    setFullscreenAvailable(document.fullscreenEnabled)
     const changed = () => setExpanded(document.fullscreenElement === frame.current)
     document.addEventListener('fullscreenchange', changed)
     return () => {
@@ -172,7 +174,7 @@ export default function Reader() {
             <i />
             {hidden ? 'Audience view' : 'Your view'}
           </div>
-          {document.fullscreenEnabled && (
+          {fullscreenAvailable && (
             <button
               className="fullscreen"
               aria-label={expanded ? 'Exit full screen' : 'Full screen demo'}
