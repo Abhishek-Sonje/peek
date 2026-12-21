@@ -1,0 +1,26 @@
+name: Verify the public Parakeet model
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Verify the public model from the checked-out manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $model = (Get-Content tools/windows-beta-assets.json -Raw | ConvertFrom-Json).model
+          $file = Join-Path $env:RUNNER_TEMP $model.name
+          curl.exe --fail --location --silent --show-error --retry 2 --max-time 180 --output $file $model.url
+          if ((Get-Item -LiteralPath $file).Length -ne $model.bytes -or
+              (Get-FileHash -LiteralPath $file).Hash -ne $model.sha256) {
+            throw 'The public Parakeet data did not match the release manifest.'
+          }
+          Write-Output "Verified the public model: $($model.bytes) bytes, SHA-256 $($model.sha256)"
