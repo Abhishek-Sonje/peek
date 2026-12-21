@@ -6,8 +6,16 @@ directories:
 files:
   - out/main/live-reading.js
   - out/main/chunks/**
-  - src/renderer/**
+  - src/renderer/peek-*
+  - src/renderer/brand/**
+  - src/renderer/live-reading.css
+  - src/renderer/voice-pace.css
+  - src/renderer/pace-strip.js
+  - src/renderer/reader-lines.js
+  - src/renderer/script-title-list.js
 extraResources:
+  - from: LICENSE
+    to: Peek-LICENSE.txt
   - from: build/windows-beta/runtime/peek-runtime
     to: bin/peek-runtime
   - from: build/windows-beta/assets
@@ -18,6 +26,9 @@ extraResources:
       - Silero-LICENSE.txt
       - Parakeet-LICENSE.txt
       - Parakeet-NOTICE.txt
+      - ONNX-Runtime-LICENSE.txt
+      - ONNX-Runtime-ThirdPartyNotices.txt
+      - PortAudio-LICENSE.txt
 win:
   icon: src/renderer/brand/peek-app-icon.png
   target:

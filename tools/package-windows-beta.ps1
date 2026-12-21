@@ -22,7 +22,7 @@ try {
 
         $temporary = "$destination.partial"
         try {
-            & curl.exe --fail --location --retry 2 --output $temporary $Entry.url
+            & curl.exe --fail --location --silent --show-error --connect-timeout 20 --max-time 120 --retry 2 --output $temporary $Entry.url
             if ($LASTEXITCODE -ne 0) { throw "Download failed for $($Entry.name)." }
             if (-not (Test-VerifiedFile $temporary)) { throw "Verification failed for $($Entry.name)." }
             Move-Item -LiteralPath $temporary -Destination $destination -Force
@@ -38,7 +38,8 @@ try {
     foreach ($notice in $beta.notices) { Install-VerifiedAsset $notice }
 
     $env:UV_PROJECT_ENVIRONMENT = Join-Path $stage '.venv'
-    & uv sync --project speech --python 3.12 --managed-python --locked
+    $pythonVersion = (Get-Content -LiteralPath .python-version -Raw).Trim()
+    & uv sync --project speech --python $pythonVersion --managed-python --locked
     if ($LASTEXITCODE -ne 0) { throw 'Could not sync the beta speech environment.' }
     $python = Join-Path $env:UV_PROJECT_ENVIRONMENT 'Scripts/python.exe'
     & uv pip install --python $python --only-binary :all: --require-hashes -r speech/windows-beta-requirements.txt

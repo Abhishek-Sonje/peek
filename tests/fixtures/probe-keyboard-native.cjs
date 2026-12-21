@@ -1,5 +1,9 @@
 // Hidden Electron runtime check: no OS keyboard injection or visible window.
 const {app,BrowserWindow,ipcMain}=require('electron');
+
+const profile = app.commandLine.getSwitchValue('user-data-dir');
+app.setPath('userData', profile);
+app.setPath('sessionData', profile);
 app.whenReady().then(async()=>{
  let hideRequests=0,showRequests=0;
  const win=new BrowserWindow({show:false,webPreferences:{preload:process.argv[2],offscreen:true,sandbox:true,contextIsolation:true,nodeIntegration:false}});

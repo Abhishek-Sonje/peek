@@ -1,8 +1,8 @@
 # Peek
 
-Peek is an offline English teleprompter for Windows and macOS. It will let a speaker save scripts, choose a local speech model, and follow their words in a small window near the camera. Capture exclusion is a release requirement for the supported setups.
+Peek is an English teleprompter that follows your voice in a compact reader near the camera. In the Windows 11 x64 beta, save scripts locally, download the Parakeet model once, then present offline. At the final word, the reader stays open and you control when the mic turns off. Supported capture setups depend on release qualification. See the [Windows beta release notes](docs/windows-beta-release-notes.md).
 
-**Resume work from the [current execution handoff](docs/superpowers/plans/peek-execution-status.md).** The repository has the Block A feasibility probe and speech worker and the Block B tracker and CLI. Speech and capture qualification are in progress. The desktop library, reading island, settings, and packaging are planned for Block C. See the [approved design](docs/superpowers/specs/2026-11-19-peek-design.md) and [implementation plan](docs/superpowers/plans/2026-11-20-peek-implementation-plan.md).
+See the [current Windows beta handoff](docs/windows-beta-handoff.md) for release checks and the [original execution handoff](docs/superpowers/plans/peek-execution-status.md) for development history.
 
 ## Windows x64 beta installer
 
@@ -19,18 +19,21 @@ npm run package:windows-beta
 
 The build uses uv-managed Python 3.12 and the pinned Windows transcribe.cpp wheels. The build verifies the byte count and SHA-256 of [Silero VAD](https://github.com/snakers4/silero-vad) before bundling. Peek verifies the downloaded [Parakeet model](https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf) before marking it ready. The reader verifies both assets when preparing speech. Build files go to `build/windows-beta` and the installer goes to `release`.
 
+To stage a verified unsigned candidate from a clean checkout, use Node.js 24.20.0, uv 0.13.9, PowerShell 7, FFmpeg 8.1.1 (`ffprobe`), and 7-Zip (`7z.exe`). Run `pwsh -NoProfile -File tools/build-windows-release.ps1`. The script runs the tests, checks the installer payload and packaged speech worker, and stages the installer, build log, and SHA-256 under `build/windows-candidate`. The [Windows release candidate workflow](.github/workflows/windows-release.yml) runs the same script on demand. The local Sherpa model cache and Vosk benchmark are optional for the Python suite.
+
 ## Run on this Windows laptop
 
 From this repository root:
 
 ```powershell
 npm ci
-npm test
 npm run typecheck
-npm run probe:capture
+npm run build
+npm test -- --maxWorkers=1
+npm start
 ```
 
-Node 24 LTS. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. Click the probe and press/release H to hide it; it stays hidden until H is pressed again. Escape exits while visible. Hide Peek on the probe and Show Peek on the test slide provide a mouse fallback. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps keyboard-triggered hiding visible; the Hide Peek / Show Peek buttons still work. The handler does not cancel key-down, because the actual Electron runtime otherwise omits its matching key-up. npm test includes a hidden real-Electron regression and verifies the sandboxed button bridge. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
+Use Node 24 LTS and put FFmpeg (including ffprobe) on PATH for the capture-evidence tests. Run the native capture probe separately with `npm run probe:capture`. The main-only electron-vite build warns that renderer/preload entries are absent; that is intentional for the native development probe. Click the probe and press/release H to hide it; it stays hidden until H is pressed again. Escape exits while visible. Hide Peek on the probe and Show Peek on the test slide provide a mouse fallback. The standalone probe temporarily reserves an unmodified H globally only while hidden so it can be restored without focus, then releases the key. A shortcut conflict keeps keyboard-triggered hiding visible; the Hide Peek / Show Peek buttons still work. The handler does not cancel key-down, because the actual Electron runtime otherwise omits its matching key-up. npm test includes a hidden real-Electron regression and verifies the sandboxed button bridge. The two buttons switch probe state and test script. Protection is requested before loading/display, and failures destroy the window. CUA inspected the nonce/picker; protected window screenshots omit its pixels and are not capture qualification.
 
 ## Local Windows live reader
 
@@ -40,7 +43,7 @@ The launcher uses the existing speech virtual environment, the verified Parakeet
 
 ## Design
 
-The [Peek design system](docs/peek_design.md) covers the desktop branding and the future landing page. Inter and JetBrains Mono are bundled with their SIL Open Font Licenses so the desktop UI can load them offline.
+The [Peek design system](docs/peek_design.md) covers the desktop branding and the landing page. Inter and JetBrains Mono are bundled with their SIL Open Font Licenses so the desktop UI can load them offline.
 
 ## Voice Pace behavior
 
@@ -56,12 +59,12 @@ An isolated Python 3.12 environment and pinned packages are in speech/uv.lock. T
 $env:UV_CACHE_DIR='D:/PeekCache/uv'
 $env:UV_PYTHON_INSTALL_DIR='D:/PeekCache/python'
 & D:/PeekCache/tools/uv.exe sync --project speech --python 3.12 --locked
-& D:/PeekCache/tools/uv.exe run --project speech pytest speech/tests -q
 & speech/.venv/Scripts/python.exe tools/prepare-models.py
+& D:/PeekCache/tools/uv.exe run --project speech pytest speech/tests -ra
 & speech/.venv/Scripts/python.exe -m peek_speech.worker --assets-dir tools/speech-assets
 ```
 
-prepare-models.py verifies download/extracted hashes from tools/models.lock.json, including the common VAD. --root selects another roomy drive; pass that root to Python model_ref(cache_root=...) or edit the main-owned development configuration accordingly. No model weights, caches or private recordings are in Git. License/origin links and measured asset sizes/hashes are locked. Native recognition runs offline after setup; the worker never opens the network.
+Run `tools/prepare-models.py` before pytest to provision the VAD model and lock record in `tools/speech-assets`. It verifies the downloads and extracted hashes against `tools/models.lock.json`. The release build provisions VAD from the verified package assets before running the Python suite. The external model and Vosk benchmarks can skip when their prerequisites are absent. --root selects another roomy drive; pass that root to Python model_ref(cache_root=...) or edit the main-owned development configuration accordingly. No model weights, caches or private recordings are in Git. License/origin links and measured asset sizes/hashes are locked. Native recognition runs offline after setup; the worker never opens the network.
 
 The worker speaks protocol/v1.schema.json NDJSON. load does not open the microphone. start is the explicit Play equivalent in test tools. stop closes capture and joins decoding before acknowledgment. shutdown/EOF close capture. Audio buffers are transient, bounded to one second, resampled using streaming soxr; Silero preserves 200 ms pre-roll and approximately 300 ms trailing audio in 512-sample windows. Silence provides no recognition progress. Partial text replaces its segment at increasing revisions. audioEndMs is relative to the run's first input sample, including silence; producedAtMs is relative to worker startup. They are different clocks. The TypeScript facade rejects stale runs/revisions, bounds protocol frames and pending requests, and handles process failure. Known deferred minor: successful close currently emits worker-exited to error subscribers; distinguish intentional disposal until graceful cleanup is separated.
 
@@ -90,3 +93,7 @@ The user confirmed the H toggle and Alt+Tab fix and accepted their Windows OBS e
 node tools/verify-capture.mjs docs/evidence/capture.json exits 0 for passed, 1 for reproduced failure, and 2 for missing/unproven evidence. On this Windows npm version the npm run verify:capture wrapper returns 1 for the direct validator's exit 2. Qualification requires concrete tested versions and evidenceType video-recording, an existing video checksum, ffprobe-decoded geometry/frame count matching the reviewer's frame count, and explicit all-frame/scenario observations. ffprobe must be on PATH; missing media tooling or proof stays not-tested. A recording of the user-controlled receiving view is acceptable; a still image cannot prove the first-frame condition. The matrix covers 27 OS/architecture/app/mode cases: all cases remain unqualified pending recorded proof. The initial user-reported Alt+Tab thumbnail failure is retained in manual-report history; the user reports the Windows tool-window mitigation works. An invalid baseline is recorded separately, not labelled exposure or success.
 
 The [Block A feasibility decision](docs/evidence/feasibility.json) and [Block A speech evidence](docs/evidence/speech.json) record the original checkpoint. The [execution handoff](docs/superpowers/plans/peek-execution-status.md) links to the newer Block B results.
+
+## License
+
+Peek is available under the [MIT License](LICENSE). Third-party components retain their own licenses.

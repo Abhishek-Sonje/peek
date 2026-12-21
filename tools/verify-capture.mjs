@@ -57,8 +57,15 @@ export function verifyCapture(cases,required){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  try{
-  const document=JSON.parse(readFileSync(process.argv[2]??'docs/evidence/capture.json','utf8'));
-  const result=verifyCapture(document.cases,document.required);
+  const [evidence = 'docs/evidence/capture.json', scope, ...extra] = process.argv.slice(2);
+  if (extra.length || (scope !== undefined && scope !== '--windows-beta')) {
+   throw new Error('Usage: node tools/verify-capture.mjs [evidence.json] [--windows-beta]');
+  }
+  const document = JSON.parse(readFileSync(evidence, 'utf8'));
+  const required = scope === '--windows-beta'
+   ? document.required.filter(entry => entry.os === 'Windows' && entry.arch === 'x64')
+   : document.required;
+  const result=verifyCapture(document.cases,required);
   console.log(JSON.stringify(result,null,2));process.exitCode=result.status==='passed'?0:result.status==='failed'?1:2;
  }catch(error){console.error('Capture evidence unavailable:',error.message);process.exitCode=2;}
 }
