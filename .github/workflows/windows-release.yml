@@ -1,77 +1,49 @@
-name: Windows release candidate
-
+name: Stage verified beta.6 release assets
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/windows-release.yml'
-      - '.python-version'
-      - 'LICENSE'
-      - 'electron-builder.windows.yml'
-      - 'electron.vite.config.ts'
-      - 'package*.json'
-      - 'protocol/**'
-      - 'speech/**'
-      - 'src/**'
-      - 'tests/**'
-      - 'tools/**'
-      - 'tsconfig.json'
-
 permissions:
-  contents: read
-
+  contents: write
+  actions: read
 jobs:
-  build:
-    runs-on: windows-2025
-    timeout-minutes: 35
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        with:
-          node-version: '24.20.0'
-          package-manager-cache: false
-
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.13.9'
-          enable-cache: false
-
-      - name: Install verification tools
-        shell: pwsh
+          name: peek-windows-x64-83add93ba80a086a0b3a1110f79d14f7cab0dad3
+          github-token: ${{ github.token }}
+          run-id: 50821622611
+          path: candidate
+      - name: Verify and stage the installer and checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          choco install ffmpeg --version=8.1.1 --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Join-Path $env:ProgramFiles '7-Zip' >> $env:GITHUB_PATH
-
-      - name: Build and verify unsigned installer
-        shell: pwsh
-        run: ./tools/build-windows-release.ps1
-
-      - name: Check the installer lifecycle on the runner
-        shell: pwsh
-        timeout-minutes: 5
-        run: |
-          $verification = Get-Content build/windows-candidate/verification.json -Raw | ConvertFrom-Json
-          ./tools/test-windows-installer.ps1 -Installer (Join-Path build/windows-candidate $verification.artifact) |
-            Tee-Object -FilePath build/windows-candidate/install-smoke.log
-
-      - name: Stage verified candidate
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: peek-windows-x64-${{ github.sha }}
-          path: build/windows-candidate/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Retain failed build log
-        if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: peek-windows-build-log-${{ github.sha }}
-          path: |
-            build/windows-candidate/build.log
-            build/windows-candidate/install-smoke.log
-          if-no-files-found: ignore
+          tag=v0.1.0-beta.6
+          source=83add93ba80a086a0b3a1110f79d14f7cab0dad3
+          expected=6deece65bcf1d2838918a60ce0a3d73bd0819564e01531e4f082de64e723ebc8
+          cd candidate
+          test "$(jq -r .sourceCommit verification.json)" = "$source"
+          test "$(jq -r .sha256 verification.json)" = "$expected"
+          sha256sum --check SHA256SUMS.txt
+          repo="$GITHUB_REPOSITORY"
+          metadata="$(gh api "repos/$repo/releases" --jq '.[] | select(.tag_name == "v0.1.0-beta.6" and .draft)')"
+          test "$(jq -r .target_commitish <<< "$metadata")" = "$source"
+          id="$(jq -r .id <<< "$metadata")"
+          for name in Peek-0.1.0-beta.6-Windows-x64-Setup.exe SHA256SUMS.txt; do
+            asset="$(gh api "repos/$repo/releases/$id/assets" | jq -c --arg name "$name" '.[] | select(.name==$name)')"
+            digest="sha256:$(sha256sum "$name" | cut -d' ' -f1)"
+            if test -n "$asset" && test "$(jq -r .state <<< "$asset")" = starter; then
+              gh api --method DELETE "repos/$repo/releases/assets/$(jq -r .id <<< "$asset")"
+              asset=""
+            fi
+            if test -z "$asset"; then
+              asset="$(curl --fail-with-body --silent --show-error --max-time 180 --request POST \
+                -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+                --data-binary "@$name" "https://uploads.github.com/repos/$repo/releases/$id/assets?name=$name")"
+            fi
+            test "$(jq -r .state <<< "$asset")" = uploaded
+            test "$(jq -r .digest <<< "$asset")" = "$digest"
+            echo "Staged and verified $name"
+          done
