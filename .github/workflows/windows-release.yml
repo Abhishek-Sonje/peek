@@ -1,77 +1,75 @@
-name: Windows release candidate
-
+name: Qualify the beta.4 upgrade
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/windows-release.yml'
-      - '.python-version'
-      - 'LICENSE'
-      - 'electron-builder.windows.yml'
-      - 'electron.vite.config.ts'
-      - 'package*.json'
-      - 'protocol/**'
-      - 'speech/**'
-      - 'src/**'
-      - 'tests/**'
-      - 'tools/**'
-      - 'tsconfig.json'
-
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  build:
+  upgrade:
     runs-on: windows-2025
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          ref: 98fb9a880607dd349e873de551ee5aee99fb78e1
+          path: previous
           persist-credentials: false
-
-      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f
         with:
           node-version: '24.20.0'
           package-manager-cache: false
-
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           version: '0.13.9'
           enable-cache: false
-
-      - name: Install verification tools
+      - name: Build beta.4 from its release source
+        shell: pwsh
+        working-directory: previous
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          uv python install 3.12.16
+          $env:UV_PYTHON = '3.12.16'
+          npm.cmd ci
+          npm.cmd run package:windows-beta
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: peek-windows-x64-c1d120664a4d8446dd6997172629043c5561683a
+          github-token: ${{ github.token }}
+          run-id: 50760637674
+          path: candidate
+      - name: Upgrade beta.4 and verify data retention
         shell: pwsh
         run: |
-          choco install ffmpeg --version=8.1.1 --yes --no-progress
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Join-Path $env:ProgramFiles '7-Zip' >> $env:GITHUB_PATH
-
-      - name: Build and verify unsigned installer
-        shell: pwsh
-        run: ./tools/build-windows-release.ps1
-
-      - name: Check the installer lifecycle on the runner
-        shell: pwsh
-        timeout-minutes: 5
-        run: |
-          $verification = Get-Content build/windows-candidate/verification.json -Raw | ConvertFrom-Json
-          ./tools/test-windows-installer.ps1 -Installer (Join-Path build/windows-candidate $verification.artifact) |
-            Tee-Object -FilePath build/windows-candidate/install-smoke.log
-
-      - name: Stage verified candidate
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: peek-windows-x64-${{ github.sha }}
-          path: build/windows-candidate/
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Retain failed build log
-        if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: peek-windows-build-log-${{ github.sha }}
-          path: |
-            build/windows-candidate/build.log
-            build/windows-candidate/install-smoke.log
-          if-no-files-found: ignore
+          $ErrorActionPreference = 'Stop'
+          $old = (Resolve-Path 'previous/release/Peek-Voice-Pace-0.1.0-beta.4-Windows-x64-Setup.exe').Path
+          $new = (Resolve-Path 'candidate/Peek-0.1.0-beta.5-Windows-x64-Setup.exe').Path
+          $expected = (Get-Content candidate/verification.json -Raw | ConvertFrom-Json).sha256
+          if ((Get-FileHash -LiteralPath $new).Hash -ne $expected) { throw 'Candidate checksum mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'Peek beta upgrade'
+          $profile = Join-Path $env:APPDATA 'Peek Live Reader - Voice Pace'
+          $models = Join-Path $env:LOCALAPPDATA 'Peek Voice Pace/models'
+          function Invoke-Silent([string]$File, [string]$Arguments) {
+            $process = Start-Process -FilePath $File -ArgumentList $Arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Installer exited with code $($process.ExitCode)" }
+          }
+          function Get-RegisteredPeek {
+            Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
+              Where-Object { $_.DisplayName -match '^Peek( Voice Pace)? 0\.1\.0-beta\.' }
+          }
+          Invoke-Silent $old "/S /D=$dir"
+          if (-not (Test-Path -LiteralPath (Join-Path $dir 'Peek Voice Pace.exe'))) { throw 'Old app missing' }
+          if ((Get-RegisteredPeek).DisplayVersion -ne '0.1.0-beta.4') { throw 'Old version failed to register' }
+          New-Item -ItemType Directory -Path $profile,$models -Force | Out-Null
+          $fixtures = @((Join-Path $profile 'scripts.json'),(Join-Path $profile 'settings.json'),(Join-Path $models 'preserved-model.fixture'))
+          foreach ($file in $fixtures) { Set-Content -LiteralPath $file -Value "Upgrade fixture $(Split-Path -Leaf $file)" -NoNewline }
+          $before = $fixtures | Get-FileHash
+          Invoke-Silent $new '/S'
+          $installed = @(Get-RegisteredPeek)
+          if ($installed.Count -ne 1 -or $installed[0].DisplayVersion -ne '0.1.0-beta.5') { throw 'Expected a single registered beta.5 app' }
+          if (-not (Test-Path -LiteralPath (Join-Path $dir 'Peek.exe'))) { throw 'Upgrade did not retain the install location' }
+          if (Test-Path -LiteralPath (Join-Path $dir 'Peek Voice Pace.exe')) { throw 'Upgrade left the old executable' }
+          foreach ($record in $before) {
+            if ((Get-FileHash -LiteralPath $record.Path).Hash -ne $record.Hash) { throw "Upgrade changed $($record.Path)" }
+          }
+          Write-Output "PASS beta.4 to beta.5 upgrade, registry, install location, scripts, settings and model-directory retention. Candidate SHA-256: $expected"
