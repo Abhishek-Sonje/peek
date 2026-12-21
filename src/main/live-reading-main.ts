@@ -31,15 +31,14 @@ async function open() {
 
   const root = packaged ? app.getAppPath() : process.cwd();
   const assets = join(root, 'src/renderer');
-  const cache = 'D:/PeekCache/handy-reference';
-  const pythonPath = [process.env.PEEK_TRANSCRIBE_PYTHONPATH ?? join(cache, 'python'), process.env.PYTHONPATH]
-    .filter(Boolean).join(delimiter);
   const env = {...process.env};
   if (packaged) {
     for (const name of Object.keys(env)) {
       if (/^(PYTHON|TRANSCRIBE_|GGML_|VK_)/i.test(name)) delete env[name];
     }
-  } else env.PYTHONPATH = pythonPath;
+  } else if (env.PEEK_TRANSCRIBE_PYTHONPATH) {
+    env.PYTHONPATH = [env.PEEK_TRANSCRIBE_PYTHONPATH, env.PYTHONPATH].filter(Boolean).join(delimiter);
+  }
   const activityArg = voicePaceExperiment ? ['--voice-pace']
     : slidingExperiment ? ['--fast-cue-activity'] : cueExperiment ? ['--cue-activity'] : [];
   const executable = packaged ? join(process.resourcesPath, 'bin/peek-runtime/peek-runtime.exe')
@@ -55,12 +54,13 @@ async function open() {
   const modelDirectory = dataOverride || !process.env.LOCALAPPDATA ? join(app.getPath('userData'), 'models')
     : join(process.env.LOCALAPPDATA, 'Peek Voice Pace', 'models');
   const modelDownload = packaged ? createModelDownload(modelDirectory, betaModel) : undefined;
+  const modelOverride = process.env.PEEK_PARAKEET_MODEL;
+  const deviceName = process.env.PEEK_VULKAN_DEVICE?.trim();
   const model: ParakeetModelRef = {
     id: betaModel.id,
     runtime: 'parakeet-vulkan-live',
-    modelFile: modelDownload?.modelFile ?? process.env.PEEK_PARAKEET_MODEL
-      ?? join(cache, 'verified-parakeet-unified-en-0.6b-Q4_K_M.gguf'),
-    ...(packaged ? {} : {deviceName: process.env.PEEK_VULKAN_DEVICE ?? 'GTX 1650 Ti'}),
+    modelFile: modelDownload?.modelFile ?? (modelOverride ? resolve(modelOverride) : join(modelDirectory, betaModel.name)),
+    ...(!packaged && deviceName ? {deviceName} : {}),
   };
   const device = process.env.PEEK_MIC_DEVICE ?? 'default';
   if (voicePaceExperiment) {

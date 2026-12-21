@@ -51,7 +51,7 @@ The build prepares the speech runtime and writes an unsigned installer to `relea
 Run `npm test` and `npm run typecheck` for app checks. After configuring the local speech runtime, run `npm start` to open the development reader. The beta and development reader share a profile, so close one before opening the other.
 
 - [Windows release process](docs/windows-beta-handoff.md)
-- [Local speech setup and development handoff](docs/superpowers/plans/peek-execution-status.md)
+- [Local speech setup](docs/local-speech-setup.md)
 - [Live-reading benchmarks](docs/benchmarks/live-reading.md)
 - [Windows pre-release checks](docs/evidence/windows-pre-release-checks.md)
 - [Peek design system](docs/peek_design.md)

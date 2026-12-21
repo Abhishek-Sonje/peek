@@ -23,4 +23,4 @@ SpeechPort.close() emits a worker-exited error notification on successful intent
 
 ## Final verification
 
-See peek-execution-status.md for the final observed whole-suite, build and evidence results. The original reviewer verdict was changes required. Four Important findings were resolved by RED-to-GREEN regressions; this is not a claim of a second reviewer approval. Both gates remain not-tested.
+See the [archived execution log](https://github.com/Abhishek-Sonje/peek/blob/4e9acae8f5762a2fc9c0c9355612baf8738c0edf/docs/superpowers/plans/peek-execution-status.md) for the final observed whole-suite, build and evidence results. The original reviewer verdict was changes required. Four Important findings were resolved by RED-to-GREEN regressions; this is not a claim of a second reviewer approval. Both gates remain not-tested.

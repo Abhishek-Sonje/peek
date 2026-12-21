@@ -1,6 +1,6 @@
 # Block A live reading benchmarks
 
-For the current Parakeet baseline, native microphone timestamps, and Block B qualification status, start with the [execution handoff](../superpowers/plans/peek-execution-status.md).
+See the [Parakeet live results](../evidence/speech-parakeet-live.json) for the baseline and the [local speech setup guide](../local-speech-setup.md) to run the current reader from source.
 
 This is an opt-in Block A benchmark, separate from normal worker sessions. The user approved saving this benchmark voice locally on 20 November 2026. No microphone is opened by setup, model warmup, device enumeration, or automated tests.
 
